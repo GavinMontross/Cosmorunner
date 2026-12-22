@@ -1,36 +1,100 @@
-# CosmoRunner README
+<div align="center">
 
-**Project By:** Logan Krause and Gavin Montross
-**Year:** Freshman
+# CosmoRunner
 
-**Demo Video Link:** https://www.youtube.com/watch?v=NoOPrV6OOKE
+**A fast-paced 2D sci-fi action-roguelite extraction platformer built in Godot 4.**
 
-**Challenges/Difficulties we overcame:**
+![Godot 4](https://img.shields.io/badge/Engine-Godot_4-478CBF?style=flat-square&logo=godotengine&logoColor=white)
+![GDScript](https://img.shields.io/badge/Language-GDScript-355570?style=flat-square)
+![Genre](https://img.shields.io/badge/Genre-Action_Roguelite-00B4D8?style=flat-square)
+![Platform](https://img.shields.io/badge/Platform-Windows_%7C_macOS-222222?style=flat-square)
 
-We originally had the idea of implementing procedurally generated levels, but instead, we decided to make each level and randomize the order that they occur. 
-We had to learn how to use the engine, as well as learning Godot Script, which was very similar to using python so it was not a bad transisiton. 
-We wanted to make our own assets for everything in the game, but made just the player and a few animations, and then the other assets used were from creative commons, such as Itch.io.
-We aimed to make the enemies spawn in after you enter the level, but due to time constraints, we had to move on from that idea. 
-Lastly, we wanted to make a lot more levels, including different environments such as a snow, forest, or mountian area. 
-Overall, we learned a lot about the Godot engine, and learned to collaborate with each other to make something we are proud of.
+*Created by **Gavin Montross***
 
-Asset Credits:
-https://ansimuz.itch.io/space-background
-https://admurin.itch.io/free-chest-animations
-https://dani-maccari.itch.io/platformer-metroidvania-pixel-items-free-assets
-https://szadiart.itch.io/pixel-fantasy-caves?download
-https://0x72.itch.io/16x16-robot-tileset
-https://space-spheremaps.itch.io/pixelart-starfields
-https://slashdashgamesstudio.itch.io/simple-cave-background
-https://slashdashgamesstudio.itch.io/cave-walls
-https://slashdashgamesstudio.itch.io/cave-background-pixel-art
-https://0x72.itch.io/16x16-robot-tileset
-https://ragnapixel.itch.io/particle-fx
-https://freesound.org/people/Akuma.seiyuu/sounds/585546/
-https://ho88it.itch.io/2-d-western-hud-wild-west-character-pack/download/eyJleHBpcmVzIjoxNzAyMjU0Nzk4LCJpZCI6NjQxMTY4fQ%3d%3d.Ir3LHzARpqUGHbt4BnZpoDjbm7w%3d
-https://wenrexa.itch.io/ui-different02?download
-https://pixabay.com/sound-effects/fireball-whoosh-2-179126/
-https://pixabay.com/sound-effects/slimejump-6913/
-https://pixabay.com/sound-effects/search/screeching/
-https://www.soundsnap.com/tags/earth?page=3
-https://pixabay.com/sound-effects/whoosh-transitions-sfx-02-118229/
+</div>
+
+---
+
+## Overview
+
+Drop from your starship onto hostile alien worlds, fight through procedurally generated sectors, stack game-changing relics, and deflect incoming fire with your Energy Parry. Defeat each planet's boss to make the call: **extract with your gold** to upgrade your ship, arsenal, and suits—or **push deeper** into escalating endless loops for higher multipliers and bigger bounties.
+
+## Key Features
+
+### 3 Planets & Procedural Generation
+- **Aether Caverns** — Subterranean crystal and nebula caverns (9 biomes).
+- **Verdant Frontier** — Overgrown forest plains, twilight woods, and underground mines (3 biomes) with unique forest enemies.
+- **Helios Sci-Fi Lab** — Orbital research wings and reactor cores (2 biomes) with metallic catwalks and laser hazards.
+- **Autotiled Sectors & Environmental Hazards** — Rooms are generated with neighbor-based 9-slice autotiling, breakable crates, falling stalactites, milestone Treasure/Armory choice rooms, and planet-specific boss arenas.
+
+### Fast-Paced Combat & Energy Parry
+- **Responsive Mobility** — Tight platforming with jetpack boosts, wall-slides, directional dashes, and drop-through one-way platforms.
+- **Energy Parry** — Time a right-click deflect to reflect enemy projectiles back at `2.2×` speed (piercing shields), stagger melee attackers, refund your dash, and negate 100% of incoming damage.
+- **Combo Streak & Critical Hits** — Chain kills and parries to climb the live `D → SS` combat combo rank alongside a cracking-heart Revita-style HUD, crisp hitstop, and slow-mo ragdoll mission debriefs on death.
+
+### Arsenal, Relics & Synergy Evolutions
+- **4 Unlockable Primary Weapons** — *Pulse Blaster*, *Nova Scattergun*, *Volt Rail-Lance*, and *Hyper-Viper SMG*.
+- **16 Stackable Relics (with Visible Gear)** — Claimed relics visibly attach to your astronaut sprite and span four rarities (`Common`, `Rare`, `Epic`, `Legendary`), including *Tesla Coil*, *Prism Splitter*, *Railgun Core*, *Mirror Lens*, *Seeker Chip*, *Nova Rounds*, *Soul Leech*, *Deadeye Visor*, *Bloodlust Core*, and the auto-firing *Sentinel Drone*.
+- **4 Synergy Evolutions** — Pair key relics to unlock transformative evolutions:
+  - **Swarm Matrix** (*Prism Splitter* + *Seeker Chip*) — Extra homing missiles & hyper tracking.
+  - **Storm Nova** (*Tesla Coil* + *Nova Rounds*) — Explosions arc chain lightning.
+  - **Prism Rail** (*Railgun Core* + *Mirror Lens*) — Wall bounces deal +50% damage.
+  - **Immortal Vanguard** (*Soul Leech* + *Kinetic Capacitor*) — Parries emit shockwaves & boost combo.
+
+### Bosses, Extraction & Endless Loops
+- Randomized boss encounters featuring **Void Titan**, **Spirit Boxer**, and themed boss variants with arena-aware movement.
+- After defeating a boss, choose to **Extract** and bank 100% of your run gold or **Keep Going** into the next loop with tougher enemies and higher reward multipliers.
+- Falling in combat triggers a run debrief and salvages **25%** of your unbanked gold back to the ship vault.
+
+### Upgradeable Starship Hub & Meta-Progression
+- **Expandable Ship Hull (`MK-I` → `MK-II` → `MK-III`)** — Upgrade the hub vessel itself with framed space viewports, engine plumes, a dedicated Warp Rift console, and an interactive **Astrogation Holotable** featuring a holographic planet preview and hyperspace jump animation.
+- **6 Permanent Upgrades** — *Calibrated Barrel*, *Reflex Capacitor*, *Kinetic Boots*, *Cargo Magnet*, *Aegis Defiance* (once-per-run revive at 50% HP), and *Drop-Pod Armory* (start runs with free relics).
+- **5 Bespoke Suit Variants** — *Standard EVA*, *Crimson Vanguard*, *Obsidian Stealth*, *Emerald Void*, and *Solar Prestige*, each with its own custom spritesheet, matching HUD visor portrait, and thruster/blaster palette.
+- **Pilot XP & Bounty Contracts** — Persistent account leveling and auto-refilling combat bounties for steady rewards every run.
+
+## Controls
+
+| Action | Binding |
+| :--- | :--- |
+| Move Left / Right | `A` / `D` |
+| Jump / Jetpack Boost | `Space` |
+| Drop Through Platform | `S` / `↓` |
+| Dash | `Shift` |
+| Fire Weapon | `Left Mouse Button` |
+| Energy Parry | `Right Mouse Button` |
+| Interact (Terminals, Chests, Warp) | `E` |
+| Pause / Settings | `Esc` |
+
+## Project Structure
+
+```text
+CosmoRunner/
+├── Assets/        # Sprites, suit variants, UI theme/icons, VFX, tiles & audio
+├── Scenes/        # Menu, Hub, HUD, PauseMenu, Enemies, ProceduralLevel & handcrafted rooms
+├── Scripts/       # Core gameplay, AI, procedural generator, audio manager & UI controllers
+├── Shaders/       # Visual shaders
+├── Tilesets/      # Biome-specific Godot 4 tileset resources
+├── export_presets.cfg
+└── project.godot
+```
+
+## Getting Started
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/GavinMontross/Cosmorunner.git
+   ```
+2. Open `CosmoRunner/project.godot` in **Godot 4** (developed on Godot 4.7).
+3. Press **F5** (Play) to launch from the main menu.
+
+## Credits
+
+<details>
+<summary>Asset & Audio Packs</summary>
+
+- **Space & Cave Backgrounds:** [Ansimuz](https://ansimuz.itch.io/space-background), [Space Spheremaps](https://space-spheremaps.itch.io/pixelart-starfields), [SlashDash Games Studio](https://slashdashgamesstudio.itch.io/simple-cave-background), [Szadi Art](https://szadiart.itch.io/pixel-fantasy-caves)
+- **Tilesets, Props & Enemies:** [0x72](https://0x72.itch.io/16x16-robot-tileset), [Admurin](https://admurin.itch.io/free-chest-animations), [Dani Maccari](https://dani-maccari.itch.io/platformer-metroidvania-pixel-items-free-assets), Foozle Science Fiction Lab Tileset, Legacy-Fantasy High Forest 2.3, Spirit Boxer
+- **VFX & UI:** [RagnaPixel Particle FX](https://ragnapixel.itch.io/particle-fx), Warped Shooting FX, [Wenrexa UI](https://wenrexa.itch.io/ui-different02)
+- **Audio & SFX:** Halftone SFX Pack, RPG Essentials SFX, Freesound, Pixabay, Soundsnap
+
+</details>
