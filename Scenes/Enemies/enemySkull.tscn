@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" uid="uid://cwb3b6a3tfjmm" path="res://Scenes/components/pathfinding_component.tscn" id="4_jra07"]
 [ext_resource type="PackedScene" uid="uid://df1b7vy5uw1hh" path="res://Scenes/components/vision_component.tscn" id="5_1wdfh"]
 [ext_resource type="Script" path="res://Scripts/Enemies/weaponEnemy.gd" id="6_estkc"]
-[ext_resource type="Texture2D" uid="uid://d17qf084ds4st" path="res://icon.svg" id="6_ljcnd"]
 [ext_resource type="Texture2D" uid="uid://d2tdlo7x31vbe" path="res://Assets/enemies/deathanimation.png" id="9_iixxq"]
 
 [sub_resource type="Animation" id="Animation_mmi4v"]
@@ -182,7 +181,6 @@ shape = SubResource("CircleShape2D_pfx54")
 [node name="enemyWeapon" type="Sprite2D" parent="." node_paths=PackedStringArray("vision_component")]
 visible = false
 scale = Vector2(0.05, 0.05)
-texture = ExtResource("6_ljcnd")
 offset = Vector2(140, 0)
 script = ExtResource("6_estkc")
 vision_component = NodePath("../VisionComponent")
