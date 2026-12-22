@@ -55,7 +55,13 @@ func _exit_tree() -> void:
 		GlobalScript.planet_changed.disconnect(_on_planet_changed)
 	if _jumping:
 		AtmosphereManager._scroll_speed = 18.0
+		Juice.camera_override = false
 		GlobalScript.modal_ui_open = false
+		var hub := get_parent()
+		if hub:
+			var sb := hub.get_node_or_null("HubShipBuilder")
+			if sb and sb.has_method("set_hyperdrive_intensity"):
+				sb.set_hyperdrive_intensity(0.0)
 	if _ui_open:
 		GlobalScript.modal_ui_open = false
 
@@ -353,82 +359,213 @@ func _on_engage_pressed() -> void:
 func _play_hyperspace_jump(target_planet: String) -> void:
 	if _jumping:
 		return
+	var hub := get_parent()
+	if not hub or not is_inside_tree():
+		return
 	_jumping = true
 	GlobalScript.modal_ui_open = true
+	Juice.camera_override = true
+
+	var sb := hub.get_node_or_null("HubShipBuilder")
+	var ship_root: Node2D = sb.get_ship_root() if sb and sb.has_method("get_ship_root") else null
+	var orbit_planet: Node2D = sb.get_orbit_planet() if sb and sb.has_method("get_orbit_planet") else null
+	var ship_center: Vector2 = sb.get_ship_center() if sb and sb.has_method("get_ship_center") else Vector2(0.0, 96.0)
 
 	var plr := get_tree().get_first_node_in_group("player") as CharacterBody2D
+	var cam: Camera2D = plr.get_node_or_null("Camera2D") as Camera2D if plr else null
+	var prev_zoom: Vector2 = cam.zoom if cam else Vector2.ONE
+	var prev_offset: Vector2 = cam.offset if cam else Vector2.ZERO
+	var prev_limits := Rect2i(0, 0, 0, 0)
+	if cam:
+		prev_limits = Rect2i(cam.limit_left, cam.limit_top, cam.limit_right, cam.limit_bottom)
+		# Widen limits during exterior pull-back so the entire starship frames cleanly
+		cam.limit_left = -1200
+		cam.limit_right = 1200
+		cam.limit_top = -600
+		cam.limit_bottom = 600
 	if plr:
 		plr.set_physics_process(false)
+		plr.velocity = Vector2.ZERO
 
-	AudioManager.play_sfx("jetpack_dash")
-	Juice.shake(0.28)
+	var prev_scroll_speed := AtmosphereManager._scroll_speed
 
-	# Boost Hub space parallax speed for super-speed rush
-	var prev_speed := AtmosphereManager._scroll_speed
-	AtmosphereManager._scroll_speed = 920.0
-
-	# Build Star Wars Hyperspace star-streak overlay
-	var fx_layer := CanvasLayer.new()
-	fx_layer.layer = 95
-	get_tree().current_scene.add_child(fx_layer)
-
-	var fx_root := Control.new()
-	fx_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fx_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fx_layer.add_child(fx_root)
-
-	var lines: Array[Dictionary] = []
-	var vp := Vector2(480, 270)
-	var center := vp * 0.5
-	for _i in range(56):
-		var ang := randf() * TAU
-		var dist := randf_range(12.0, 140.0)
-		var l := Line2D.new()
-		l.width = randf_range(1.0, 2.2)
-		l.default_color = Color(0.65, 0.94, 1.0, 0.85) if randf() < 0.7 else Color.WHITE
-		fx_root.add_child(l)
-		lines.append({"node": l, "ang": ang, "dist": dist, "spd": randf_range(380.0, 760.0)})
-
-	var flash := ColorRect.new()
-	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
-	flash.color = Color(0.75, 0.96, 1.0, 0.0)
-	fx_root.add_child(flash)
-
-	# Animate star streaks stretching outward over 1.35s
-	var elapsed := 0.0
-	var dur := 1.35
-	while elapsed < dur and is_inside_tree():
-		var dt := get_process_delta_time()
-		elapsed += dt
-		var t := clampf(elapsed / dur, 0.0, 1.0)
-		var streak_len := lerpf(4.0, 95.0, t * t)
-		for item in lines:
-			var l: Line2D = item["node"]
-			var ang: float = item["ang"]
-			var d: float = item["dist"] + float(item["spd"]) * elapsed * (0.4 + 1.4 * t)
-			d = fmod(d, 260.0) + 10.0
-			var dir := Vector2(cos(ang), sin(ang))
-			l.points = PackedVector2Array([center + dir * d, center + dir * (d + streak_len)])
-		if t > 0.78:
-			flash.color.a = ((t - 0.78) / 0.22) * 0.88
+	# Phase 1: Exterior camera pull-back & stern engine spool (0.55s)
+	AudioManager.play_sfx("portal_unlock", 0.04)
+	Juice.shake(0.14)
+	var target_offset: Vector2 = (ship_center - plr.global_position) if plr else Vector2.ZERO
+	var spool_t := 0.0
+	var spool_dur := 0.55
+	while spool_t < spool_dur and is_inside_tree():
+		spool_t += get_process_delta_time()
+		var k := clampf(spool_t / spool_dur, 0.0, 1.0)
+		var ease_k := k * k * (3.0 - 2.0 * k)
+		if cam:
+			cam.zoom = prev_zoom.lerp(Vector2(0.56, 0.56), ease_k)
+			cam.offset = prev_offset.lerp(target_offset, ease_k)
+		if sb and sb.has_method("set_hyperdrive_intensity"):
+			sb.set_hyperdrive_intensity(ease_k * 0.55)
 		await get_tree().process_frame
 
-	# Switch planet at peak hyperspace flash
-	GlobalScript.select_planet(target_planet)
-	AtmosphereManager._scroll_speed = prev_speed
+	# Build horizontal 2D side-view star-streak layers (RIGHT -> LEFT)
+	var bg_streaks_root := Node2D.new()
+	bg_streaks_root.name = "HyperspaceBGStreaks"
+	bg_streaks_root.z_index = -12 # Behind ship hull, visible through all windows & cockpit
+	hub.add_child(bg_streaks_root)
 
-	# Fade flash out cleanly on arrival
-	if is_instance_valid(flash):
-		var tw := flash.create_tween()
-		tw.tween_property(flash, "color:a", 0.0, 0.35)
-		await tw.finished
-	if is_instance_valid(fx_layer):
-		fx_layer.queue_free()
+	var fg_streaks_root := Node2D.new()
+	fg_streaks_root.name = "HyperspaceFGStreaks"
+	fg_streaks_root.z_index = 8 # Faint outer slipstream passing top/bottom of hull
+	hub.add_child(fg_streaks_root)
 
+	var streaks: Array[Dictionary] = []
+	for _i in range(65):
+		var l := Line2D.new()
+		l.width = randf_range(0.9, 2.0)
+		var sc := randf()
+		l.default_color = Color(0.96, 0.99, 1.0, 0.85) if sc < 0.45 else (Color(0.52, 0.90, 1.0, 0.78) if sc < 0.82 else Color(0.76, 0.82, 1.0, 0.65))
+		bg_streaks_root.add_child(l)
+		streaks.append({
+			"node": l,
+			"x": randf_range(-560.0, 620.0),
+			"y": randf_range(-240.0, 420.0),
+			"spd": randf_range(900.0, 1800.0),
+			"len_mult": randf_range(0.75, 1.25),
+		})
+	for _j in range(16):
+		var l2 := Line2D.new()
+		l2.width = randf_range(1.0, 1.8)
+		l2.default_color = Color(0.65, 0.94, 1.0, 0.24)
+		fg_streaks_root.add_child(l2)
+		var is_top := randf() < 0.5
+		var sy := randf_range(-190.0, -45.0) if is_top else randf_range(195.0, 340.0)
+		streaks.append({
+			"node": l2,
+			"x": randf_range(-560.0, 620.0),
+			"y": sy,
+			"spd": randf_range(1200.0, 1950.0),
+			"len_mult": randf_range(0.9, 1.35),
+		})
+
+	var flash_layer := CanvasLayer.new()
+	flash_layer.layer = 92
+	hub.add_child(flash_layer)
+	var flash := ColorRect.new()
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flash.color = Color(0.62, 0.94, 1.0, 0.0)
+	flash_layer.add_child(flash)
+
+	# Phase 2: Horizontal side-view hyperspace burn (1.25s)
+	AudioManager.play_sfx("jetpack_dash")
+	Juice.shake(0.28)
+	var swapped := false
+	var jump_t := 0.0
+	var jump_dur := 1.25
+	var orig_ship_x := ship_root.position.x if is_instance_valid(ship_root) else 0.0
+	while jump_t < jump_dur and is_inside_tree():
+		var dt := get_process_delta_time()
+		jump_t += dt
+		var k := clampf(jump_t / jump_dur, 0.0, 1.0)
+		var thrust := 1.0 if k < 0.85 else lerpf(1.0, 0.65, (k - 0.85) / 0.15)
+		if sb and sb.has_method("set_hyperdrive_intensity"):
+			sb.set_hyperdrive_intensity(lerpf(0.55, 1.0, minf(k * 3.0, 1.0)) * thrust)
+		AtmosphereManager._scroll_speed = lerpf(prev_scroll_speed, 1450.0, sin(minf(k, 1.0) * PI * 0.65))
+		var slen := lerpf(8.0, 160.0, sin(k * PI * 0.72))
+		for s in streaks:
+			var l: Line2D = s["node"]
+			var nx: float = float(s["x"]) - float(s["spd"]) * dt * (0.45 + 0.85 * sin(k * PI * 0.65))
+			if nx < -660.0:
+				nx = 640.0 + fmod(nx, 140.0)
+			s["x"] = nx
+			var cur_len := slen * float(s["len_mult"])
+			l.points = PackedVector2Array([Vector2(nx, float(s["y"])), Vector2(nx + cur_len, float(s["y"]))])
+		# Forward horizontal lunge on the hull
+		if is_instance_valid(ship_root):
+			ship_root.position.x = orig_ship_x + sin(k * PI) * 16.0
+		# Slide old planet rapidly left, swap at t = 0.60
+		if not swapped:
+			if is_instance_valid(orbit_planet):
+				orbit_planet.position.x = lerpf(140.0, -680.0, clampf(k / 0.58, 0.0, 1.0))
+			if k >= 0.60:
+				swapped = true
+				GlobalScript.select_planet(target_planet)
+				if sb and sb.has_method("set_displayed_planet"):
+					sb.set_displayed_planet(target_planet)
+				if is_instance_valid(orbit_planet):
+					orbit_planet.position.x = 720.0
+		await get_tree().process_frame
+
+	# Ensure planet swapped even if frame skipped past 0.60
+	if not swapped:
+		GlobalScript.select_planet(target_planet)
+		if sb and sb.has_method("set_displayed_planet"):
+			sb.set_displayed_planet(target_planet)
+		if is_instance_valid(orbit_planet):
+			orbit_planet.position.x = 720.0
+
+	# Phase 3: Deceleration, orbital arrival & smooth camera return (0.65s)
+	flash.color.a = 0.38
+	var decel_t := 0.0
+	var decel_dur := 0.65
+	while decel_t < decel_dur and is_inside_tree():
+		var dt := get_process_delta_time()
+		decel_t += dt
+		var k := clampf(decel_t / decel_dur, 0.0, 1.0)
+		var ease_out := 1.0 - pow(1.0 - k, 3.0)
+		flash.color.a = 0.38 * (1.0 - ease_out)
+		AtmosphereManager._scroll_speed = lerpf(1450.0, prev_scroll_speed, ease_out)
+		if sb and sb.has_method("set_hyperdrive_intensity"):
+			sb.set_hyperdrive_intensity(1.0 - ease_out)
+		if is_instance_valid(orbit_planet):
+			orbit_planet.position.x = lerpf(720.0, 140.0, ease_out)
+		if is_instance_valid(ship_root):
+			ship_root.position.x = orig_ship_x
+		var slen_out := lerpf(110.0, 3.0, ease_out)
+		for s in streaks:
+			var l: Line2D = s["node"]
+			var nx: float = float(s["x"]) - float(s["spd"]) * dt * (1.0 - ease_out * 0.9)
+			s["x"] = nx
+			l.default_color.a = maxf(0.0, (1.0 - ease_out) * 0.85)
+			l.points = PackedVector2Array([Vector2(nx, float(s["y"])), Vector2(nx + slen_out * float(s["len_mult"]), float(s["y"]))])
+		if cam:
+			cam.zoom = Vector2(0.56, 0.56).lerp(prev_zoom, ease_out)
+			cam.offset = target_offset.lerp(prev_offset, ease_out)
+		await get_tree().process_frame
+
+	if is_instance_valid(bg_streaks_root):
+		bg_streaks_root.queue_free()
+	if is_instance_valid(fg_streaks_root):
+		fg_streaks_root.queue_free()
+	if is_instance_valid(flash_layer):
+		flash_layer.queue_free()
+	if is_instance_valid(orbit_planet):
+		orbit_planet.position.x = 140.0
+	if is_instance_valid(ship_root):
+		ship_root.position.x = orig_ship_x
+	if sb and sb.has_method("set_hyperdrive_intensity"):
+		sb.set_hyperdrive_intensity(0.0)
+	AtmosphereManager._scroll_speed = prev_scroll_speed
+	if cam:
+		cam.zoom = prev_zoom
+		cam.offset = prev_offset
+		cam.limit_left = prev_limits.position.x
+		cam.limit_top = prev_limits.position.y
+		cam.limit_right = prev_limits.size.x
+		cam.limit_bottom = prev_limits.size.y
 	if is_instance_valid(plr):
 		plr.set_physics_process(true)
+	Juice.camera_override = false
 	GlobalScript.modal_ui_open = false
 	_jumping = false
+
+	# Sleek arrival HUD toast
+	var hud := get_node_or_null("/root/HUD")
+	var pdef: Dictionary = GlobalScript.PLANET_DEFS.get(target_planet, {})
+	if hud and hud.has_method("_show_toast"):
+		var pname: String = str(pdef.get("name", target_planet)).to_upper()
+		var pcol: Color = pdef.get("color", Color(0.45, 0.96, 1.0))
+		var ptex: Texture2D = load("res://Assets/UI/icons/sector_planet.png") as Texture2D
+		hud._show_toast(pname, pcol, ptex)
 
 
 func _on_body_entered(body: Node) -> void:

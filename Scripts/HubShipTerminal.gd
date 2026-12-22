@@ -7,7 +7,7 @@ const THEME_RES := preload("res://Assets/UI/SciFiTheme.tres")
 
 var _in_range: bool = false
 var _ui_open: bool = false
-var _active_tab: String = "WEAPONS"
+var _active_tab: String = "SHIP"
 
 @onready var _prompt: Label = $Prompt
 @onready var _glow: Sprite2D = $Glow
@@ -116,13 +116,7 @@ func close_shop() -> void:
 func _can_afford_tab(tab_name: String) -> bool:
 	var bg := GlobalScript.bank_gold
 	match tab_name:
-		"WEAPONS":
-			for wid in GlobalScript.WEAPON_DEFS.keys():
-				if not (wid in GlobalScript.unlocked_weapons):
-					var wd: Dictionary = GlobalScript.WEAPON_DEFS[wid]
-					if GlobalScript.ship_tier >= int(wd.get("tier_req", 1)) and bg >= int(wd.get("cost", 0)):
-						return true
-		"UPGRADES":
+		"SYSTEMS":
 			for uid in GlobalScript.PERM_UPGRADE_DEFS.keys():
 				var ud: Dictionary = GlobalScript.PERM_UPGRADE_DEFS[uid]
 				var r: int = int(GlobalScript.perm_upgrades.get(uid, 0))
@@ -131,10 +125,6 @@ func _can_afford_tab(tab_name: String) -> bool:
 					var rt: int = int(reqs[r]) if r < reqs.size() else 1
 					if GlobalScript.ship_tier >= rt and bg >= int(ud["costs"][r]):
 						return true
-		"SUITS":
-			for cid in GlobalScript.COSMETIC_DEFS.keys():
-				if not (cid in GlobalScript.unlocked_cosmetics) and bg >= int(GlobalScript.COSMETIC_DEFS[cid]["cost"]):
-					return true
 		"SHIP":
 			if GlobalScript.ship_tier < 2 and bg >= GlobalScript.SHIP_UPGRADE_COST:
 				return true
@@ -155,7 +145,7 @@ func _rebuild_shop() -> void:
 	tab_row.add_theme_constant_override("separation", 4)
 	_body_col.add_child(tab_row)
 
-	for tname in ["WEAPONS", "UPGRADES", "SUITS", "SHIP", "BOUNTIES"]:
+	for tname in ["SHIP", "SYSTEMS", "BOUNTIES"]:
 		var tb := Button.new()
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tb.add_theme_font_size_override("font_size", 7)
@@ -201,74 +191,12 @@ func _rebuild_shop() -> void:
 	xp_row.add_child(xnum)
 
 	match _active_tab:
-		"WEAPONS":
-			_build_weapons_tab()
-		"UPGRADES":
-			_build_upgrades_tab()
-		"SUITS":
-			_build_suits_tab()
 		"SHIP":
 			_build_ship_tab()
+		"SYSTEMS":
+			_build_upgrades_tab()
 		"BOUNTIES":
 			_build_bounties_tab()
-
-
-func _build_weapons_tab() -> void:
-	for wid in GlobalScript.WEAPON_DEFS.keys():
-		var wd: Dictionary = GlobalScript.WEAPON_DEFS[wid]
-		var owned: bool = wid in GlobalScript.unlocked_weapons
-		var equipped: bool = GlobalScript.equipped_weapon == wid
-		var tier_req: int = int(wd.get("tier_req", 1))
-		var cost: int = int(wd.get("cost", 0))
-
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		_body_col.add_child(row)
-
-		var info := VBoxContainer.new()
-		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override("separation", 0)
-		row.add_child(info)
-
-		var nl := Label.new()
-		nl.text = str(wd["name"])
-		nl.add_theme_font_size_override("font_size", 8)
-		nl.add_theme_color_override("font_color", wd["color"])
-		info.add_child(nl)
-
-		var dl := Label.new()
-		dl.text = str(wd["desc"])
-		dl.add_theme_font_size_override("font_size", 6)
-		dl.add_theme_color_override("font_color", Color(0.75, 0.82, 0.92))
-		info.add_child(dl)
-
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(96, 20)
-		btn.add_theme_font_size_override("font_size", 7)
-		if equipped:
-			btn.text = "EQUIPPED"
-			btn.disabled = true
-		elif owned:
-			btn.text = "EQUIP"
-			btn.pressed.connect(func():
-				GlobalScript.buy_or_equip_weapon(wid)
-				AudioManager.play_sfx("relic_claim", 0.02)
-				_rebuild_shop()
-			)
-		elif GlobalScript.ship_tier < tier_req:
-			btn.text = "REQ MK-II (%dG)" % cost
-			btn.disabled = true
-		else:
-			btn.text = "BUY (%dG)" % cost
-			btn.disabled = GlobalScript.bank_gold < cost
-			btn.pressed.connect(func():
-				if GlobalScript.buy_or_equip_weapon(wid):
-					AudioManager.play_sfx("relic_claim", 0.02)
-					_rebuild_shop()
-				else:
-					AudioManager.play_sfx("ui_error", 0.02)
-			)
-		row.add_child(btn)
 
 
 func _build_upgrades_tab() -> void:
@@ -319,56 +247,6 @@ func _build_upgrades_tab() -> void:
 			btn.disabled = GlobalScript.bank_gold < cost
 			btn.pressed.connect(func():
 				if GlobalScript.buy_perm_upgrade(uid):
-					AudioManager.play_sfx("relic_claim", 0.02)
-					_rebuild_shop()
-				else:
-					AudioManager.play_sfx("ui_error", 0.02)
-			)
-		row.add_child(btn)
-
-
-func _build_suits_tab() -> void:
-	for cid in GlobalScript.COSMETIC_DEFS.keys():
-		var cdef: Dictionary = GlobalScript.COSMETIC_DEFS[cid]
-		var owned: bool = cid in GlobalScript.unlocked_cosmetics
-		var equipped: bool = GlobalScript.equipped_cosmetic == cid
-
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		_body_col.add_child(row)
-
-		var swatch := ColorRect.new()
-		swatch.custom_minimum_size = Vector2(12, 12)
-		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		swatch.color = cdef["suit"]
-		row.add_child(swatch)
-
-		var nl := Label.new()
-		nl.text = str(cdef["name"])
-		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nl.add_theme_font_size_override("font_size", 8)
-		nl.add_theme_color_override("font_color", cdef["suit"])
-		row.add_child(nl)
-
-		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(96, 18)
-		btn.add_theme_font_size_override("font_size", 7)
-		if equipped:
-			btn.text = "EQUIPPED"
-			btn.disabled = true
-		elif owned:
-			btn.text = "EQUIP"
-			btn.pressed.connect(func():
-				GlobalScript.buy_or_equip_cosmetic(cid)
-				AudioManager.play_sfx("relic_claim", 0.02)
-				_rebuild_shop()
-			)
-		else:
-			var ccost: int = int(cdef["cost"])
-			btn.text = "BUY (%dG)" % ccost
-			btn.disabled = GlobalScript.bank_gold < ccost
-			btn.pressed.connect(func():
-				if GlobalScript.buy_or_equip_cosmetic(cid):
 					AudioManager.play_sfx("relic_claim", 0.02)
 					_rebuild_shop()
 				else:
