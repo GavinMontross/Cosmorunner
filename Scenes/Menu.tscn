@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://Assets/NewSpaceBGs/Large 1024x1024/Purple Nebula/Purple_Nebula_03-1024x1024.png" id="3_neb"]
 [ext_resource type="Texture2D" path="res://Assets/NewSpaceBGs/Large 1024x1024/Starfields/Starfield_02-1024x1024.png" id="4_str"]
 [ext_resource type="AudioStream" uid="uid://mat8phrycngy" path="res://Assets/Sounds/ＳＰＡＣＥ　ＴＲＩＰ [ Chillwave - Synthwave - Retrowave Mix ]-[AudioTrimmer.com].mp3" id="5_aud"]
+[ext_resource type="Font" path="res://Assets/UI/Fonts/SciFiDisplay.tres" id="6_disp"]
 
 [sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
 blend_mode = 1
@@ -68,8 +69,12 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0.58, 0.88, 1)
+theme_override_colors/font_shadow_color = Color(0, 0.16, 0.36, 0.9)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 30
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 2
+theme_override_fonts/font = ExtResource("6_disp")
+theme_override_font_sizes/font_size = 26
 text = "COSMORUNNER"
 horizontal_alignment = 1
 
@@ -114,7 +119,8 @@ theme_override_constants/separation = 5
 [node name="Header" type="Label" parent="Center/SettingsPanel/Col"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.94, 1, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("6_disp")
+theme_override_font_sizes/font_size = 11
 text = "SETTINGS"
 horizontal_alignment = 1
 

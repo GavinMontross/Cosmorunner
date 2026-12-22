@@ -213,7 +213,8 @@ func _build_nav_ui() -> void:
 	var title := Label.new()
 	title.text = "ASTROGATION HOLOTABLE // GALAXY NAV"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 10)
+	title.add_theme_font_override("font", load("res://Assets/UI/Fonts/SciFiDisplay.tres"))
+	title.add_theme_font_size_override("font_size", 9)
 	title.add_theme_color_override("font_color", Color(0.45, 0.96, 1.0))
 	hdr.add_child(title)
 
@@ -247,7 +248,8 @@ func _build_nav_ui() -> void:
 
 	_preview_title = Label.new()
 	_preview_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_preview_title.add_theme_font_size_override("font_size", 9)
+	_preview_title.add_theme_font_override("font", load("res://Assets/UI/Fonts/SciFiDisplay.tres"))
+	_preview_title.add_theme_font_size_override("font_size", 8)
 	right_box.add_child(_preview_title)
 
 	_preview_desc = Label.new()

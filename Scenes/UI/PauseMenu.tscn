@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://Scripts/UI/PauseMenu.gd" id="1_pau"]
 [ext_resource type="Theme" path="res://Assets/UI/SciFiTheme.tres" id="2_thm"]
+[ext_resource type="Font" path="res://Assets/UI/Fonts/SciFiDisplay.tres" id="3_disp"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -46,7 +47,8 @@ theme_override_constants/separation = 6
 [node name="Title" type="Label" parent="Root/Center/Panel/Stack"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.94, 1, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("3_disp")
+theme_override_font_sizes/font_size = 11
 text = "PAUSED"
 horizontal_alignment = 1
 

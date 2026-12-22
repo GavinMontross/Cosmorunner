@@ -57,6 +57,13 @@ var _radar_led: Polygon2D
 var _speed_spark_t: float = 0.0
 var _drones: Array[Node2D] = []
 var _drone_fire_t: float = 0.0
+var _overhead_hud: Node2D
+var _dash_ratio_vis: float = 1.0
+var _parry_ratio_vis: float = 1.0
+var _dash_hud_alpha: float = 0.0
+var _dash_ready_flash: float = 0.0
+var _parry_hud_alpha: float = 0.0
+var _parry_ready_flash: float = 0.0
 
 var dashDurationTimer := Timer.new()
 var cooldownTimer := Timer.new()
@@ -84,6 +91,7 @@ func _ready() -> void:
 	floor_snap_length = 4.0
 	_setup_jetpack_particles()
 	_setup_wall_slide_particles()
+	_setup_overhead_hud()
 	_apply_cosmetic()
 	if not GlobalScript.cosmetic_changed.is_connected(_on_cosmetic_changed):
 		GlobalScript.cosmetic_changed.connect(_on_cosmetic_changed)
@@ -415,6 +423,43 @@ func _setup_wall_slide_particles() -> void:
 	add_child(_wall_slide_fx)
 
 
+func _setup_overhead_hud() -> void:
+	_overhead_hud = Node2D.new()
+	_overhead_hud.name = "OverheadCooldownHUD"
+	_overhead_hud.position = Vector2(0, -19)
+	_overhead_hud.z_index = 25
+	_overhead_hud.draw.connect(_draw_overhead_hud)
+	add_child(_overhead_hud)
+
+
+func _draw_overhead_hud() -> void:
+	if _dash_hud_alpha > 0.01:
+		var a := _dash_hud_alpha
+		var track_col := Color(0.02, 0.04, 0.09, 0.85 * a)
+		var border_col := Color(0.28, 0.72, 0.90, 0.55 * a)
+		_overhead_hud.draw_rect(Rect2(-9.5, -2.0, 19.0, 4.0), track_col, true)
+		_overhead_hud.draw_line(Vector2(-10.5, -2.0), Vector2(-10.5, 2.0), border_col, 1.0)
+		_overhead_hud.draw_line(Vector2(10.5, -2.0), Vector2(10.5, 2.0), border_col, 1.0)
+		var fill_w := clampf(_dash_ratio_vis, 0.0, 1.0) * 18.0
+		if fill_w > 0.1:
+			var flash_t := clampf(_dash_ready_flash / 0.30, 0.0, 1.0)
+			var base_fill := Color(0.28, 0.94, 1.0, a)
+			var fill_col := base_fill.lerp(Color(1.0, 1.0, 1.0, a), flash_t)
+			_overhead_hud.draw_rect(Rect2(-9.0, -1.25, fill_w, 2.5), fill_col, true)
+			if _dash_ratio_vis < 0.999:
+				var tip_x := -9.0 + fill_w
+				_overhead_hud.draw_rect(Rect2(tip_x - 1.5, -1.25, 1.5, 2.5), Color(0.92, 1.0, 1.0, a), true)
+
+	if _parry_hud_alpha > 0.01:
+		var pa := _parry_hud_alpha
+		_overhead_hud.draw_rect(Rect2(-6.5, 3.0, 13.0, 2.5), Color(0.02, 0.04, 0.09, 0.80 * pa), true)
+		var pfill_w := clampf(_parry_ratio_vis, 0.0, 1.0) * 12.0
+		if pfill_w > 0.1:
+			var pflash := clampf(_parry_ready_flash / 0.25, 0.0, 1.0)
+			var pcol := Color(1.0, 0.86, 0.26, pa).lerp(Color(1.0, 1.0, 1.0, pa), pflash)
+			_overhead_hud.draw_rect(Rect2(-6.0, 3.5, pfill_w, 1.5), pcol, true)
+
+
 func _on_health_component_take_damage() -> void:
 	if _is_dead:
 		return
@@ -647,6 +692,8 @@ func trigger_ragdoll_death() -> void:
 		_jetpack_fx.emitting = false
 	if _wall_slide_fx:
 		_wall_slide_fx.emitting = false
+	if is_instance_valid(_overhead_hud):
+		_overhead_hud.visible = false
 	if has_node("Hitbox"):
 		$Hitbox.set_deferred("disabled", true)
 	if has_node("PlayerHitboxComponent/CollisionShape2D"):
@@ -805,7 +852,8 @@ func _show_you_died_overlay(world: Node, gold_info: Dictionary = {"lost": 0, "sa
 	var salvaged_gold: int = int(gold_info.get("salvaged", 0))
 	lbl.text = "SIGNAL LOST // RUN DEBRIEF"
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_font_override("font", load("res://Assets/UI/Fonts/SciFiDisplay.tres"))
+	lbl.add_theme_font_size_override("font_size", 11)
 	lbl.add_theme_color_override("font_color", Color(0.96, 0.24, 0.28, 0.0))
 	lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
 	lbl.add_theme_constant_override("outline_size", 2)
@@ -1036,9 +1084,11 @@ func _physics_process(delta: float) -> void:
 	if _parry_invuln > 0.0:
 		_parry_invuln = maxf(0.0, _parry_invuln - delta)
 	var cd_mult := GlobalScript.get_cooldown_mult()
+	var cur_parry_ratio := 1.0
 	if _parry_cd > 0.0:
 		_parry_cd = maxf(0.0, _parry_cd - delta)
-		GlobalScript.set_parry_ratio(1.0 - _parry_cd / (PARRY_COOLDOWN * cd_mult))
+		cur_parry_ratio = 1.0 - _parry_cd / (PARRY_COOLDOWN * cd_mult)
+		GlobalScript.set_parry_ratio(cur_parry_ratio)
 	else:
 		GlobalScript.set_parry_ratio(1.0)
 	if Input.is_action_just_pressed("parry") and _parry_cd <= 0.0:
@@ -1050,10 +1100,31 @@ func _physics_process(delta: float) -> void:
 			_clear_parry_visuals()
 
 	var eff_dash_cd := dashCooldown * cd_mult
+	var cur_dash_ratio := 1.0
 	if not canDash and eff_dash_cd > 0.0:
-		GlobalScript.set_dash_ratio(1.0 - cooldownTimer.time_left / eff_dash_cd)
+		cur_dash_ratio = clampf(1.0 - cooldownTimer.time_left / eff_dash_cd, 0.0, 1.0)
+		GlobalScript.set_dash_ratio(cur_dash_ratio)
 	else:
 		GlobalScript.set_dash_ratio(1.0)
+
+	if cur_dash_ratio >= 0.999 and _dash_ratio_vis < 0.999:
+		_dash_ready_flash = 0.30
+	elif _dash_ready_flash > 0.0:
+		_dash_ready_flash = maxf(0.0, _dash_ready_flash - delta)
+	_dash_ratio_vis = cur_dash_ratio
+
+	if cur_parry_ratio >= 0.999 and _parry_ratio_vis < 0.999:
+		_parry_ready_flash = 0.25
+	elif _parry_ready_flash > 0.0:
+		_parry_ready_flash = maxf(0.0, _parry_ready_flash - delta)
+	_parry_ratio_vis = cur_parry_ratio
+
+	var d_target := 1.0 if (cur_dash_ratio < 0.999 or _dash_ready_flash > 0.0) else 0.0
+	var p_target := 1.0 if (cur_parry_ratio < 0.999 or _parry_ready_flash > 0.0) else 0.0
+	_dash_hud_alpha = move_toward(_dash_hud_alpha, d_target, delta * (12.0 if d_target > _dash_hud_alpha else 5.0))
+	_parry_hud_alpha = move_toward(_parry_hud_alpha, p_target, delta * (12.0 if p_target > _parry_hud_alpha else 5.0))
+	if is_instance_valid(_overhead_hud) and (_dash_hud_alpha > 0.005 or _parry_hud_alpha > 0.005):
+		_overhead_hud.queue_redraw()
 
 	var input_dir: float = xinput()
 	dashAttack()

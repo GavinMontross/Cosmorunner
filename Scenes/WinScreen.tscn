@@ -2,6 +2,7 @@
 
 [ext_resource type="Theme" path="res://Assets/UI/SciFiTheme.tres" id="1_thm"]
 [ext_resource type="Texture2D" uid="uid://cd42r7gh2ukmd" path="res://Assets/CaveBackgrounds & Stuff/Space.jpg" id="2_bg"]
+[ext_resource type="Font" path="res://Assets/UI/Fonts/SciFiDisplay.tres" id="3_disp"]
 
 [sub_resource type="GDScript" id="GDScript_win"]
 script/source = "extends Control
@@ -71,7 +72,8 @@ alignment = 1
 [node name="Title" type="Label" parent="Center/Panel/Col"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_fonts/font = ExtResource("3_disp")
+theme_override_font_sizes/font_size = 13
 text = "SECTOR SECURED // YOU WIN!"
 horizontal_alignment = 1
 

@@ -49,7 +49,6 @@ func damage(attack: Attack):
 		AudioManager.play_sfx("hurt")
 		if playerhitflash and is_instance_valid(playerhitflash):
 			playerhitflash.play("hitflash")
-		Juice.damage_number(get_tree().current_scene, parent_node.global_position + Vector2(0, -14), int(eff_dmg), {"color": Color(1.0, 0.35, 0.35)})
 	elif parent_node.is_in_group("breakable"):
 		var spr := parent_node.get_node_or_null("Sprite2D") as CanvasItem
 		if spr:
@@ -67,11 +66,12 @@ func damage(attack: Attack):
 			Juice.flash(spr, Color(2.5, 2.5, 2.5, 1.0), 0.08)
 			Juice.pop(spr, 1.12, 0.10)
 		if attack.is_crit:
-			Juice.damage_number(get_tree().current_scene, parent_node.global_position + Vector2(0, -14), "%d!" % int(attack.attack_damage), {"color": Color(1.0, 0.88, 0.20), "scale": 1.35})
+			if spr:
+				Juice.flash(spr, Color(3.0, 2.3, 0.65, 1.0), 0.09)
+			Juice.ring(get_tree().current_scene, parent_node.global_position, Color(1.0, 0.88, 0.22, 0.85), 11.0, 0.16, 1.4)
 			AudioManager.play_sfx("crit_hit", 0.05)
 			Juice.hitstop(0.022)
 		else:
-			Juice.damage_number(get_tree().current_scene, parent_node.global_position + Vector2(0, -12), int(attack.attack_damage), {"color": Color(1.0, 0.92, 0.35)})
 			if parent_node.has_method("filter_incoming_attack") and attack.attack_damage >= float(GlobalScript.attack_damage) * 0.8:
 				AudioManager.play_sfx("crit_hit", 0.05)
 			else:

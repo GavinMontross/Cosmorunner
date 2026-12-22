@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://Scripts/HubShipTerminal.gd" id="1_ht"]
 [ext_resource type="Theme" path="res://Assets/UI/SciFiTheme.tres" id="2_thm"]
+[ext_resource type="Font" path="res://Assets/UI/Fonts/SciFiDisplay.tres" id="3_disp"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ht"]
 size = Vector2(28, 28)
@@ -92,7 +93,8 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.45, 0.94, 1, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_fonts/font = ExtResource("3_disp")
+theme_override_font_sizes/font_size = 10
 text = "STARSHIP HANGAR"
 
 [node name="BankLbl" type="Label" parent="ShopLayer/Root/Center/Panel/Col/Header"]

@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Signal-driven sci-fi HUD designed natively for 480x270 (16:9).
-## Automatically hides on menus/end screens and shows during active gameplay.
+## Signal-driven icon-first sci-fi HUD designed natively for 480x270 (16:9).
+## Dash/Parry cooldowns live above the player; relics render as compact icon sockets.
 
 const TEX_HEART_FULL := preload("res://Assets/UI/hearts/heart_full.png")
 const TEX_HEART_CRACKED := preload("res://Assets/UI/hearts/heart_cracked.png")
@@ -8,16 +8,31 @@ const TEX_HEART_EMPTY := preload("res://Assets/UI/hearts/heart_empty.png")
 const TEX_HEART_BONUS_FULL := preload("res://Assets/UI/hearts/heart_bonus_full.png")
 const TEX_HEART_BONUS_CRACKED := preload("res://Assets/UI/hearts/heart_bonus_cracked.png")
 
+const TEX_GOLD_COIN := preload("res://Assets/UI/gold_coin_hud.png")
+const TEX_VAULT_BANK := preload("res://Assets/UI/icons/vault_bank.png")
+const TEX_SECTOR_PLANET := preload("res://Assets/UI/icons/sector_planet.png")
+const TEX_SECTOR_HUB := preload("res://Assets/UI/icons/sector_hub.png")
+const TEX_SECTOR_CHEST := preload("res://Assets/UI/icons/sector_chest.png")
+const TEX_SECTOR_BOSS := preload("res://Assets/UI/icons/sector_boss.png")
+const TEX_PILOT_STAR := preload("res://Assets/UI/icons/pilot_star.png")
+const TEX_SYNERGY_SPARK := preload("res://Assets/UI/icons/synergy_spark.png")
+const TEX_BOUNTY_TARGET := preload("res://Assets/UI/icons/bounty_target.png")
+const TEX_PORTAL_GATE := preload("res://Assets/UI/icons/portal_gate.png")
+const TEX_COMBO_FLAME := preload("res://Assets/UI/icons/combo_flame.png")
+const DISPLAY_FONT: Font = preload("res://Assets/UI/Fonts/SciFiDisplay.tres")
+
 @onready var root_ctrl: Control = $Root
 @onready var portrait_rect: TextureRect = $Root/TopLeftStack/TopLeftCard/Row/PortraitFrame/Portrait
 @onready var hearts_grid: GridContainer = $Root/TopLeftStack/TopLeftCard/Row/BarsCol/HeartsGrid
-@onready var dash_bar: ProgressBar = $Root/TopLeftStack/TopLeftCard/Row/BarsCol/AbilityBars/DashBar
-@onready var parry_bar: ProgressBar = $Root/TopLeftStack/TopLeftCard/Row/BarsCol/AbilityBars/ParryBar
+@onready var weapon_icon: TextureRect = $Root/TopLeftStack/TopLeftCard/Row/BarsCol/WeaponRow/WeaponIcon
 @onready var relic_row: HFlowContainer = $Root/TopLeftStack/RelicRow
+@onready var sector_icon: TextureRect = $Root/TopRightCard/Row/SectorIcon
 @onready var sector_label: Label = $Root/TopRightCard/Row/SectorLabel
+@onready var gem_icon: TextureRect = $Root/TopRightCard/Row/GemIcon
 @onready var mineral_label: Label = $Root/TopRightCard/Row/MineralLabel
 @onready var toast_panel: PanelContainer = $Root/ToastPanel
-@onready var toast_label: Label = $Root/ToastPanel/ToastLabel
+@onready var toast_icon: TextureRect = $Root/ToastPanel/Row/ToastIcon
+@onready var toast_label: Label = $Root/ToastPanel/Row/ToastLabel
 @onready var boss_panel: PanelContainer = $Root/BossPanel
 @onready var boss_title: Label = $Root/BossPanel/Col/Header/BossTitle
 @onready var boss_bar: ProgressBar = $Root/BossPanel/Col/BossBar
@@ -27,20 +42,20 @@ const TEX_HEART_BONUS_CRACKED := preload("res://Assets/UI/hearts/heart_bonus_cra
 var _toast_tween: Tween
 var _toast_queue: Array[Dictionary] = []
 var _toast_active: bool = false
+var _toast_style: StyleBoxFlat
 var _hit_flash_alpha: float = 0.0
 var _last_hp: int = GlobalScript.BASE_HEALTH
-var _last_dash_full: bool = true
 var _last_scene_id: int = -1
 var _last_combo_count: int = 0
 var _heart_nodes: Array[TextureRect] = []
 var _prev_heart_states: Array[int] = []
+var _icon_cache: Dictionary = {}
 
 var _xp_lvl_lbl: Label
 var _xp_bar: ProgressBar
 var _combo_card: PanelContainer
 var _combo_rank_lbl: Label
 var _combo_cnt_lbl: Label
-var _combo_perk_lbl: Label
 var _combo_bar: ProgressBar
 
 
@@ -48,6 +63,10 @@ func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	toast_panel.modulate.a = 0.0
+	var base_sb := toast_panel.get_theme_stylebox("panel")
+	if base_sb is StyleBoxFlat:
+		_toast_style = (base_sb as StyleBoxFlat).duplicate()
+		toast_panel.add_theme_stylebox_override("panel", _toast_style)
 	boss_panel.visible = false
 
 	_build_retention_hud()
@@ -57,12 +76,11 @@ func _ready() -> void:
 	GlobalScript.bank_changed.connect(_on_bank_changed)
 	GlobalScript.relics_changed.connect(_on_relics_changed)
 	GlobalScript.relic_claimed.connect(_on_relic_claimed)
-	GlobalScript.dash_ratio_changed.connect(_on_dash_ratio_changed)
-	GlobalScript.parry_ratio_changed.connect(_on_parry_ratio_changed)
 	GlobalScript.boss_health_changed.connect(_on_boss_health_changed)
 	GlobalScript.portal_unlocked.connect(_on_portal_unlocked)
 	GlobalScript.enemy_hit.connect(_on_enemy_hit)
 	GlobalScript.cosmetic_changed.connect(_on_cosmetic_changed)
+	GlobalScript.weapon_changed.connect(_on_weapon_changed)
 	GlobalScript.xp_changed.connect(_on_xp_changed)
 	GlobalScript.level_up.connect(_on_level_up)
 	GlobalScript.combo_changed.connect(_on_combo_changed)
@@ -73,25 +91,44 @@ func _ready() -> void:
 	_refresh_scene_context()
 
 
+func _get_cached_tex(path: String) -> Texture2D:
+	if _icon_cache.has(path):
+		return _icon_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		_icon_cache[path] = tex
+		return tex
+	return null
+
+
+func _get_relic_icon(relic_id: String) -> Texture2D:
+	return _get_cached_tex("res://Assets/UI/icons/relics/%s.png" % relic_id)
+
+
+func _get_weapon_icon(weapon_id: String) -> Texture2D:
+	var t := _get_cached_tex("res://Assets/UI/icons/weapons/%s.png" % weapon_id)
+	return t if t else _get_cached_tex("res://Assets/UI/icons/weapons/pulse_rifle.png")
+
+
 func _build_retention_hud() -> void:
-	# 1. Pilot Rank XP Strip directly under TopRightCard (zero overlap)
+	# 1. Compact Pilot Rank XP Strip directly under TopRightCard (icon + number + bar)
 	var xp_strip := PanelContainer.new()
 	xp_strip.name = "PilotXPStrip"
 	xp_strip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	xp_strip.anchor_left = 1.0
 	xp_strip.anchor_right = 1.0
-	xp_strip.offset_left = -168.0
-	xp_strip.offset_top = 33.0
-	xp_strip.offset_right = -8.0
-	xp_strip.offset_bottom = 46.0
+	xp_strip.offset_left = -96.0
+	xp_strip.offset_top = 29.0
+	xp_strip.offset_right = -6.0
+	xp_strip.offset_bottom = 41.0
 	xp_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var xpsb := StyleBoxFlat.new()
-	xpsb.bg_color = Color(0.04, 0.06, 0.12, 0.78)
-	xpsb.border_color = Color(0.45, 0.35, 0.78, 0.55)
+	xpsb.bg_color = Color(0.03, 0.05, 0.11, 0.84)
+	xpsb.border_color = Color(0.55, 0.38, 0.92, 0.62)
 	xpsb.set_border_width_all(1)
-	xpsb.set_corner_radius_all(3)
-	xpsb.content_margin_left = 5
-	xpsb.content_margin_right = 5
+	xpsb.set_corner_radius_all(2)
+	xpsb.content_margin_left = 4
+	xpsb.content_margin_right = 4
 	xpsb.content_margin_top = 1
 	xpsb.content_margin_bottom = 1
 	xp_strip.add_theme_stylebox_override("panel", xpsb)
@@ -99,48 +136,56 @@ func _build_retention_hud() -> void:
 
 	var xprow := HBoxContainer.new()
 	xprow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	xprow.add_theme_constant_override("separation", 5)
+	xprow.add_theme_constant_override("separation", 3)
 	xp_strip.add_child(xprow)
+
+	var star_ic := TextureRect.new()
+	star_ic.custom_minimum_size = Vector2(9, 9)
+	star_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	star_ic.texture = TEX_PILOT_STAR
+	star_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	star_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	xprow.add_child(star_ic)
 
 	_xp_lvl_lbl = Label.new()
 	_xp_lvl_lbl.add_theme_font_size_override("font_size", 6)
-	_xp_lvl_lbl.add_theme_color_override("font_color", Color(0.84, 0.68, 1.0))
-	_xp_lvl_lbl.text = "LV.%d" % GlobalScript.pilot_level
+	_xp_lvl_lbl.add_theme_color_override("font_color", Color(0.88, 0.72, 1.0))
+	_xp_lvl_lbl.text = "%d" % GlobalScript.pilot_level
 	xprow.add_child(_xp_lvl_lbl)
 
 	_xp_bar = ProgressBar.new()
-	_xp_bar.custom_minimum_size = Vector2(0, 4)
+	_xp_bar.custom_minimum_size = Vector2(0, 3)
 	_xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_xp_bar.show_percentage = false
 	var xp_fill := StyleBoxFlat.new()
 	xp_fill.bg_color = Color(0.75, 0.45, 1.0)
-	xp_fill.set_corner_radius_all(2)
+	xp_fill.set_corner_radius_all(1)
 	_xp_bar.add_theme_stylebox_override("fill", xp_fill)
 	xprow.add_child(_xp_bar)
 
-	# 2. Combo Streak Badge below Pilot XP Strip
+	# 2. Compact Combo Streak Badge (Rank + Flame + ×Count + Timer bar)
 	_combo_card = PanelContainer.new()
 	_combo_card.name = "ComboStreakBadge"
 	_combo_card.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_combo_card.anchor_left = 1.0
 	_combo_card.anchor_right = 1.0
-	_combo_card.offset_left = -134.0
-	_combo_card.offset_top = 50.0
-	_combo_card.offset_right = -8.0
-	_combo_card.offset_bottom = 80.0
+	_combo_card.offset_left = -74.0
+	_combo_card.offset_top = 44.0
+	_combo_card.offset_right = -6.0
+	_combo_card.offset_bottom = 68.0
 	_combo_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_combo_card.visible = false
 	var csb := StyleBoxFlat.new()
-	csb.bg_color = Color(0.05, 0.07, 0.14, 0.85)
+	csb.bg_color = Color(0.04, 0.06, 0.13, 0.88)
 	csb.border_color = Color(1.0, 0.78, 0.25, 0.85)
 	csb.set_border_width_all(1)
-	csb.set_corner_radius_all(4)
-	csb.content_margin_left = 6
-	csb.content_margin_right = 6
-	csb.content_margin_top = 3
-	csb.content_margin_bottom = 3
+	csb.set_corner_radius_all(2)
+	csb.content_margin_left = 5
+	csb.content_margin_right = 5
+	csb.content_margin_top = 2
+	csb.content_margin_bottom = 2
 	_combo_card.add_theme_stylebox_override("panel", csb)
 	root_ctrl.add_child(_combo_card)
 
@@ -151,33 +196,32 @@ func _build_retention_hud() -> void:
 
 	var crow := HBoxContainer.new()
 	crow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crow.add_theme_constant_override("separation", 5)
+	crow.add_theme_constant_override("separation", 3)
 	ccol.add_child(crow)
 
 	_combo_rank_lbl = Label.new()
+	_combo_rank_lbl.add_theme_font_override("font", DISPLAY_FONT)
 	_combo_rank_lbl.add_theme_font_size_override("font_size", 11)
+	_combo_rank_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_combo_rank_lbl.text = "A"
 	crow.add_child(_combo_rank_lbl)
 
-	var right_info := VBoxContainer.new()
-	right_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right_info.add_theme_constant_override("separation", 0)
-	crow.add_child(right_info)
+	var flame_ic := TextureRect.new()
+	flame_ic.custom_minimum_size = Vector2(9, 9)
+	flame_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	flame_ic.texture = TEX_COMBO_FLAME
+	flame_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	flame_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crow.add_child(flame_ic)
 
 	_combo_cnt_lbl = Label.new()
 	_combo_cnt_lbl.add_theme_font_size_override("font_size", 7)
+	_combo_cnt_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_combo_cnt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	right_info.add_child(_combo_cnt_lbl)
-
-	_combo_perk_lbl = Label.new()
-	_combo_perk_lbl.add_theme_font_size_override("font_size", 6)
-	_combo_perk_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_combo_perk_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
-	right_info.add_child(_combo_perk_lbl)
+	crow.add_child(_combo_cnt_lbl)
 
 	_combo_bar = ProgressBar.new()
-	_combo_bar.custom_minimum_size = Vector2(0, 3)
+	_combo_bar.custom_minimum_size = Vector2(0, 2)
 	_combo_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_combo_bar.max_value = 1.0
 	_combo_bar.value = 1.0
@@ -201,6 +245,12 @@ func _process(delta: float) -> void:
 		hit_reticle.queue_redraw()
 
 
+func _format_sector_code() -> String:
+	var loop := Randomizer.get_loop()
+	var sec := Randomizer.rooms_cleared + 1
+	return ("L%d·%02d" % [loop + 1, sec]) if loop > 0 else ("%02d" % sec)
+
+
 func _refresh_scene_context() -> void:
 	var cs := get_tree().current_scene
 	if not is_instance_valid(cs):
@@ -216,26 +266,31 @@ func _refresh_scene_context() -> void:
 	_sync_all()
 
 	if sname == "Hub":
-		sector_label.text = "STARSHIP HUB"
-		mineral_label.text = "BANK: %dG" % GlobalScript.bank_gold
+		sector_icon.texture = TEX_SECTOR_HUB
+		sector_label.text = "HUB"
+		gem_icon.texture = TEX_VAULT_BANK
+		mineral_label.text = "%d" % GlobalScript.bank_gold
 		boss_panel.visible = false
 		AudioManager.play_main_music()
 		if Randomizer.last_extracted_gold > 0:
 			var ex := Randomizer.last_extracted_gold
 			Randomizer.last_extracted_gold = 0
-			_show_toast("EXTRACTED! +%d GOLD BANKED" % ex, Color(1.0, 0.88, 0.3))
-	elif sname == "Level 4" or sname == "Level4":
-		sector_label.text = "SECTOR %02d // TREASURY" % (Randomizer.rooms_cleared + 1)
-		boss_panel.visible = false
-	elif sname == "Level 8" or sname == "Level8":
-		sector_label.text = "SECTOR %02d // ARMORY" % (Randomizer.rooms_cleared + 1)
+			_show_toast("+%dG" % ex, Color(1.0, 0.88, 0.3), TEX_VAULT_BANK)
+	elif sname == "Level 4" or sname == "Level4" or sname == "Level 8" or sname == "Level8":
+		sector_icon.texture = TEX_SECTOR_CHEST
+		sector_label.text = _format_sector_code()
+		gem_icon.texture = TEX_GOLD_COIN
 		boss_panel.visible = false
 	elif sname == "Level 10" or sname == "Level10" or cs.find_child("boss", true, false) != null:
-		sector_label.text = "SECTOR %02d // BOSS" % (Randomizer.rooms_cleared + 1)
+		sector_icon.texture = TEX_SECTOR_BOSS
+		sector_label.text = "BOSS"
+		gem_icon.texture = TEX_GOLD_COIN
 		boss_panel.visible = true
 		_on_boss_health_changed(GlobalScript.boss_health, GlobalScript.boss_max_health)
 	else:
-		sector_label.text = "SECTOR %02d" % (Randomizer.rooms_cleared + 1)
+		sector_icon.texture = TEX_SECTOR_PLANET
+		sector_label.text = _format_sector_code()
+		gem_icon.texture = TEX_GOLD_COIN
 		boss_panel.visible = false
 		AudioManager.play_main_music()
 
@@ -247,22 +302,29 @@ func _sync_all() -> void:
 	_sync_hearts(hp, max_hp, false)
 	var cs := get_tree().current_scene
 	if cs and cs.name == "Hub":
-		mineral_label.text = "BANK: %dG" % GlobalScript.bank_gold
-	elif Randomizer.get_loop_gold_mult() > 1.01:
-		mineral_label.text = "%dG (x%.1f)" % [GlobalScript.minerals, Randomizer.get_loop_gold_mult()]
+		gem_icon.texture = TEX_VAULT_BANK
+		mineral_label.text = "%d" % GlobalScript.bank_gold
 	else:
-		mineral_label.text = "%d GOLD" % GlobalScript.minerals
-	dash_bar.value = GlobalScript.dash_ratio
-	parry_bar.value = GlobalScript.parry_ratio
+		gem_icon.texture = TEX_GOLD_COIN
+		if Randomizer.get_loop_gold_mult() > 1.01:
+			mineral_label.text = "%d ×%.1f" % [GlobalScript.minerals, Randomizer.get_loop_gold_mult()]
+		else:
+			mineral_label.text = "%d" % GlobalScript.minerals
 	_on_cosmetic_changed(GlobalScript.equipped_cosmetic)
+	_on_weapon_changed(GlobalScript.equipped_weapon)
 	_on_relics_changed(GlobalScript.relics)
 	_on_xp_changed(GlobalScript.pilot_level, GlobalScript.pilot_xp, GlobalScript.get_xp_for_next_level())
 	_on_combo_changed(GlobalScript.combo_count, GlobalScript.get_combo_rank(), GlobalScript.combo_timer / GlobalScript.COMBO_DURATION if GlobalScript.combo_count > 0 else 0.0)
 
 
+func _on_weapon_changed(weapon_id: String) -> void:
+	if is_instance_valid(weapon_icon):
+		weapon_icon.texture = _get_weapon_icon(weapon_id)
+
+
 func _on_xp_changed(lvl: int, xp: int, needed: int) -> void:
 	if is_instance_valid(_xp_lvl_lbl):
-		_xp_lvl_lbl.text = "LV.%d" % lvl
+		_xp_lvl_lbl.text = "%d" % lvl
 	if is_instance_valid(_xp_bar):
 		_xp_bar.max_value = float(maxi(1, needed))
 		_xp_bar.value = float(xp)
@@ -290,14 +352,7 @@ func _on_combo_changed(count: int, rank: String, ratio: float) -> void:
 			rcol = Color(0.38, 1.0, 0.62)
 		_combo_rank_lbl.add_theme_color_override("font_color", rcol)
 	if _combo_cnt_lbl:
-		_combo_cnt_lbl.text = "x%d COMBO" % count
-	if _combo_perk_lbl:
-		var g_pct := int(round(GlobalScript.get_combo_gold_bonus() * 100.0))
-		var c_pct := int(round(GlobalScript.get_combo_crit_bonus() * 100.0))
-		if g_pct > 0 or c_pct > 0:
-			_combo_perk_lbl.text = "+%d%%G  +%d%%CRIT" % [g_pct, c_pct]
-		else:
-			_combo_perk_lbl.text = "KEEP STREAK!"
+		_combo_cnt_lbl.text = "×%d" % count
 	if _combo_bar:
 		_combo_bar.value = clampf(ratio, 0.0, 1.0)
 	if count > _last_combo_count:
@@ -308,16 +363,16 @@ func _on_combo_changed(count: int, rank: String, ratio: float) -> void:
 
 func _on_level_up(new_level: int, bonus_gold: int) -> void:
 	AudioManager.play_sfx("relic_claim", 0.02)
-	_show_toast("PILOT LEVEL %d! +%dG BANKED" % [new_level, bonus_gold], Color(1.0, 0.88, 0.28))
+	_show_toast("RANK %d  +%dG" % [new_level, bonus_gold], Color(1.0, 0.88, 0.28), TEX_PILOT_STAR)
 
 
-func _on_bounty_completed(title: String, gold_reward: int, xp_reward: int) -> void:
-	_show_toast("BOUNTY DONE: %s (+%dG, +%d XP)" % [title.to_upper(), gold_reward, xp_reward], Color(0.42, 1.0, 0.68))
+func _on_bounty_completed(_title: String, gold_reward: int, xp_reward: int) -> void:
+	_show_toast("+%dG  +%dXP" % [gold_reward, xp_reward], Color(0.42, 1.0, 0.68), TEX_BOUNTY_TARGET)
 
 
-func _on_synergy_unlocked(synergy_name: String, desc: String) -> void:
+func _on_synergy_unlocked(synergy_name: String, _desc: String) -> void:
 	AudioManager.play_sfx("relic_claim", 0.01)
-	_show_toast("SYNERGY: %s — %s" % [synergy_name, desc], Color(1.0, 0.45, 0.92))
+	_show_toast(synergy_name, Color(1.0, 0.45, 0.92), TEX_SYNERGY_SPARK)
 
 
 func _on_cosmetic_changed(_id: String) -> void:
@@ -415,35 +470,19 @@ func _animate_heart_crack(tr: TextureRect, shard_col: Color, shard_count: int) -
 func _on_minerals_changed(amount: int) -> void:
 	var cs := get_tree().current_scene
 	if cs and cs.name == "Hub":
-		mineral_label.text = "BANK: %dG" % GlobalScript.bank_gold
+		mineral_label.text = "%d" % GlobalScript.bank_gold
 	elif Randomizer.get_loop_gold_mult() > 1.01:
-		mineral_label.text = "%dG (x%.1f)" % [amount, Randomizer.get_loop_gold_mult()]
+		mineral_label.text = "%d ×%.1f" % [amount, Randomizer.get_loop_gold_mult()]
 	else:
-		mineral_label.text = "%d GOLD" % amount
+		mineral_label.text = "%d" % amount
 	Juice.pop(mineral_label, 1.25, 0.14)
 
 
 func _on_bank_changed(amount: int) -> void:
 	var cs := get_tree().current_scene
 	if cs and cs.name == "Hub":
-		mineral_label.text = "BANK: %dG" % amount
+		mineral_label.text = "%d" % amount
 		Juice.pop(mineral_label, 1.25, 0.14)
-
-
-func _on_dash_ratio_changed(ratio: float) -> void:
-	dash_bar.value = ratio
-	var is_full := ratio >= 0.999
-	if is_full and not _last_dash_full:
-		dash_bar.modulate = Color(1.6, 1.8, 2.0)
-		var dtw := dash_bar.create_tween()
-		dtw.tween_property(dash_bar, "modulate", Color.WHITE, 0.22)
-	_last_dash_full = is_full
-
-
-func _on_parry_ratio_changed(ratio: float) -> void:
-	if is_instance_valid(parry_bar):
-		parry_bar.value = ratio
-		parry_bar.modulate = Color(1.4, 1.35, 1.0) if ratio >= 0.999 else Color(0.65, 0.65, 0.72)
 
 
 func _on_relics_changed(relics: Dictionary) -> void:
@@ -455,36 +494,61 @@ func _on_relics_changed(relics: Dictionary) -> void:
 		if count <= 0:
 			continue
 		var def: Dictionary = GlobalScript.RELIC_DEFS.get(k, {})
-		var rname: String = def.get("name", k)
-		var rcol: Color = def.get("color", Color(0.5, 0.9, 1.0))
+		var rname: String = str(def.get("name", k))
+		var rdesc: String = str(def.get("desc", ""))
+		var rar: String = str(def.get("rarity", "common"))
+		var rcol: Color = GlobalScript.RARITY_COLORS.get(rar, def.get("color", Color(0.5, 0.9, 1.0)))
 
 		var chip := PanelContainer.new()
+		chip.custom_minimum_size = Vector2(16, 16)
+		chip.tooltip_text = "%s (%s) — %s" % [rname, rar.to_upper(), rdesc]
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.04, 0.07, 0.14, 0.85)
-		sb.border_color = Color(rcol.r, rcol.g, rcol.b, 0.85)
+		sb.bg_color = Color(0.03, 0.05, 0.11, 0.88)
+		sb.border_color = Color(rcol.r, rcol.g, rcol.b, 0.88)
 		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(3)
-		sb.content_margin_left = 4
-		sb.content_margin_right = 4
+		sb.set_corner_radius_all(2)
+		sb.content_margin_left = 1
+		sb.content_margin_right = 1
 		sb.content_margin_top = 1
 		sb.content_margin_bottom = 1
 		chip.add_theme_stylebox_override("panel", sb)
 
-		var lbl := Label.new()
-		lbl.text = "%s x%d" % [rname, count]
-		lbl.add_theme_font_size_override("font_size", 7)
-		lbl.add_theme_color_override("font_color", rcol)
-		chip.add_child(lbl)
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(14, 14)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(holder)
+
+		var ic := TextureRect.new()
+		ic.texture = _get_relic_icon(str(k))
+		ic.position = Vector2(1, 1)
+		ic.size = Vector2(12, 12)
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.add_child(ic)
+
+		if count >= 2:
+			var badge := Label.new()
+			badge.text = "%d" % count
+			badge.add_theme_font_size_override("font_size", 6)
+			badge.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0))
+			badge.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+			badge.add_theme_constant_override("outline_size", 2)
+			badge.position = Vector2(7, 5)
+			badge.size = Vector2(7, 9)
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			badge.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder.add_child(badge)
+
 		relic_row.add_child(chip)
 
 
 func _on_relic_claimed(relic_id: String, _count: int) -> void:
 	var def: Dictionary = GlobalScript.RELIC_DEFS.get(relic_id, {})
-	var rname: String = def.get("name", relic_id)
-	var rdesc: String = def.get("desc", "Relic Claimed")
-	var rar: String = str(def.get("rarity", "common")).to_upper()
-	var rcol: Color = GlobalScript.RARITY_COLORS.get(str(def.get("rarity", "common")), def.get("color", Color(0.45, 0.95, 1.0)))
-	_show_toast("[%s] %s — %s" % [rar, rname.to_upper(), rdesc], rcol)
+	var rname: String = str(def.get("name", relic_id)).to_upper()
+	var rar: String = str(def.get("rarity", "common"))
+	var rcol: Color = GlobalScript.RARITY_COLORS.get(rar, def.get("color", Color(0.45, 0.95, 1.0)))
+	_show_toast(rname, rcol, _get_relic_icon(relic_id))
 
 
 func _on_portal_unlocked() -> void:
@@ -493,32 +557,38 @@ func _on_portal_unlocked() -> void:
 	var cs := get_tree().current_scene
 	if cs and cs.name == "Hub":
 		return
-	var msg := "BOSS DEFEATED — EXTRACT OR DESCEND" if Randomizer.is_boss_room else "SECTOR CLEAR — EXIT PORTAL UNLOCKED"
-	_show_toast(msg, Color(0.32, 1.0, 0.68))
+	var msg := "BOSS CLEAR" if Randomizer.is_boss_room else "EXIT OPEN"
+	_show_toast(msg, Color(0.32, 1.0, 0.68), TEX_PORTAL_GATE)
 
 
-func _show_toast(msg: String, accent: Color) -> void:
+func _show_toast(msg: String, accent: Color, icon_tex: Texture2D = null) -> void:
 	if _toast_active:
-		_toast_queue.append({"msg": msg, "accent": accent})
+		_toast_queue.append({"msg": msg, "accent": accent, "icon": icon_tex})
 		return
 	_toast_active = true
-	_display_toast(msg, accent)
+	_display_toast(msg, accent, icon_tex)
 
 
-func _display_toast(msg: String, accent: Color) -> void:
+func _display_toast(msg: String, accent: Color, icon_tex: Texture2D = null) -> void:
 	toast_label.text = msg
 	toast_label.add_theme_color_override("font_color", accent)
+	if is_instance_valid(toast_icon):
+		toast_icon.texture = icon_tex
+		toast_icon.visible = icon_tex != null
+	if _toast_style:
+		_toast_style.border_color = Color(accent.r, accent.g, accent.b, 0.88)
+	toast_panel.reset_size()
 	if _toast_tween and _toast_tween.is_valid():
 		_toast_tween.kill()
 	toast_panel.modulate.a = 0.0
 	_toast_tween = create_tween()
-	_toast_tween.tween_property(toast_panel, "modulate:a", 1.0, 0.16)
-	_toast_tween.tween_interval(1.8)
-	_toast_tween.tween_property(toast_panel, "modulate:a", 0.0, 0.30)
+	_toast_tween.tween_property(toast_panel, "modulate:a", 1.0, 0.12)
+	_toast_tween.tween_interval(1.25)
+	_toast_tween.tween_property(toast_panel, "modulate:a", 0.0, 0.22)
 	_toast_tween.tween_callback(func() -> void:
 		if not _toast_queue.is_empty():
 			var next: Dictionary = _toast_queue.pop_front()
-			_display_toast(str(next["msg"]), next["accent"])
+			_display_toast(str(next["msg"]), next["accent"], next.get("icon", null) as Texture2D)
 		else:
 			_toast_active = false
 	)

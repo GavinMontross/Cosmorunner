@@ -316,10 +316,6 @@ gradient = SubResource("Gradient_y5nab")
 fill = 1
 fill_from = Vector2(0.512821, 0.487179)
 
-[sub_resource type="SystemFont" id="SystemFont_433vj"]
-font_names = PackedStringArray("Impact")
-oversampling = 5.9
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_eetyt"]
 size = Vector2(27, 33)
 
@@ -558,7 +554,6 @@ offset_left = 22.0
 offset_top = 98.0
 offset_right = 75.0
 offset_bottom = 121.0
-theme_override_fonts/font = SubResource("SystemFont_433vj")
 theme_override_font_sizes/font_size = 7
 text = "[E] to interact"
 
