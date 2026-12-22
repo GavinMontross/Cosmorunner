@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://cygl81hiwsk54"
+path="res://.godot/imported/Blip_1.wav-b8b007eb69ae22d9dc6d784ce10ed1ef.sample"
+
+[deps]
+
+source_file="res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/7. Blip, Blop and Pops/Blip_1.wav"
+dest_files=["res://.godot/imported/Blip_1.wav-b8b007eb69ae22d9dc6d784ce10ed1ef.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://gd7icxumb17o"
+path="res://.godot/imported/Bullet_1.wav-ffba824eedc2be3d2a972f99c327cb51.sample"
+
+[deps]
+
+source_file="res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/6. Bullets & Powerups/Bullet_1.wav"
+dest_files=["res://.godot/imported/Bullet_1.wav-ffba824eedc2be3d2a972f99c327cb51.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

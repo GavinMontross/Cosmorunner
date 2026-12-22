@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://wcu6xiidst2h"
+path="res://.godot/imported/Jump_5.wav-44b2c7b145bda4c4c75825346ea042a2.sample"
+
+[deps]
+
+source_file="res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/3. Movement/Jump_5.wav"
+dest_files=["res://.godot/imported/Jump_5.wav-44b2c7b145bda4c4c75825346ea042a2.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ddce0s8tv8kun"
+path="res://.godot/imported/Button_5.wav-382487c7af82ee214e0f384247d8e04e.sample"
+
+[deps]
+
+source_file="res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/UI/1. Buttons/Button_5.wav"
+dest_files=["res://.godot/imported/Button_5.wav-382487c7af82ee214e0f384247d8e04e.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

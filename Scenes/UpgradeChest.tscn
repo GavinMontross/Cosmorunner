@@ -1,0 +1,121 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://Scripts/UpgradeChest.gd" id="1_uc"]
+[ext_resource type="Texture2D" uid="uid://r1b8qicjklk1" path="res://Assets/Animated Chests/Chests.png" id="2_ch"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i0"]
+atlas = ExtResource("2_ch")
+region = Rect2(0, 128, 48, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i1"]
+atlas = ExtResource("2_ch")
+region = Rect2(48, 128, 48, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i2"]
+atlas = ExtResource("2_ch")
+region = Rect2(96, 128, 48, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i3"]
+atlas = ExtResource("2_ch")
+region = Rect2(144, 128, 48, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_i4"]
+atlas = ExtResource("2_ch")
+region = Rect2(192, 128, 48, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o0"]
+atlas = ExtResource("2_ch")
+region = Rect2(0, 160, 48, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o1"]
+atlas = ExtResource("2_ch")
+region = Rect2(48, 160, 48, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o2"]
+atlas = ExtResource("2_ch")
+region = Rect2(96, 160, 48, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o3"]
+atlas = ExtResource("2_ch")
+region = Rect2(144, 160, 48, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_o4"]
+atlas = ExtResource("2_ch")
+region = Rect2(192, 160, 48, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_uc"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_i4")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_o4")
+}],
+"loop": false,
+"name": &"open",
+"speed": 8.0
+}]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_uc"]
+size = Vector2(30, 26)
+
+[node name="UpgradeChest" type="Area2D"]
+collision_layer = 0
+script = ExtResource("1_uc")
+
+[node name="Glow" type="Sprite2D" parent="."]
+position = Vector2(0, -10)
+scale = Vector2(0.55, 0.42)
+z_index = -1
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+scale = Vector2(0.8, 0.8)
+sprite_frames = SubResource("SpriteFrames_uc")
+animation = &"idle"
+autoplay = "idle"
+offset = Vector2(8, -16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -13)
+shape = SubResource("RectangleShape2D_uc")
+
+[node name="Label" type="Label" parent="."]
+offset_left = -76.0
+offset_top = -44.0
+offset_right = 76.0
+offset_bottom = -24.0
+theme_override_font_sizes/font_size = 7
+theme_override_constants/outline_size = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+horizontal_alignment = 1
+text = "[E] Open Chest (10G)"

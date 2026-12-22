@@ -1,0 +1,220 @@
+[gd_scene format=3 uid="uid://bgd435h0enbxe"]
+
+[ext_resource type="Script" path="res://Scripts/Menu.gd" id="1_menu"]
+[ext_resource type="Theme" path="res://Assets/UI/SciFiTheme.tres" id="2_thm"]
+[ext_resource type="Texture2D" path="res://Assets/NewSpaceBGs/Large 1024x1024/Purple Nebula/Purple_Nebula_03-1024x1024.png" id="3_neb"]
+[ext_resource type="Texture2D" path="res://Assets/NewSpaceBGs/Large 1024x1024/Starfields/Starfield_02-1024x1024.png" id="4_str"]
+[ext_resource type="AudioStream" uid="uid://mat8phrycngy" path="res://Assets/Sounds/ＳＰＡＣＥ　ＴＲＩＰ [ Chillwave - Synthwave - Retrowave Mix ]-[AudioTrimmer.com].mp3" id="5_aud"]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_add"]
+blend_mode = 1
+
+[node name="Menu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_thm")
+script = ExtResource("1_menu")
+
+[node name="NebulaBG" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_neb")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="StarfieldLayer" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0.85)
+material = SubResource("CanvasItemMaterial_add")
+layout_mode = 0
+offset_right = 2048.0
+offset_bottom = 1024.0
+mouse_filter = 2
+texture = ExtResource("4_str")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Veil" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.03, 0.08, 0.42)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainPanel" type="VBoxContainer" parent="Center"]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Title" type="Label" parent="Center/MainPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0.58, 0.88, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 30
+text = "COSMORUNNER"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Center/MainPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.9, 1, 0.9)
+theme_override_font_sizes/font_size = 8
+text = "DEEP CAVERN ACTION ROGUELITE"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="Center/MainPanel"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+
+[node name="BtnBox" type="VBoxContainer" parent="Center/MainPanel"]
+custom_minimum_size = Vector2(146, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/separation = 5
+
+[node name="StartBtn" type="Button" parent="Center/MainPanel/BtnBox"]
+layout_mode = 2
+text = "START GAME"
+
+[node name="SettingsBtn" type="Button" parent="Center/MainPanel/BtnBox"]
+layout_mode = 2
+text = "SETTINGS"
+
+[node name="ExitBtn" type="Button" parent="Center/MainPanel/BtnBox"]
+layout_mode = 2
+text = "EXIT GAME"
+
+[node name="SettingsPanel" type="PanelContainer" parent="Center"]
+visible = false
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+
+[node name="Col" type="VBoxContainer" parent="Center/SettingsPanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="Label" parent="Center/SettingsPanel/Col"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "SETTINGS"
+horizontal_alignment = 1
+
+[node name="VolRow" type="HBoxContainer" parent="Center/SettingsPanel/Col"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="VolLbl" type="Label" parent="Center/SettingsPanel/Col/VolRow"]
+layout_mode = 2
+text = "Volume"
+
+[node name="VolSlider" type="HSlider" parent="Center/SettingsPanel/Col/VolRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="VolVal" type="Label" parent="Center/SettingsPanel/Col/VolRow"]
+layout_mode = 2
+text = "80%"
+
+[node name="FsCheck" type="CheckButton" parent="Center/SettingsPanel/Col"]
+layout_mode = 2
+text = "Fullscreen"
+
+[node name="ResRow" type="HBoxContainer" parent="Center/SettingsPanel/Col"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ResLbl" type="Label" parent="Center/SettingsPanel/Col/ResRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Resolution"
+
+[node name="ResOpt" type="OptionButton" parent="Center/SettingsPanel/Col/ResRow"]
+layout_mode = 2
+item_count = 5
+popup/item_0/text = "960 x 540"
+popup/item_0/id = 0
+popup/item_1/text = "1280 x 720"
+popup/item_1/id = 1
+popup/item_2/text = "1600 x 900"
+popup/item_2/id = 2
+popup/item_3/text = "1920 x 1080"
+popup/item_3/id = 3
+popup/item_4/text = "2560 x 1440"
+popup/item_4/id = 4
+selected = 1
+
+[node name="ShakeCheck" type="CheckButton" parent="Center/SettingsPanel/Col"]
+layout_mode = 2
+button_pressed = true
+text = "Screen Shake"
+
+[node name="ResetBtn" type="Button" parent="Center/SettingsPanel/Col"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42, 0.42, 1)
+text = "RESET PROGRESS"
+
+[node name="ConfirmResetBox" type="VBoxContainer" parent="Center/SettingsPanel/Col"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="ConfirmLbl" type="Label" parent="Center/SettingsPanel/Col/ConfirmResetBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.35, 1)
+theme_override_font_sizes/font_size = 7
+text = "Are you sure? Erases all gold, ship & unlocks."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Center/SettingsPanel/Col/ConfirmResetBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="YesBtn" type="Button" parent="Center/SettingsPanel/Col/ConfirmResetBox/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.38, 0.38, 1)
+text = "YES, RESET"
+
+[node name="NoBtn" type="Button" parent="Center/SettingsPanel/Col/ConfirmResetBox/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CANCEL"
+
+[node name="BackBtn" type="Button" parent="Center/SettingsPanel/Col"]
+layout_mode = 2
+text = "BACK"
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_aud")
+volume_db = -8.0
+
+[connection signal="pressed" from="Center/MainPanel/BtnBox/StartBtn" to="." method="_on_start_pressed"]
+[connection signal="pressed" from="Center/MainPanel/BtnBox/SettingsBtn" to="." method="_open_settings"]
+[connection signal="pressed" from="Center/MainPanel/BtnBox/ExitBtn" to="." method="_on_exit_pressed"]
+[connection signal="value_changed" from="Center/SettingsPanel/Col/VolRow/VolSlider" to="." method="_on_volume_changed"]
+[connection signal="toggled" from="Center/SettingsPanel/Col/FsCheck" to="." method="_on_fullscreen_toggled"]
+[connection signal="toggled" from="Center/SettingsPanel/Col/ShakeCheck" to="." method="_on_shake_toggled"]
+[connection signal="pressed" from="Center/SettingsPanel/Col/BackBtn" to="." method="_close_settings"]

@@ -1,0 +1,179 @@
+[gd_scene load_steps=22 format=3 uid="uid://bhnfmhxvl2bax"]
+
+[ext_resource type="Texture2D" uid="uid://bych5ukuaatj7" path="res://Assets/CaveBackgrounds & Stuff/awesomeCavePixelArt.png" id="1_1eda7"]
+[ext_resource type="PackedScene" path="res://Scenes/Player/Astronaut.tscn" id="2_pl8pi"]
+[ext_resource type="TileSet" path="res://Tilesets/Tileset.tres" id="3_yiu3q"]
+[ext_resource type="Texture2D" uid="uid://dkj4v80uxfys7" path="res://Assets/CaveBackgrounds & Stuff/lantern.png" id="4_cu55n"]
+[ext_resource type="TileSet" uid="uid://c2idcledugybt" path="res://Tilesets/Crystals.tres" id="5_o6sg2"]
+[ext_resource type="Script" path="res://Scripts/Enemies/EnemyChecker.gd" id="6_tevrj"]
+[ext_resource type="Script" path="res://Scripts/BossArenaSpawner.gd" id="10_spn"]
+[ext_resource type="PackedScene" uid="uid://cfmwn1icgxwja" path="res://Scenes/Enemies/boss.tscn" id="7_qh358"]
+
+[sub_resource type="Gradient" id="Gradient_wq5tv"]
+offsets = PackedFloat32Array(0.185629, 0.667665)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_qdric"]
+gradient = SubResource("Gradient_wq5tv")
+fill = 1
+fill_from = Vector2(0.487179, 0.478632)
+
+[sub_resource type="Gradient" id="Gradient_rcdqc"]
+offsets = PackedFloat32Array(0.185629, 0.667665)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_dohs6"]
+gradient = SubResource("Gradient_rcdqc")
+fill = 1
+fill_from = Vector2(0.487179, 0.478632)
+
+[sub_resource type="Gradient" id="Gradient_xfovp"]
+offsets = PackedFloat32Array(0.185629, 0.667665)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_eyx8w"]
+gradient = SubResource("Gradient_xfovp")
+fill = 1
+fill_from = Vector2(0.487179, 0.478632)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xnhr2"]
+size = Vector2(869, 268.5)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_q6edc"]
+size = Vector2(14, 223.188)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8wi77"]
+size = Vector2(692.5, 12)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_idwv5"]
+size = Vector2(13, 231.25)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0tsau"]
+size = Vector2(690.625, 12)
+
+[sub_resource type="Gradient" id="Gradient_478wi"]
+offsets = PackedFloat32Array(0.299401, 0.784431)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_wcm0q"]
+gradient = SubResource("Gradient_478wi")
+fill = 1
+fill_from = Vector2(0.529915, 0.482906)
+fill_to = Vector2(1, 0.0128205)
+
+[node name="Level10" type="Node2D"]
+script = ExtResource("10_spn")
+
+[node name="TextureRect" type="TextureRect" parent="."]
+offset_left = -359.0
+offset_top = 10.0
+offset_right = 361.0
+offset_bottom = 269.0
+texture = ExtResource("1_1eda7")
+expand_mode = 1
+
+[node name="TileMap" type="TileMap" parent="."]
+tile_set = ExtResource("3_yiu3q")
+format = 2
+layer_0/tile_data = PackedInt32Array(1114091, 1376256, 23, 1179627, 1376256, 24, 1114092, 1441792, 23, 1179628, 1441792, 24, 1114093, 1376256, 23, 1179629, 1376256, 24, 1114094, 1441792, 23, 1179630, 1441792, 24, 1114095, 1376256, 23, 1179631, 1376256, 24, 1114096, 1441792, 23, 1179632, 1441792, 24, 1114097, 1376256, 23, 1179633, 1376256, 24, 1114098, 1441792, 23, 1179634, 1441792, 24, 1114099, 1376256, 23, 1179635, 1376256, 24, 1114100, 1441792, 23, 1179636, 1441792, 24, 1114101, 1376256, 23, 1179637, 1376256, 24, 1114102, 1441792, 23, 1179638, 1441792, 24, 1114103, 1376256, 23, 1179639, 1376256, 24, 1114104, 1441792, 23, 1179640, 1441792, 24, 1114105, 1376256, 23, 1179641, 1376256, 24, 1114106, 1441792, 23, 1179642, 1441792, 24, 1114107, 1376256, 23, 1179643, 1376256, 24, 1114108, 1441792, 23, 1179644, 1441792, 24, 1114109, 1376256, 23, 1179645, 1376256, 24, 1114110, 1441792, 23, 1179646, 1441792, 24, 1114111, 1376256, 23, 1179647, 1376256, 24, 1048576, 1441792, 23, 1114112, 1441792, 24, 1048577, 1376256, 23, 1114113, 1376256, 24, 1048578, 1441792, 23, 1114114, 1441792, 24, 1048579, 1376256, 23, 1114115, 1376256, 24, 1048580, 1441792, 23, 1114116, 1441792, 24, 1048581, 1376256, 23, 1114117, 1376256, 24, 1048582, 1441792, 23, 1114118, 1441792, 24, 1048583, 1376256, 23, 1114119, 1376256, 24, 1048584, 1441792, 23, 1114120, 1441792, 24, 1048585, 1376256, 23, 1114121, 1376256, 24, 1048586, 1441792, 23, 1114122, 1441792, 24, 1048587, 1376256, 23, 1114123, 1376256, 24, 1048588, 1441792, 23, 1114124, 1441792, 24, 1048589, 1376256, 23, 1114125, 1376256, 24, 1048590, 1441792, 23, 1114126, 1441792, 24, 1048591, 1376256, 23, 1114127, 1376256, 24, 1048592, 1441792, 23, 1114128, 1441792, 24, 1048593, 1376256, 23, 1114129, 1376256, 24, 1048594, 1441792, 23, 1114130, 1441792, 24, 1048595, 1376256, 23, 1114131, 1376256, 24, 1048596, 1441792, 23, 1114132, 1441792, 24, 983017, 917504, 20, 1048553, 917504, 21, 983018, 983040, 20, 1048554, 983040, 21, 851945, 917504, 20, 917481, 917504, 21, 851946, 983040, 20, 917482, 983040, 21, 720873, 917504, 20, 786409, 917504, 21, 720874, 983040, 20, 786410, 983040, 21, 589801, 917504, 20, 655337, 917504, 21, 589802, 983040, 20, 655338, 983040, 21, 458729, 917504, 20, 524265, 917504, 21, 458730, 983040, 20, 524266, 983040, 21, 327657, 917504, 20, 393193, 917504, 21, 327658, 983040, 20, 393194, 983040, 21, 196585, 917504, 20, 262121, 917504, 21, 196586, 983040, 20, 262122, 983040, 21, 917525, 1769472, 20, 983061, 1769472, 21, 917526, 1835008, 20, 983062, 1835008, 21, 786453, 1769472, 20, 851989, 1769472, 21, 786454, 1835008, 20, 851990, 1835008, 21, 655381, 1769472, 20, 720917, 1769472, 21, 655382, 1835008, 20, 720918, 1835008, 21, 524309, 1769472, 20, 589845, 1769472, 21, 524310, 1835008, 20, 589846, 1835008, 21, 393237, 1769472, 20, 458773, 1769472, 21, 393238, 1835008, 20, 458774, 1835008, 21, 262165, 1769472, 20, 327701, 1769472, 21, 262166, 1835008, 20, 327702, 1835008, 21, 131093, 1769472, 20, 196629, 1769472, 21, 131094, 1835008, 20, 196630, 1835008, 21, 65515, 1703936, 6, 131051, 1703936, 7, 65516, 1769472, 6, 131052, 1769472, 7, 65517, 1703936, 6, 131053, 1703936, 7, 65518, 1769472, 6, 131054, 1769472, 7, 65519, 1703936, 6, 131055, 1703936, 7, 65520, 1769472, 6, 131056, 1769472, 7, 65521, 1703936, 6, 131057, 1703936, 7, 65522, 1769472, 6, 131058, 1769472, 7, 65523, 1703936, 6, 131059, 1703936, 7, 65524, 1769472, 6, 131060, 1769472, 7, 65525, 1703936, 6, 131061, 1703936, 7, 65526, 1769472, 6, 131062, 1769472, 7, 65527, 1703936, 6, 131063, 1703936, 7, 65528, 1769472, 6, 131064, 1769472, 7, 65529, 1703936, 6, 131065, 1703936, 7, 65530, 1769472, 6, 131066, 1769472, 7, 65531, 1703936, 6, 131067, 1703936, 7, 65532, 1769472, 6, 131068, 1769472, 7, 65533, 1703936, 6, 131069, 1703936, 7, 65534, 1769472, 6, 131070, 1769472, 7, 65535, 1703936, 6, 131071, 1703936, 7, 0, 1769472, 6, 65536, 1769472, 7, 1, 1703936, 6, 65537, 1703936, 7, 2, 1769472, 6, 65538, 1769472, 7, 3, 1703936, 6, 65539, 1703936, 7, 4, 1769472, 6, 65540, 1769472, 7, 5, 1703936, 6, 65541, 1703936, 7, 6, 1769472, 6, 65542, 1769472, 7, 7, 1703936, 6, 65543, 1703936, 7, 8, 1769472, 6, 65544, 1769472, 7, 9, 1703936, 6, 65545, 1703936, 7, 10, 1769472, 6, 65546, 1769472, 7, 11, 1703936, 6, 65547, 1703936, 7, 12, 1769472, 6, 65548, 1769472, 7, 13, 1703936, 6, 65549, 1703936, 7, 14, 1769472, 6, 65550, 1769472, 7, 15, 1703936, 6, 65551, 1703936, 7, 16, 1769472, 6, 65552, 1769472, 7, 17, 1703936, 6, 65553, 1703936, 7, 18, 1769472, 6, 65554, 1769472, 7, 19, 1703936, 6, 65555, 1703936, 7, 20, 1769472, 6, 65556, 1769472, 7, 65557, 1966080, 8, 131050, 786432, 8, 1114090, 786432, 23, 1048597, 1966080, 23, 1048598, 1966080, 24, 1114134, 1966080, 24, 1114133, 1966080, 24, 1114089, 1966080, 24, 1179625, 1966080, 24, 1179626, 1966080, 24, 131049, 1966080, 24, 65513, 1966080, 24, 65514, 1966080, 24, 21, 1966080, 24, 22, 1966080, 24, 65558, 1966080, 24, 1245161, 131072, 2, 1245162, 131072, 2, 1245163, 131072, 2, 1245164, 131072, 2, 1245165, 131072, 2, 1245166, 131072, 2, 1245167, 131072, 2, 1245168, 131072, 2, 1245169, 131072, 2, 1245170, 131072, 2, 1245171, 131072, 2, 1245172, 131072, 2, 1245173, 131072, 2, 1245174, 131072, 2, 1245175, 131072, 2, 1245176, 131072, 2, 1245177, 131072, 2, 1245178, 131072, 2, 1245179, 131072, 2, 1245180, 131072, 2, 1245181, 131072, 2, 1245182, 131072, 2, 1245183, 131072, 2, 1179648, 131072, 2, 1179649, 131072, 2, 1179650, 131072, 2, 1179651, 131072, 2, 1179652, 131072, 2, 1179653, 131072, 2, 1179654, 131072, 2, 1179655, 131072, 2, 1179656, 131072, 2, 1179657, 131072, 2, 1179658, 131072, 2, 1179659, 131072, 2, 1179660, 131072, 2, 1179661, 131072, 2, 1179662, 131072, 2, 1179663, 131072, 2, 1179664, 131072, 2, 1179665, 131072, 2, 1179666, 131072, 2, 1179667, 131072, 2, 1179668, 131072, 2, 1179669, 131072, 2, 1179670, 131072, 2, 1179671, 131072, 2, 1114135, 131072, 2, 1048599, 131072, 2, 983063, 131072, 2, 917527, 131072, 2, 851991, 131072, 2, 786455, 131072, 2, 720919, 131072, 2, 655383, 131072, 2, 589847, 131072, 2, 524311, 131072, 2, 458775, 131072, 2, 393239, 131072, 2, 327703, 131072, 2, 262167, 131072, 2, 196631, 131072, 2, 131095, 131072, 2, 65559, 131072, 2, 23, 131072, 2, -65513, 131072, 2, -65514, 131072, 2, -65515, 131072, 2, -65516, 131072, 2, -65517, 131072, 2, -65518, 131072, 2, -65519, 131072, 2, -65520, 131072, 2, -65521, 131072, 2, -65522, 131072, 2, -65523, 131072, 2, -65524, 131072, 2, -65525, 131072, 2, -65526, 131072, 2, -65527, 131072, 2, -65528, 131072, 2, -65529, 131072, 2, -65530, 131072, 2, -65531, 131072, 2, -65532, 131072, 2, -65533, 131072, 2, -65534, 131072, 2, -65535, 131072, 2, -65536, 131072, 2, -1, 131072, 2, -2, 131072, 2, -3, 131072, 2, -4, 131072, 2, -5, 131072, 2, -6, 131072, 2, -7, 131072, 2, -8, 131072, 2, -9, 131072, 2, -10, 131072, 2, -11, 131072, 2, -12, 131072, 2, -13, 131072, 2, -14, 131072, 2, -15, 131072, 2, -16, 131072, 2, -17, 131072, 2, -18, 131072, 2, -19, 131072, 2, -20, 131072, 2, -21, 131072, 2, -22, 131072, 2, -23, 131072, 2, -24, 131072, 2, 65512, 131072, 2, 131048, 131072, 2, 196584, 131072, 2, 262120, 131072, 2, 327656, 131072, 2, 393192, 131072, 2, 458728, 131072, 2, 524264, 131072, 2, 589800, 131072, 2, 655336, 131072, 2, 720872, 131072, 2, 786408, 131072, 2, 851944, 131072, 2, 917480, 131072, 2, 983016, 131072, 2, 1048552, 131072, 2, 1114088, 131072, 2, 1179624, 131072, 2, 1245160, 131072, 2)
+
+[node name="Player" parent="." instance=ExtResource("2_pl8pi")]
+position = Vector2(-306, 153)
+
+[node name="Camera2D" type="Camera2D" parent="Player"]
+zoom = Vector2(1, 1)
+process_callback = 0
+limit_left = -372
+limit_top = -4
+limit_right = 372
+limit_bottom = 292
+position_smoothing_enabled = true
+
+[node name="TileMap2" type="TileMap" parent="."]
+tile_set = ExtResource("5_o6sg2")
+format = 2
+layer_0/tile_data = PackedInt32Array(1048564, 0, 1, 983057, 131072, 2, 983059, 0, 1, 1048569, 131072, 0)
+
+[node name="BlueCrystalLight" type="PointLight2D" parent="."]
+position = Vector2(279, 266)
+color = Color(0.494118, 1, 1, 1)
+energy = 0.59
+texture = SubResource("GradientTexture2D_qdric")
+
+[node name="GreenCrystalLight" type="PointLight2D" parent="."]
+position = Vector2(-104, 253)
+color = Color(0.427451, 1, 0.32549, 1)
+energy = 0.59
+texture = SubResource("GradientTexture2D_dohs6")
+
+[node name="PurpleCrystalLight" type="PointLight2D" parent="."]
+position = Vector2(-184, 253)
+color = Color(1, 0.2, 1, 1)
+energy = 0.59
+texture = SubResource("GradientTexture2D_eyx8w")
+
+[node name="PurpleCrystalLight2" type="PointLight2D" parent="."]
+position = Vector2(312, 256)
+color = Color(1, 0.2, 1, 1)
+energy = 0.59
+texture = SubResource("GradientTexture2D_eyx8w")
+
+[node name="DirectionalLight2D" type="DirectionalLight2D" parent="."]
+color = Color(0, 0, 0, 1)
+energy = 0.28
+blend_mode = 2
+
+[node name="EnemyChecker" type="Area2D" parent="."]
+position = Vector2(-85, 35)
+script = ExtResource("6_tevrj")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EnemyChecker"]
+position = Vector2(114, 101.25)
+shape = SubResource("RectangleShape2D_xnhr2")
+
+[node name="wall" type="Area2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="wall"]
+position = Vector2(-342, 142.594)
+shape = SubResource("RectangleShape2D_q6edc")
+
+[node name="CollisionShape2D2" type="CollisionShape2D" parent="wall"]
+position = Vector2(-0.25, 25)
+shape = SubResource("RectangleShape2D_8wi77")
+
+[node name="CollisionShape2D3" type="CollisionShape2D" parent="wall"]
+position = Vector2(343, 147.375)
+shape = SubResource("RectangleShape2D_idwv5")
+
+[node name="CollisionShape2D4" type="CollisionShape2D" parent="wall"]
+position = Vector2(-4.3125, 261)
+shape = SubResource("RectangleShape2D_0tsau")
+
+[node name="boss" parent="." instance=ExtResource("7_qh358")]
+position = Vector2(62, 188)
+
+[node name="Lantern" type="Sprite2D" parent="."]
+position = Vector2(-215, 40)
+texture = ExtResource("4_cu55n")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lantern"]
+position = Vector2(0, 1.99999)
+scale = Vector2(1.8551, 1.20561)
+color = Color(1, 0.717647, 0.45098, 1)
+energy = 1.58
+blend_mode = 2
+texture = SubResource("GradientTexture2D_wcm0q")
+texture_scale = 1.86
+
+[node name="Lantern2" type="Sprite2D" parent="."]
+position = Vector2(221, 38)
+texture = ExtResource("4_cu55n")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lantern2"]
+position = Vector2(2, 11)
+scale = Vector2(1.8551, 1.20561)
+color = Color(1, 0.717647, 0.45098, 1)
+energy = 1.58
+blend_mode = 2
+texture = SubResource("GradientTexture2D_wcm0q")
+texture_scale = 1.86

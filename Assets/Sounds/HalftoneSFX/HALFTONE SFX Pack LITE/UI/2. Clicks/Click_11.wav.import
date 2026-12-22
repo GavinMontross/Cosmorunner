@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://b5rlamokpgfe4"
+path="res://.godot/imported/Click_11.wav-f8c1b9adaa41d7236d5051eb07e7f24c.sample"
+
+[deps]
+
+source_file="res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/UI/2. Clicks/Click_11.wav"
+dest_files=["res://.godot/imported/Click_11.wav-f8c1b9adaa41d7236d5051eb07e7f24c.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

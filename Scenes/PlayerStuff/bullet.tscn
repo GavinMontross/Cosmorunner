@@ -1,0 +1,89 @@
+[gd_scene load_steps=16 format=3 uid="uid://d2kj7hqe7uwhu"]
+
+[ext_resource type="Script" path="res://Scripts/PlayerEnemyScripts/bullet.gd" id="1_k2ijg"]
+[ext_resource type="Texture2D" uid="uid://cx0rvfog5ddqa" path="res://Assets/weapon/bullets/laserbulletcollision.png" id="2_i5jup"]
+[ext_resource type="Texture2D" path="res://Assets/WarpedShootingFX/Warped shooting fx files/Assets/Pixelart/Bolt/sprites/bolt1.png" id="3_b1"]
+[ext_resource type="Texture2D" path="res://Assets/WarpedShootingFX/Warped shooting fx files/Assets/Pixelart/Bolt/sprites/bolt2.png" id="4_b2"]
+[ext_resource type="Texture2D" path="res://Assets/WarpedShootingFX/Warped shooting fx files/Assets/Pixelart/Bolt/sprites/bolt3.png" id="5_b3"]
+[ext_resource type="Texture2D" path="res://Assets/WarpedShootingFX/Warped shooting fx files/Assets/Pixelart/Bolt/sprites/bolt4.png" id="6_b4"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_d33q3"]
+radius = 3.5
+height = 14.0
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2cxcm"]
+atlas = ExtResource("2_i5jup")
+region = Rect2(0, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0dp5s"]
+atlas = ExtResource("2_i5jup")
+region = Rect2(32, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_iv7yq"]
+atlas = ExtResource("2_i5jup")
+region = Rect2(64, 0, 32, 32)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_qhonk"]
+atlas = ExtResource("2_i5jup")
+region = Rect2(96, 0, 32, 32)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_611yy"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2cxcm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0dp5s")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_iv7yq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_qhonk")
+}],
+"loop": false,
+"name": &"collision",
+"speed": 18.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_b1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_b2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_b3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_b4")
+}],
+"loop": true,
+"name": &"default",
+"speed": 18.0
+}]
+
+[sub_resource type="CanvasItemMaterial" id="CanvasItemMaterial_bolt"]
+blend_mode = 1
+
+[node name="bullet" type="Area2D" groups=["bullet"]]
+script = ExtResource("1_k2ijg")
+speed = 320.0
+attackDamage = -1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(3, 0)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_d33q3")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+material = SubResource("CanvasItemMaterial_bolt")
+scale = Vector2(0.45, 0.45)
+sprite_frames = SubResource("SpriteFrames_611yy")
+animation = &"default"
+autoplay = "default"
+flip_h = true
+offset = Vector2(2, 0)
+
+[connection signal="area_entered" from="." to="." method="_on_area_entered"]

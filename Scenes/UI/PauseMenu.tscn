@@ -1,0 +1,173 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/UI/PauseMenu.gd" id="1_pau"]
+[ext_resource type="Theme" path="res://Assets/UI/SciFiTheme.tres" id="2_thm"]
+
+[node name="PauseMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 90
+script = ExtResource("1_pau")
+
+[node name="Root" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_thm")
+
+[node name="Dimmer" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.07, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/Center"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="Stack" type="VBoxContainer" parent="Root/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="Root/Center/Panel/Stack"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="MainBtns" type="VBoxContainer" parent="Root/Center/Panel/Stack"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="ResumeBtn" type="Button" parent="Root/Center/Panel/Stack/MainBtns"]
+layout_mode = 2
+text = "RESUME"
+
+[node name="RestartBtn" type="Button" parent="Root/Center/Panel/Stack/MainBtns"]
+layout_mode = 2
+text = "RESTART RUN"
+
+[node name="SettingsBtn" type="Button" parent="Root/Center/Panel/Stack/MainBtns"]
+layout_mode = 2
+text = "SETTINGS"
+
+[node name="QuitBtn" type="Button" parent="Root/Center/Panel/Stack/MainBtns"]
+layout_mode = 2
+text = "QUIT TO MENU"
+
+[node name="SettingsBox" type="VBoxContainer" parent="Root/Center/Panel/Stack"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="VolRow" type="HBoxContainer" parent="Root/Center/Panel/Stack/SettingsBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="VolLbl" type="Label" parent="Root/Center/Panel/Stack/SettingsBox/VolRow"]
+layout_mode = 2
+text = "Vol"
+
+[node name="VolSlider" type="HSlider" parent="Root/Center/Panel/Stack/SettingsBox/VolRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="VolVal" type="Label" parent="Root/Center/Panel/Stack/SettingsBox/VolRow"]
+layout_mode = 2
+text = "80%"
+
+[node name="FsCheck" type="CheckButton" parent="Root/Center/Panel/Stack/SettingsBox"]
+layout_mode = 2
+text = "Fullscreen"
+
+[node name="ResRow" type="HBoxContainer" parent="Root/Center/Panel/Stack/SettingsBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ResLbl" type="Label" parent="Root/Center/Panel/Stack/SettingsBox/ResRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Resolution"
+
+[node name="ResOpt" type="OptionButton" parent="Root/Center/Panel/Stack/SettingsBox/ResRow"]
+layout_mode = 2
+item_count = 5
+popup/item_0/text = "960 x 540"
+popup/item_0/id = 0
+popup/item_1/text = "1280 x 720"
+popup/item_1/id = 1
+popup/item_2/text = "1600 x 900"
+popup/item_2/id = 2
+popup/item_3/text = "1920 x 1080"
+popup/item_3/id = 3
+popup/item_4/text = "2560 x 1440"
+popup/item_4/id = 4
+selected = 1
+
+[node name="ShakeCheck" type="CheckButton" parent="Root/Center/Panel/Stack/SettingsBox"]
+layout_mode = 2
+text = "Screen Shake"
+
+[node name="ResetBtn" type="Button" parent="Root/Center/Panel/Stack/SettingsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42, 0.42, 1)
+text = "RESET PROGRESS"
+
+[node name="ConfirmResetBox" type="VBoxContainer" parent="Root/Center/Panel/Stack/SettingsBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="ConfirmLbl" type="Label" parent="Root/Center/Panel/Stack/SettingsBox/ConfirmResetBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.35, 1)
+theme_override_font_sizes/font_size = 7
+text = "Are you sure? Erases all gold, ship & unlocks."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="Root/Center/Panel/Stack/SettingsBox/ConfirmResetBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="YesBtn" type="Button" parent="Root/Center/Panel/Stack/SettingsBox/ConfirmResetBox/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.38, 0.38, 1)
+text = "YES, RESET"
+
+[node name="NoBtn" type="Button" parent="Root/Center/Panel/Stack/SettingsBox/ConfirmResetBox/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CANCEL"
+
+[node name="BackBtn" type="Button" parent="Root/Center/Panel/Stack/SettingsBox"]
+layout_mode = 2
+text = "BACK"
+
+[connection signal="pressed" from="Root/Center/Panel/Stack/MainBtns/ResumeBtn" to="." method="_on_resume_pressed"]
+[connection signal="pressed" from="Root/Center/Panel/Stack/MainBtns/RestartBtn" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="Root/Center/Panel/Stack/MainBtns/SettingsBtn" to="." method="_on_settings_pressed"]
+[connection signal="pressed" from="Root/Center/Panel/Stack/MainBtns/QuitBtn" to="." method="_on_quit_menu_pressed"]
+[connection signal="value_changed" from="Root/Center/Panel/Stack/SettingsBox/VolRow/VolSlider" to="." method="_on_vol_changed"]
+[connection signal="toggled" from="Root/Center/Panel/Stack/SettingsBox/FsCheck" to="." method="_on_fs_toggled"]
+[connection signal="toggled" from="Root/Center/Panel/Stack/SettingsBox/ShakeCheck" to="." method="_on_shake_toggled"]
+[connection signal="pressed" from="Root/Center/Panel/Stack/SettingsBox/BackBtn" to="." method="_close_settings"]

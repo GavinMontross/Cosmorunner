@@ -1,0 +1,1116 @@
+extends Node2D
+## Procedural Revita-style cave room generator:
+## Builds a unique layout, biome, platforming tier structure, mineral veins,
+## flush-placed crates/lanterns/crystals/pedestals, and scaled enemy encounters.
+
+const BOSS_ARENAS_BY_PLANET := {
+	"cavern_prime": ["boss_cavern_colosseum", "boss_cavern_chasm", "boss_cavern_spire"],
+	"verdant_wilds": ["boss_verdant_grove", "boss_verdant_quarry", "boss_verdant_hollow"],
+	"foozle_lab": ["boss_lab_reactor", "boss_lab_hangar", "boss_lab_cryovault"],
+}
+const BOSS_SCN_VOID_TITAN := preload("res://Scenes/Enemies/boss.tscn")
+const BOSS_SCN_VARIANT := preload("res://Scenes/Enemies/BossVariant.tscn")
+const BOSS_SCN_SPIRIT_BOXER := preload("res://Scenes/Enemies/SpiritBoxerBoss.tscn")
+const SCN_STALACTITE := preload("res://Scenes/FallingStalactite.tscn")
+const BOSS_VARIANT_TYPES: Array[String] = ["cryo", "solaris", "matriarch", "juggernaut"]
+
+const TILESET_DEFS := {
+	"default": {
+		"path": "res://Tilesets/Tileset.tres",
+		"top_left": Vector2i(15, 23), "top_mid": Vector2i(24, 23), "top_mid_alt": Vector2i(25, 23), "top_right": Vector2i(27, 23),
+		"mid_left": Vector2i(27, 20), "center": Vector2i(19, 24), "mid_right": Vector2i(15, 20),
+		"bot_left": Vector2i(15, 7), "bot_mid": Vector2i(19, 7), "bot_right": Vector2i(27, 7),
+		"oneway": Vector2i(48, 1), "oneway_alt": Vector2i(49, 1),
+	},
+	"foozle_lab": {
+		"path": "res://Tilesets/SciFiLabTileset.tres",
+		"top_left": Vector2i(0, 0), "top_mid": Vector2i(2, 0), "top_mid_alt": Vector2i(3, 0), "top_right": Vector2i(7, 0),
+		"mid_left": Vector2i(0, 2), "center": Vector2i(3, 3), "mid_right": Vector2i(7, 2),
+		"bot_left": Vector2i(0, 7), "bot_mid": Vector2i(2, 7), "bot_right": Vector2i(7, 7),
+		"oneway": Vector2i(12, 0), "oneway_alt": Vector2i(13, 0),
+	},
+	"foozle_reactor": {
+		"path": "res://Tilesets/SciFiLabTileset.tres",
+		"top_left": Vector2i(0, 0), "top_mid": Vector2i(2, 0), "top_mid_alt": Vector2i(3, 0), "top_right": Vector2i(7, 0),
+		"mid_left": Vector2i(0, 2), "center": Vector2i(3, 3), "mid_right": Vector2i(7, 2),
+		"bot_left": Vector2i(0, 7), "bot_mid": Vector2i(2, 7), "bot_right": Vector2i(7, 7),
+		"oneway": Vector2i(12, 0), "oneway_alt": Vector2i(13, 0),
+	},
+	"verdant_plains": {
+		"path": "res://Tilesets/VerdantTileset.tres",
+		"top_left": Vector2i(2, 0), "top_mid": Vector2i(3, 0), "top_mid_alt": Vector2i(3, 0), "top_right": Vector2i(4, 0),
+		"mid_left": Vector2i(1, 2), "center": Vector2i(3, 2), "mid_right": Vector2i(5, 2),
+		"bot_left": Vector2i(2, 3), "bot_mid": Vector2i(3, 3), "bot_right": Vector2i(4, 3),
+		"oneway": Vector2i(8, 0), "oneway_alt": Vector2i(9, 0),
+	},
+	"verdant_twilight": {
+		"path": "res://Tilesets/VerdantTileset.tres",
+		"top_left": Vector2i(2, 0), "top_mid": Vector2i(3, 0), "top_mid_alt": Vector2i(3, 0), "top_right": Vector2i(4, 0),
+		"mid_left": Vector2i(1, 2), "center": Vector2i(3, 2), "mid_right": Vector2i(5, 2),
+		"bot_left": Vector2i(2, 3), "bot_mid": Vector2i(3, 3), "bot_right": Vector2i(4, 3),
+		"oneway": Vector2i(8, 0), "oneway_alt": Vector2i(9, 0),
+	},
+	"verdant_caverns": {
+		"path": "res://Tilesets/VerdantCavernsTileset.tres",
+		"top_left": Vector2i(0, 1), "top_mid": Vector2i(1, 1), "top_mid_alt": Vector2i(2, 1), "top_right": Vector2i(4, 1),
+		"mid_left": Vector2i(0, 2), "center": Vector2i(2, 2), "mid_right": Vector2i(4, 2),
+		"bot_left": Vector2i(0, 3), "bot_mid": Vector2i(2, 3), "bot_right": Vector2i(4, 3),
+		"oneway": Vector2i(8, 1), "oneway_alt": Vector2i(10, 1),
+	},
+}
+
+var _tile_def: Dictionary = TILESET_DEFS["default"]
+var _t_oneway: Vector2i = Vector2i(48, 1)
+var _t_oneway_alt: Vector2i = Vector2i(49, 1)
+var _solid_grid: Array = []
+var _lantern_xs: Array = []
+
+const BIOME_KEYS: Array[String] = [
+	"water_cave",
+	"crystal_indigo",
+	"crystal_emerald",
+	"crystal_amethyst",
+	"crystal_crimson",
+	"nebula_void",
+	"nebula_toxic",
+	"nebula_astral",
+	"deep_ruins",
+	"verdant_plains",
+	"verdant_caverns",
+	"verdant_twilight",
+	"foozle_lab",
+	"foozle_reactor",
+]
+
+var biome_key: String = "crystal_indigo"
+var room_archetype: String = "bowl"
+
+var _ts_main: TileSet
+var _tex_lantern: Texture2D
+var _tex_cave_bg: Texture2D
+var _scn_player: PackedScene
+var _scn_next_level: PackedScene
+var _scn_mineral: PackedScene
+var _scn_breakable: PackedScene
+var _scn_chest: PackedScene
+var _scn_slime: PackedScene
+var _scn_bat: PackedScene
+var _scn_golem: PackedScene
+var _scn_skull: PackedScene
+var _scn_aegis: PackedScene
+var _scn_leaper: PackedScene
+var _scn_boar: PackedScene
+var _scn_bee: PackedScene
+var _scn_snail: PackedScene
+
+var _tm: TileMap
+var _lantern_idx: int = 0
+var _mineral_idx: int = 0
+var _enemy_idx: int = 0
+var _occupied_x: Array[float] = []
+
+
+func _ready() -> void:
+	randomize()
+	_load_resources()
+	_pick_biome_and_archetype()
+	_apply_biome_tileset()
+	_generate_room()
+
+
+func _apply_biome_tileset() -> void:
+	_tile_def = TILESET_DEFS.get(biome_key, TILESET_DEFS["default"])
+	_ts_main = load(String(_tile_def["path"]))
+	_t_oneway = _tile_def["oneway"]
+	_t_oneway_alt = _tile_def["oneway_alt"]
+
+
+func _load_resources() -> void:
+	_ts_main = load("res://Tilesets/Tileset.tres")
+	_tex_lantern = load("res://Assets/CaveBackgrounds & Stuff/lantern.png")
+	_tex_cave_bg = load("res://Assets/CaveBackgrounds & Stuff/awesomeCavePixelArt.png")
+	_scn_player = load("res://Scenes/Player/Astronaut.tscn")
+	_scn_next_level = load("res://Scenes/next_level.tscn")
+	_scn_mineral = load("res://Scenes/Mineral.tscn")
+	_scn_breakable = load("res://Scenes/BreakableProp.tscn")
+	_scn_chest = load("res://Scenes/UpgradeChest.tscn")
+	_scn_slime = load("res://Scenes/Enemies/enemySlime.tscn")
+	_scn_bat = load("res://Scenes/Enemies/enemyBat.tscn")
+	_scn_golem = load("res://Scenes/Enemies/golem.tscn")
+	_scn_skull = load("res://Scenes/Enemies/enemySkull.tscn")
+	_scn_aegis = load("res://Scenes/Enemies/aegisGuard.tscn")
+	_scn_leaper = load("res://Scenes/Enemies/voidLeaper.tscn")
+	_scn_boar = load("res://Scenes/Enemies/Forest/forestBoar.tscn")
+	_scn_bee = load("res://Scenes/Enemies/Forest/forestBee.tscn")
+	_scn_snail = load("res://Scenes/Enemies/Forest/forestSnail.tscn")
+
+
+func _pick_biome_and_archetype() -> void:
+	var planet_key := GlobalScript.selected_planet
+	var planet_def: Dictionary = GlobalScript.PLANET_DEFS.get(planet_key, GlobalScript.PLANET_DEFS["cavern_prime"])
+	var planet_biomes: Array = planet_def["biomes"]
+
+	if Randomizer.is_boss_room:
+		var arena_list: Array = BOSS_ARENAS_BY_PLANET.get(planet_key, BOSS_ARENAS_BY_PLANET["cavern_prime"])
+		var ba_pool := arena_list.filter(func(a: String) -> bool: return a != Randomizer.last_boss_arena)
+		if ba_pool.is_empty():
+			ba_pool = arena_list
+		room_archetype = String(ba_pool.pick_random())
+		Randomizer.last_boss_arena = room_archetype
+
+		match room_archetype:
+			"boss_verdant_grove", "boss_verdant_hollow":
+				biome_key = "verdant_plains"
+			"boss_verdant_quarry":
+				biome_key = "verdant_caverns"
+			"boss_lab_reactor":
+				biome_key = "foozle_reactor"
+			"boss_lab_hangar", "boss_lab_cryovault":
+				biome_key = "foozle_lab"
+			"boss_cavern_colosseum":
+				biome_key = "crystal_crimson" if randf() < 0.5 else "crystal_amethyst"
+			"boss_cavern_chasm":
+				biome_key = "water_cave" if randf() < 0.5 else "nebula_void"
+			"boss_cavern_spire":
+				biome_key = "nebula_astral" if randf() < 0.5 else "crystal_indigo"
+			_:
+				biome_key = String(planet_biomes.pick_random())
+		Randomizer.last_biome = biome_key
+		return
+
+	var b_pool := planet_biomes.filter(func(b: String) -> bool: return b != Randomizer.last_biome)
+	if b_pool.is_empty():
+		b_pool = planet_biomes
+	biome_key = String(b_pool.pick_random())
+	Randomizer.last_biome = biome_key
+
+	var archetypes: Array[String] = [
+		"bowl", "shaft", "bridges", "vault", "gauntlet", "arena_tiers",
+		"canopy_zigzag", "stepped_ravine", "split_keep", "sky_islands", "twin_towers", "sunken_crypt",
+	]
+	var a_pool := archetypes.filter(func(a: String) -> bool: return a != Randomizer.last_archetype)
+	room_archetype = a_pool.pick_random()
+	Randomizer.last_archetype = room_archetype
+
+
+func _generate_room() -> void:
+	_occupied_x.clear()
+	var w: int = 36
+	var h: int = 20
+	var player_tile := Vector2(4, 18)
+	var exit_tile := Vector2(31, 18)
+	var boss_tile := Vector2(24, 15)
+	var enemy_spots: Array[Vector3] = []
+	var mineral_spots: Array[Vector3] = []
+
+	match room_archetype:
+		"bowl":
+			w = randi_range(34, 40)
+			h = randi_range(18, 20)
+			_init_shell(w, h)
+			var mid := w / 2
+			var pw := randi_range(2, 4)
+			_fill_rect(mid - pw / 2, h - 6, mid + pw / 2, h - 3)
+			var side_y := h - 7
+			_oneway(4, mid - pw / 2 - 2, side_y)
+			_oneway(mid + pw / 2 + 2, w - 5, side_y)
+			_oneway(mid - 5, mid + 5, side_y - 4)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 5, h - 2)
+			_place_lanterns(w, [6, mid, w - 7])
+			mineral_spots.append(Vector3(mid + 1, side_y - 4, 1))
+			enemy_spots.append(Vector3(mid - 5, h - 3, 0))
+			enemy_spots.append(Vector3(mid + 5, h - 3, 0))
+			enemy_spots.append(Vector3(7, side_y - 2, 2))
+			enemy_spots.append(Vector3(w - 8, side_y - 2, 2))
+			enemy_spots.append(Vector3(mid, 5, 1))
+
+		"boss_cavern_colosseum":
+			w = 44
+			h = 20
+			_init_shell(w, h)
+			var mid := w / 2
+			# Open amphitheater floor + tiered one-way bleachers & central dais
+			_oneway(mid - 4, mid + 4, h - 5)
+			_oneway(4, 11, h - 6)
+			_oneway(w - 12, w - 5, h - 6)
+			_oneway(10, 16, h - 10)
+			_oneway(w - 17, w - 11, h - 10)
+			_oneway(mid - 6, mid + 6, h - 12)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(mid + 6, h - 4)
+			_place_lanterns(w, [7, 15, mid, w - 16, w - 8])
+
+		"boss_cavern_chasm":
+			w = 42
+			h = 22
+			_init_shell(w, h)
+			var mid := w / 2
+			# Open cavern floor + twin suspended crystal bridges
+			_oneway(4, 12, h - 6)
+			_oneway(mid - 5, mid + 5, h - 6)
+			_oneway(w - 13, w - 5, h - 6)
+			_oneway(9, 16, h - 11)
+			_oneway(w - 17, w - 10, h - 11)
+			_oneway(mid - 6, mid + 6, h - 14)
+			player_tile = Vector2(5, h - 2)
+			boss_tile = Vector2(w - 9, h - 4)
+			_place_lanterns(w, [6, 14, mid, w - 15, w - 7])
+
+		"boss_cavern_spire":
+			w = 38
+			h = 24
+			_init_shell(w, h)
+			var mid := w / 2
+			# Suspended upper obsidian spire with open floor & staggered climbing ledges
+			_fill_rect(mid - 2, 4, mid + 2, 10)
+			_oneway(5, 12, h - 6)
+			_oneway(w - 13, w - 6, h - 6)
+			_oneway(8, 15, h - 11)
+			_oneway(w - 16, w - 9, h - 11)
+			_oneway(mid - 6, mid + 6, h - 8)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(w - 8, h - 4)
+			_place_lanterns(w, [6, mid, w - 7])
+
+		"boss_verdant_grove":
+			w = 44
+			h = 20
+			_init_shell(w, h)
+			var mid := w / 2
+			# Ancient Canopy Clearing: open forest floor + canopy branch decks
+			_oneway(6, 13, h - 6)
+			_oneway(w - 14, w - 7, h - 6)
+			_oneway(mid - 4, mid + 4, h - 5)
+			_oneway(mid - 8, mid + 8, h - 10)
+			player_tile = Vector2(5, h - 2)
+			boss_tile = Vector2(w - 9, h - 4)
+			_place_lanterns(w, [7, 16, mid, w - 17, w - 8])
+
+		"boss_verdant_quarry":
+			w = 42
+			h = 22
+			_init_shell(w, h)
+			var mid := w / 2
+			# Terraced Mine Excavation: open floor + multi-tier scaffolding bridges
+			_oneway(4, 11, h - 5)
+			_oneway(w - 12, w - 5, h - 5)
+			_oneway(8, 15, h - 9)
+			_oneway(w - 16, w - 9, h - 9)
+			_oneway(mid - 6, mid + 6, h - 11)
+			_oneway(mid - 4, mid + 4, h - 6)
+			player_tile = Vector2(5, h - 2)
+			boss_tile = Vector2(mid + 6, h - 4)
+			_place_lanterns(w, [6, 14, mid, w - 15, w - 7])
+
+		"boss_verdant_hollow":
+			w = 40
+			h = 22
+			_init_shell(w, h)
+			var mid := w / 2
+			# Overgrown Ruin Courtyard: overhead broken stone archways & elevated battlements
+			_fill_rect(10, 4, 12, h - 10)
+			_fill_rect(w - 13, 4, w - 11, h - 10)
+			_oneway(4, 10, h - 6)
+			_oneway(w - 11, w - 5, h - 6)
+			_oneway(13, w - 14, h - 9)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(mid + 4, h - 4)
+			_place_lanterns(w, [6, 14, w - 15, w - 7])
+
+		"boss_lab_reactor":
+			w = 42
+			h = 22
+			_init_shell(w, h)
+			var mid := w / 2
+			# Core Reactor Chamber: overhead suspended reactor core + open floor & catwalks
+			_fill_rect(mid - 3, 4, mid + 3, 8)
+			_oneway(4, 12, h - 6)
+			_oneway(w - 13, w - 5, h - 6)
+			_oneway(mid - 6, mid + 6, h - 6)
+			_oneway(7, 15, 10)
+			_oneway(w - 16, w - 8, 10)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(mid + 6, h - 4)
+			_place_lanterns(w, [6, 14, mid, w - 15, w - 7])
+
+		"boss_lab_hangar":
+			w = 46
+			h = 20
+			_init_shell(w, h)
+			var mid := w / 2
+			# Orbital Testing Bay: completely open runway + 3 staggered hydraulic catwalks
+			_oneway(4, 11, h - 6)
+			_oneway(w - 12, w - 5, h - 6)
+			_oneway(mid - 8, mid + 8, h - 7)
+			_oneway(8, 15, h - 11)
+			_oneway(w - 16, w - 9, h - 11)
+			_oneway(mid - 5, mid + 5, h - 12)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(w - 9, h - 4)
+			_place_lanterns(w, [7, 15, mid, w - 16, w - 8])
+
+		"boss_lab_cryovault":
+			w = 38
+			h = 24
+			_init_shell(w, h)
+			var mid := w / 2
+			# Bio-Containment Spire: open floor + side elevator-shaft decks & central decks
+			_oneway(4, 10, h - 6)
+			_oneway(w - 11, w - 5, h - 6)
+			_oneway(4, 10, h - 12)
+			_oneway(w - 11, w - 5, h - 12)
+			_oneway(mid - 6, mid + 6, h - 9)
+			_oneway(mid - 4, mid + 4, h - 15)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(mid + 4, h - 4)
+			_place_lanterns(w, [6, mid, w - 7])
+
+		"shaft":
+			w = randi_range(28, 32)
+			h = randi_range(22, 26)
+			_init_shell(w, h)
+			var mid := w / 2
+			_fill_rect(mid - 1, 9, mid + 2, h - 6)
+			_fill_rect(w - 8, 7, w - 3, 9)
+			var y := h - 6
+			var left_side := true
+			while y >= 8:
+				if left_side:
+					_oneway(4, mid - 2, y)
+					mineral_spots.append(Vector3(6, y, 1))
+					enemy_spots.append(Vector3(8, y - 2, 2 if y < h - 8 else 0))
+				else:
+					_oneway(mid + 3, w - 5, y)
+					enemy_spots.append(Vector3(w - 8, y - 2, 0 if y > 12 else 1))
+				left_side = not left_side
+				y -= 4
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 5, 7) # Flush on top of upper-right ledge
+			_place_lanterns(w, [6, w - 7])
+			mineral_spots.append(Vector3(mid, 9, 1))
+
+		"bridges":
+			w = randi_range(36, 42)
+			h = randi_range(18, 20)
+			_init_shell(w, h)
+			var p1 := w / 3
+			var p2 := (w * 2) / 3
+			_fill_rect(p1 - 2, h - 5, p1 + 2, h - 3)
+			_fill_rect(p2 - 2, h - 5, p2 + 2, h - 3)
+			_oneway(4, p1 - 3, h - 9)
+			_oneway(p1 + 3, p2 - 3, h - 10)
+			_oneway(p2 + 3, w - 5, h - 9)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 5, h - 2)
+			_place_lanterns(w, [7, w / 2, w - 8])
+			mineral_spots.append(Vector3(w / 2, h - 10, 1))
+			enemy_spots.append(Vector3(w / 2, h - 3, 0))
+			enemy_spots.append(Vector3(p2 + 4, h - 3, 0))
+			enemy_spots.append(Vector3(p1, h - 11, 2))
+			enemy_spots.append(Vector3(p2, 5, 1))
+
+		"vault":
+			w = randi_range(36, 42)
+			h = randi_range(19, 21)
+			_init_shell(w, h)
+			var div := w / 2
+			_fill_rect(div - 1, 2, div + 1, 6)
+			_fill_rect(div - 1, h - 6, div + 1, h - 3)
+			_oneway(6, div - 3, h - 7)
+			_oneway(div + 3, w - 7, h - 7)
+			_oneway(div + 5, w - 9, h - 11)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 5, h - 2)
+			_place_lanterns(w, [8, w - 9])
+			var is_treasure := randf() < 0.25
+			if is_treasure:
+				for tx in [8, div + 5, div + 9]:
+					mineral_spots.append(Vector3(tx, h - 7, 1))
+			else:
+				mineral_spots.append(Vector3(div + 7, h - 11, 1))
+			enemy_spots.append(Vector3(10, h - 3, 0))
+			enemy_spots.append(Vector3(div + 7, h - 3, 0))
+			enemy_spots.append(Vector3(10, h - 9, 2))
+			enemy_spots.append(Vector3(div + 8, 5, 1))
+
+		"gauntlet":
+			w = randi_range(42, 48)
+			h = randi_range(19, 21)
+			_init_shell(w, h)
+			var step_x := w / 4
+			for i in range(1, 4):
+				var px := step_x * i
+				var py := h - randi_range(5, 7)
+				_fill_rect(px - 1, py, px + 1, h - 3)
+				_oneway(px - 5, px - 2, py)
+				_oneway(px + 2, px + 5, py - 4)
+				enemy_spots.append(Vector3(px, py - 1, 0))
+				enemy_spots.append(Vector3(px + 3, 5, 1 if i % 2 == 0 else 2))
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 5, h - 2)
+			_place_lanterns(w, [6, w / 2, w - 7])
+			mineral_spots.append(Vector3(w / 2, h - 8, 1))
+
+		"arena_tiers":
+			w = randi_range(36, 42)
+			h = randi_range(20, 22)
+			_init_shell(w, h)
+			var mid := w / 2
+			_oneway(5, mid - 4, h - 6)
+			_oneway(mid + 4, w - 6, h - 6)
+			_oneway(mid - 6, mid + 6, h - 10)
+			_oneway(7, 13, h - 13)
+			_oneway(w - 14, w - 8, h - 13)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 5, h - 2)
+			_place_lanterns(w, [8, mid, w - 9])
+			mineral_spots.append(Vector3(mid, h - 10, 1))
+			enemy_spots.append(Vector3(mid - 6, h - 3, 0))
+			enemy_spots.append(Vector3(mid + 6, h - 3, 0))
+			enemy_spots.append(Vector3(9, h - 8, 0))
+			enemy_spots.append(Vector3(w - 10, h - 8, 2))
+			enemy_spots.append(Vector3(mid, 5, 1))
+
+		"canopy_zigzag":
+			w = randi_range(38, 44)
+			h = randi_range(22, 24)
+			_init_shell(w, h)
+			var mid := w / 2
+			_fill_rect(10, h - 5, 12, h - 3)
+			_fill_rect(w - 13, h - 5, w - 11, h - 3)
+			_oneway(4, 12, h - 7)
+			_oneway(14, 24, h - 10)
+			_oneway(6, 15, h - 14)
+			_oneway(mid + 2, w - 5, h - 8)
+			_oneway(mid - 3, w - 8, h - 13)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 6, h - 8)
+			_place_lanterns(w, [7, mid, w - 8])
+			mineral_spots.append(Vector3(10, h - 14, 1))
+			enemy_spots.append(Vector3(mid, h - 3, 0))
+			enemy_spots.append(Vector3(18, h - 12, 0))
+			enemy_spots.append(Vector3(w - 10, h - 10, 2))
+			enemy_spots.append(Vector3(12, 6, 1))
+			enemy_spots.append(Vector3(w - 14, 6, 1))
+
+		"stepped_ravine":
+			w = randi_range(38, 42)
+			h = randi_range(20, 22)
+			_init_shell(w, h)
+			var mid := w / 2
+			_fill_rect(2, h - 5, 8, h - 3)
+			_fill_rect(w - 9, h - 5, w - 3, h - 3)
+			_fill_rect(mid - 2, h - 4, mid + 2, h - 3)
+			_oneway(9, mid - 3, h - 7)
+			_oneway(mid + 3, w - 10, h - 7)
+			_oneway(mid - 6, mid + 6, h - 11)
+			player_tile = Vector2(5, h - 5)
+			exit_tile = Vector2(w - 6, h - 5)
+			_place_lanterns(w, [6, mid, w - 7])
+			mineral_spots.append(Vector3(mid, h - 11, 2))
+			enemy_spots.append(Vector3(11, h - 3, 0))
+			enemy_spots.append(Vector3(w - 12, h - 3, 0))
+			enemy_spots.append(Vector3(mid, h - 6, 0))
+			enemy_spots.append(Vector3(mid - 5, 6, 1))
+			enemy_spots.append(Vector3(mid + 5, 7, 2))
+
+		"split_keep":
+			w = randi_range(36, 40)
+			h = randi_range(22, 24)
+			_init_shell(w, h)
+			var mid := w / 2
+			_fill_rect(mid - 2, 7, mid + 2, h - 7)
+			_oneway(4, mid - 3, h - 7)
+			_oneway(mid + 3, w - 5, h - 7)
+			_oneway(5, mid - 3, h - 13)
+			_oneway(mid + 3, w - 6, h - 13)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 5, h - 2)
+			_place_lanterns(w, [7, mid - 5, mid + 5, w - 8])
+			mineral_spots.append(Vector3(8, h - 13, 1))
+			enemy_spots.append(Vector3(mid - 7, h - 3, 0))
+			enemy_spots.append(Vector3(mid + 7, h - 3, 0))
+			enemy_spots.append(Vector3(mid - 6, h - 9, 2))
+			enemy_spots.append(Vector3(mid + 6, h - 15, 1))
+			enemy_spots.append(Vector3(w - 8, h - 9, 0))
+
+		"sky_islands":
+			w = randi_range(40, 44)
+			h = randi_range(22, 24)
+			_init_shell(w, h)
+			var mid := w / 2
+			_fill_rect(10, h - 7, 15, h - 5)
+			_fill_rect(w - 16, h - 7, w - 11, h - 5)
+			_fill_rect(mid - 3, h - 12, mid + 3, h - 10)
+			_oneway(4, 9, h - 6)
+			_oneway(w - 10, w - 5, h - 6)
+			_oneway(mid - 6, mid + 6, h - 5)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 5, h - 2)
+			_place_lanterns(w, [7, mid, w - 8])
+			mineral_spots.append(Vector3(mid, h - 13, 2))
+			enemy_spots.append(Vector3(12, h - 9, 0))
+			enemy_spots.append(Vector3(w - 13, h - 9, 0))
+			enemy_spots.append(Vector3(mid, h - 3, 0))
+			enemy_spots.append(Vector3(mid - 7, 6, 1))
+			enemy_spots.append(Vector3(mid + 7, 6, 2))
+
+		"twin_towers":
+			w = randi_range(38, 42)
+			h = randi_range(22, 24)
+			_init_shell(w, h)
+			var mid := w / 2
+			_fill_rect(10, h - 10, 13, h - 3)
+			_fill_rect(w - 14, h - 10, w - 11, h - 3)
+			_oneway(4, 9, h - 6)
+			_oneway(w - 10, w - 5, h - 6)
+			_oneway(14, w - 15, h - 7)
+			_oneway(14, w - 15, h - 12)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 5, h - 2)
+			_place_lanterns(w, [6, mid, w - 7])
+			mineral_spots.append(Vector3(mid, h - 12, 1))
+			enemy_spots.append(Vector3(mid, h - 3, 0))
+			enemy_spots.append(Vector3(11, h - 12, 2))
+			enemy_spots.append(Vector3(w - 12, h - 12, 2))
+			enemy_spots.append(Vector3(mid, h - 9, 0))
+			enemy_spots.append(Vector3(mid, 6, 1))
+
+		"sunken_crypt":
+			w = randi_range(38, 44)
+			h = randi_range(20, 22)
+			_init_shell(w, h)
+			var mid := w / 2
+			_fill_rect(2, h - 6, 7, h - 3)
+			_fill_rect(w - 8, h - 6, w - 3, h - 3)
+			_fill_rect(mid - 6, 2, mid + 6, 5)
+			_oneway(8, mid - 2, h - 7)
+			_oneway(mid + 2, w - 9, h - 7)
+			_oneway(mid - 5, mid + 5, h - 11)
+			player_tile = Vector2(4, h - 6)
+			exit_tile = Vector2(w - 5, h - 6)
+			_place_lanterns(w, [6, 12, w - 13, w - 7])
+			mineral_spots.append(Vector3(mid, h - 11, 2))
+			enemy_spots.append(Vector3(mid - 5, h - 3, 0))
+			enemy_spots.append(Vector3(mid + 5, h - 3, 0))
+			enemy_spots.append(Vector3(11, h - 9, 0))
+			enemy_spots.append(Vector3(w - 12, h - 9, 2))
+			enemy_spots.append(Vector3(mid, 8, 1))
+
+	_paint_autotiled_terrain(w, h)
+	_spawn_lanterns(w)
+
+	_occupied_x.append(player_tile.x)
+	_occupied_x.append(exit_tile.x)
+
+	if Randomizer.is_boss_room:
+		_spawn_biome_decor(w, h, false)
+		var cx := float(w) * 8.0
+		var fy := float(h - 2) * 16.0
+		set_meta("boss_portal_left", Vector2(cx - 64.0, fy))
+		set_meta("boss_portal_right", Vector2(cx + 64.0, fy))
+		_finalize_boss_room(w, h, player_tile, boss_tile)
+		return
+
+	for ms in mineral_spots:
+		_spawn_mineral(ms.x, ms.y, int(ms.z))
+
+	# Spawn Relics first near safe floor spots, then scatter BreakableProps & Biome Decor/Traps
+	_spawn_room_relics(w, h)
+	_spawn_floor_breakables(w, h)
+	_spawn_ceiling_stalactites(w, h, player_tile)
+	_spawn_biome_decor(w, h, true)
+
+	var max_enemies := clampi(3 + Randomizer.completedLevels.size() / 2, 3, enemy_spots.size())
+	enemy_spots.shuffle()
+	for i in mini(max_enemies, enemy_spots.size()):
+		var es := enemy_spots[i]
+		_spawn_enemy_by_kind(es.x, es.y, int(es.z))
+
+	_finalize_room(w, h, player_tile, exit_tile)
+
+
+func _init_shell(w: int, h: int) -> void:
+	var bg := TextureRect.new()
+	bg.name = "TextureRect"
+	bg.texture = _tex_cave_bg
+	bg.visible = false
+	add_child(bg)
+
+	_tm = TileMap.new()
+	_tm.name = "TileMap"
+	_tm.tile_set = _ts_main
+	add_child(_tm)
+
+	_lantern_xs.clear()
+	_solid_grid.clear()
+	for _y in range(h):
+		var row: Array[bool] = []
+		row.resize(w)
+		row.fill(false)
+		_solid_grid.append(row)
+
+	for x in range(w):
+		_solid_grid[0][x] = true
+		_solid_grid[1][x] = true
+		_solid_grid[h - 2][x] = true
+		_solid_grid[h - 1][x] = true
+	for y in range(1, h - 1):
+		_solid_grid[y][0] = true
+		_solid_grid[y][1] = true
+		_solid_grid[y][w - 2] = true
+		_solid_grid[y][w - 1] = true
+
+
+func _fill_rect(x0: int, y0: int, x1: int, y1: int) -> void:
+	for y in range(y0, y1 + 1):
+		if y < 0 or y >= _solid_grid.size():
+			continue
+		for x in range(x0, x1 + 1):
+			if x >= 0 and x < _solid_grid[y].size():
+				_solid_grid[y][x] = true
+
+
+func _is_solid_at(x: int, y: int, w: int, h: int) -> bool:
+	if x < 0 or x >= w or y < 0 or y >= h:
+		return true
+	return bool(_solid_grid[y][x])
+
+
+func _paint_autotiled_terrain(w: int, h: int) -> void:
+	for y in range(h):
+		for x in range(w):
+			if not bool(_solid_grid[y][x]):
+				continue
+			var up := _is_solid_at(x, y - 1, w, h)
+			var down := _is_solid_at(x, y + 1, w, h)
+			var left := _is_solid_at(x - 1, y, w, h)
+			var right := _is_solid_at(x + 1, y, w, h)
+
+			var tile: Vector2i
+			if not up and not left:
+				tile = _tile_def["top_left"]
+			elif not up and not right:
+				tile = _tile_def["top_right"]
+			elif not up:
+				tile = _tile_def["top_mid"] if x % 2 == 0 else _tile_def["top_mid_alt"]
+			elif not down and not left:
+				tile = _tile_def["bot_left"]
+			elif not down and not right:
+				tile = _tile_def["bot_right"]
+			elif not down:
+				tile = _tile_def["bot_mid"]
+			elif not left:
+				tile = _tile_def["mid_left"]
+			elif not right:
+				tile = _tile_def["mid_right"]
+			else:
+				tile = _tile_def["center"]
+			_tm.set_cell(0, Vector2i(x, y), 0, tile)
+
+
+func _oneway(x0: int, x1: int, y: int) -> void:
+	if x1 < x0:
+		return
+	for x in range(x0, x1 + 1):
+		_tm.set_cell(0, Vector2i(x, y), 0, _t_oneway if x % 2 == 0 else _t_oneway_alt)
+
+
+func _is_clear_floor_spot(tx: int, floor_y: int) -> bool:
+	var td_floor := _tm.get_cell_tile_data(0, Vector2i(tx, floor_y))
+	var is_solid := td_floor != null and td_floor.get_collision_polygons_count(0) > 0
+	var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
+	if not is_solid or not above_empty:
+		return false
+	for ox in _occupied_x:
+		if absf(float(tx) - ox) < 2.2:
+			return false
+	return true
+
+
+func _place_lanterns(_w: int, xs: Array) -> void:
+	_lantern_xs = xs.duplicate()
+
+
+func _spawn_lanterns(w: int) -> void:
+	for lx in _lantern_xs:
+		if lx <= 2 or lx >= w - 3:
+			continue
+		# Find lowest solid ceiling tile in upper band so lantern hangs flush from ceiling underside
+		var ceil_bottom_y := 2
+		for cy in range(1, 5):
+			var td := _tm.get_cell_tile_data(0, Vector2i(lx, cy))
+			if td and td.get_collision_polygons_count(0) > 0:
+				ceil_bottom_y = cy + 1
+		if _tm.get_cell_source_id(0, Vector2i(lx, ceil_bottom_y)) != -1:
+			continue
+		_lantern_idx += 1
+		if biome_key in ["foozle_lab", "foozle_reactor"]:
+			var fixture := Node2D.new()
+			fixture.name = "Lantern" if _lantern_idx == 1 else "Lantern%d" % _lantern_idx
+			fixture.position = Vector2(lx * 16 + 8, ceil_bottom_y * 16)
+			add_child(fixture)
+
+			var housing := ColorRect.new()
+			housing.position = Vector2(-10, 0)
+			housing.size = Vector2(20, 4)
+			housing.color = Color(0.16, 0.22, 0.30)
+			fixture.add_child(housing)
+
+			var led := ColorRect.new()
+			led.position = Vector2(-8, 3)
+			led.size = Vector2(16, 2)
+			led.color = Color(0.55, 0.96, 1.0)
+			fixture.add_child(led)
+
+			var pl := PointLight2D.new()
+			pl.name = "PointLight2D"
+			pl.position = Vector2(0, 10)
+			pl.color = Color(0.58, 0.94, 1.0)
+			pl.energy = 0.78
+			fixture.add_child(pl)
+		else:
+			var l := Sprite2D.new()
+			l.name = "Lantern" if _lantern_idx == 1 else "Lantern%d" % _lantern_idx
+			l.texture = _tex_lantern
+			# Top-anchored flush to ceiling underside
+			l.offset = Vector2(0, 12)
+			l.position = Vector2(lx * 16 + 8, ceil_bottom_y * 16)
+			add_child(l)
+
+			var pl := PointLight2D.new()
+			pl.name = "PointLight2D"
+			pl.position = Vector2(0, 14)
+			pl.color = Color(1.0, 0.74, 0.45)
+			pl.energy = 0.85
+			l.add_child(pl)
+
+
+func _spawn_mineral(tx: float, ty: float, val: int) -> void:
+	_mineral_idx += 1
+	var m := _scn_mineral.instantiate() as Node2D
+	m.name = "Mineral_%d" % _mineral_idx
+	m.position = Vector2(tx * 16.0 + 8.0, ty * 16.0 - 5.0)
+	m.set("value", val)
+	add_child(m)
+
+
+func _spawn_ceiling_stalactites(w: int, h: int, player_tile: Vector2) -> void:
+	if not SCN_STALACTITE or biome_key in ["foozle_lab", "foozle_reactor", "verdant_plains", "verdant_twilight"]:
+		return
+	var candidates: Array[Vector2i] = []
+	for tx in range(7, w - 7, 2):
+		if absf(float(tx) - player_tile.x) < 4.0:
+			continue
+		var ceil_y := -1
+		for cy in range(1, 5):
+			var td := _tm.get_cell_tile_data(0, Vector2i(tx, cy))
+			if td and td.get_collision_polygons_count(0) > 0:
+				ceil_y = cy
+		if ceil_y < 1:
+			continue
+		var clear_below := true
+		for dy in range(1, 5):
+			if _tm.get_cell_source_id(0, Vector2i(tx, ceil_y + dy)) != -1:
+				clear_below = false
+				break
+		if clear_below:
+			candidates.append(Vector2i(tx, ceil_y + 1))
+	candidates.shuffle()
+	var count := mini(randi_range(2, 4), candidates.size())
+	for i in count:
+		var spot := candidates[i]
+		var st := SCN_STALACTITE.instantiate() as Node2D
+		st.position = Vector2(float(spot.x) * 16.0 + 8.0, float(spot.y) * 16.0)
+		add_child(st)
+
+
+func _spawn_floor_breakables(w: int, h: int) -> void:
+	if not _scn_breakable:
+		return
+	var floor_y := h - 2
+	var candidates: Array[int] = []
+	for x in range(7, w - 7):
+		if _is_clear_floor_spot(x, floor_y):
+			candidates.append(x)
+	candidates.shuffle()
+	var prop_pool: Array[String] = ["crate", "urn", "barrel"]
+	if biome_key in ["foozle_lab", "foozle_reactor"]:
+		prop_pool = ["canister", "barrel", "crate"]
+	elif biome_key in ["verdant_plains", "verdant_twilight", "verdant_caverns"]:
+		prop_pool = ["urn", "crate", "barrel"]
+
+	var spawned := 0
+	for cx in candidates:
+		if not _is_clear_floor_spot(cx, floor_y):
+			continue
+		spawned += 1
+		_occupied_x.append(float(cx))
+		var b := _scn_breakable.instantiate() as Node2D
+		b.name = "Breakable_%d" % spawned
+		b.set("prop_type", prop_pool.pick_random())
+		# Exact floor top surface (y = floor_y * 16), matching BreakableProp bottom-center origin
+		b.position = Vector2(cx * 16.0 + 8.0, float(floor_y) * 16.0)
+		add_child(b)
+		if spawned >= 4:
+			break
+
+
+func _spawn_room_relics(w: int, h: int) -> void:
+	if not _scn_chest:
+		return
+	var should_spawn := false
+	if Randomizer.rooms_cleared > 0 and Randomizer.rooms_cleared % 3 == 0:
+		should_spawn = true
+	elif not Randomizer.last_room_had_chest:
+		should_spawn = randf() < 0.60
+	else:
+		should_spawn = randf() < 0.20
+
+	Randomizer.last_room_had_chest = should_spawn
+	if not should_spawn:
+		return
+
+	var floor_y := h - 2
+	var keys: Array = GlobalScript.RELIC_DEFS.keys()
+	keys.shuffle()
+
+	for cx in [8, 12, w - 11, w - 8]:
+		if cx >= w - 6 or not _is_clear_floor_spot(cx, floor_y):
+			continue
+		_occupied_x.append(float(cx))
+		var chest := _scn_chest.instantiate() as Area2D
+		chest.name = "UpgradeChest_1"
+		chest.position = Vector2(float(cx) * 16.0 + 8.0, float(floor_y) * 16.0)
+		chest.set("relic_id", keys[0])
+		chest.set("gold_cost", 12 + Randomizer.get_loop() * 4)
+		add_child(chest)
+		break
+
+
+func _spawn_enemy_by_kind(tx: float, ty: float, kind: int) -> void:
+	_enemy_idx += 1
+	var scn := _scn_slime
+	if biome_key in ["verdant_plains", "verdant_caverns", "verdant_twilight"]:
+		if kind == 0:
+			scn = _scn_boar if randf() < 0.58 else _scn_snail
+		else:
+			scn = _scn_bee if randf() < 0.65 else _scn_bat
+	elif kind == 0:
+		var tactical_bonus := room_archetype in ["vault", "bridges", "gauntlet"] or Randomizer.rooms_cleared >= 1
+		var r := randf()
+		if tactical_bonus and _scn_aegis and r < 0.24:
+			scn = _scn_aegis
+		elif tactical_bonus and _scn_leaper and r < 0.48:
+			scn = _scn_leaper
+		elif r < 0.72:
+			scn = _scn_golem
+		else:
+			scn = _scn_slime
+	elif kind == 1:
+		scn = _scn_bat
+	else:
+		scn = _scn_skull
+	var sx := int(round(tx))
+	var sy := int(round(ty))
+	var h_rows := _solid_grid.size()
+	var w_cols := (_solid_grid[0] as Array).size() if h_rows > 0 else 0
+	if sy >= 0 and sy < h_rows and sx >= 0 and sx < w_cols and bool(_solid_grid[sy][sx]):
+		var found := false
+		for radius in range(1, 4):
+			var offsets: Array[Vector2i] = [
+				Vector2i(0, -radius), Vector2i(-radius, 0), Vector2i(radius, 0),
+				Vector2i(-radius, -1), Vector2i(radius, -1),
+			]
+			for off: Vector2i in offsets:
+				var nx: int = sx + off.x
+				var ny: int = sy + off.y
+				if ny >= 2 and ny < h_rows - 2 and nx >= 2 and nx < w_cols - 2 and not bool(_solid_grid[ny][nx]):
+					sx = nx
+					sy = ny
+					found = true
+					break
+			if found:
+				break
+	var e := scn.instantiate() as Node2D
+	e.name = "Enemy_%d" % _enemy_idx
+	e.position = Vector2(float(sx) * 16.0 + 8.0, float(sy) * 16.0)
+	e.add_to_group("Enemies", true)
+	add_child(e)
+
+
+func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
+	var floor_y := h - 2
+	if biome_key in ["verdant_plains", "verdant_caverns", "verdant_twilight"]:
+		var rocks_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Props-Rocks.png") as Texture2D
+		var trees_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Tree-Assets.png") as Texture2D
+		var bldgs_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Buildings.png") as Texture2D
+		var placed := 0
+		for tx in range(6, w - 6, 4):
+			if placed >= 5:
+				break
+			var td_floor := _tm.get_cell_tile_data(0, Vector2i(tx, floor_y))
+			var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
+			if not td_floor or td_floor.get_collision_polygons_count(0) <= 0 or not above_empty:
+				continue
+			var spr := Sprite2D.new()
+			spr.z_index = -1
+			if biome_key in ["verdant_plains", "verdant_twilight"] and trees_tex and placed % 2 == 0:
+				spr.texture = trees_tex
+				spr.region_enabled = true
+				spr.region_rect = Rect2(0, 0, 96, 128)
+				spr.scale = Vector2(0.55, 0.55)
+				spr.offset = Vector2(0, -64)
+				if biome_key == "verdant_twilight":
+					spr.modulate = Color(1.08, 0.85, 0.72)
+			elif biome_key in ["verdant_plains", "verdant_twilight"] and bldgs_tex and placed == 1:
+				spr.texture = bldgs_tex
+				spr.region_enabled = true
+				spr.region_rect = Rect2(0, 0, 96, 96)
+				spr.scale = Vector2(0.55, 0.55)
+				spr.offset = Vector2(0, -48)
+			elif rocks_tex:
+				spr.texture = rocks_tex
+				spr.region_enabled = true
+				spr.region_rect = Rect2(0, 0, 48, 32)
+				spr.scale = Vector2(0.65, 0.65)
+				spr.offset = Vector2(0, -16)
+			spr.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
+			add_child(spr)
+			placed += 1
+	elif biome_key in ["foozle_lab", "foozle_reactor"]:
+		var decor_paths := [
+			"res://Assets/SciFiLab/Foozle_2DT0001_Science_Fiction_Labs_Tileset/Decor/Individual_PNGs/decor_1.png",
+			"res://Assets/SciFiLab/Foozle_2DT0001_Science_Fiction_Labs_Tileset/Decor/Individual_PNGs/decor_2.png",
+			"res://Assets/SciFiLab/Foozle_2DT0001_Science_Fiction_Labs_Tileset/Decor/Individual_PNGs/decor_5.png",
+			"res://Assets/SciFiLab/Foozle_2DT0001_Science_Fiction_Labs_Tileset/Decor/Individual_PNGs/decor_7.png",
+		]
+		var placed_d := 0
+		for tx in range(7, w - 7, 5):
+			if placed_d >= 4:
+				break
+			var td_floor := _tm.get_cell_tile_data(0, Vector2i(tx, floor_y))
+			var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
+			if not td_floor or td_floor.get_collision_polygons_count(0) <= 0 or not above_empty:
+				continue
+			var tex := load(decor_paths[placed_d % decor_paths.size()]) as Texture2D
+			if tex:
+				var spr := Sprite2D.new()
+				spr.texture = tex
+				spr.scale = Vector2(0.7, 0.7)
+				spr.offset = Vector2(0, -float(tex.get_height()) * 0.5)
+				spr.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
+				spr.z_index = -1
+				add_child(spr)
+				placed_d += 1
+		if allow_hazards:
+			var haz_scr := load("res://Scripts/LabHazard.gd")
+			if haz_scr:
+				var traps := 0
+				for tx in range(10, w - 8, 9):
+					if traps >= 2 or not _is_clear_floor_spot(tx, floor_y):
+						continue
+					_occupied_x.append(float(tx))
+					var haz := Area2D.new()
+					haz.set_script(haz_scr)
+					haz.set("hazard_type", "spikes" if traps == 0 else "saw")
+					haz.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
+					add_child(haz)
+					traps += 1
+
+
+func _finalize_room(w: int, h: int, player_tile: Vector2, exit_tile: Vector2) -> void:
+	var player := _scn_player.instantiate() as Node2D
+	player.name = "Player"
+	player.position = Vector2(player_tile.x * 16 + 8, player_tile.y * 16 - 10)
+	add_child(player)
+
+	var cam := Camera2D.new()
+	cam.name = "Camera2D"
+	cam.zoom = Vector2.ONE
+	cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	# Inset limits by 12px so screen shake never shows out-of-bounds void
+	cam.limit_left = 12
+	cam.limit_top = 12
+	cam.limit_right = w * 16 - 12
+	cam.limit_bottom = h * 16 - 12
+	cam.limit_smoothed = false
+	cam.position_smoothing_enabled = true
+	player.add_child(cam)
+	cam.reset_smoothing()
+
+	var nl := _scn_next_level.instantiate() as Area2D
+	nl.name = "NextLevel"
+	# Clean bottom-center portal alignment (no magic (-99, -60) offset)
+	nl.position = Vector2(exit_tile.x * 16 + 8, exit_tile.y * 16)
+	add_child(nl)
+
+	var ec := Area2D.new()
+	ec.name = "EnemyChecker"
+	ec.script = load("res://Scripts/Enemies/EnemyChecker.gd")
+	var ecc := CollisionShape2D.new()
+	var ecs := RectangleShape2D.new()
+	ecs.size = Vector2(w * 16, h * 16)
+	ecc.shape = ecs
+	ecc.position = Vector2(w * 8, h * 8)
+	ec.add_child(ecc)
+	add_child(ec)
+
+	var lp := PointLight2D.new()
+	lp.name = "LevelPass"
+	lp.position = Vector2(exit_tile.x * 16 + 8, exit_tile.y * 16 - 16)
+	lp.enabled = false
+	lp.color = Color(0.25, 1.0, 0.65)
+	lp.energy = 0.85
+	lp.script = load("res://Scripts/LevelPass.gd")
+	add_child(lp)
+
+	ec.connect("enemies_gone", Callable(nl, "_on_enemy_checker_enemies_gone"))
+	ec.connect("enemies_gone", Callable(lp, "_on_enemy_checker_enemies_gone"))
+
+
+func _finalize_boss_room(w: int, h: int, player_tile: Vector2, boss_tile: Vector2) -> void:
+	var player := _scn_player.instantiate() as Node2D
+	player.name = "Player"
+	player.position = Vector2(player_tile.x * 16 + 8, player_tile.y * 16 - 10)
+	add_child(player)
+
+	var cam := Camera2D.new()
+	cam.name = "Camera2D"
+	cam.zoom = Vector2.ONE
+	cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	cam.limit_left = 12
+	cam.limit_top = 12
+	cam.limit_right = w * 16 - 12
+	cam.limit_bottom = h * 16 - 12
+	cam.limit_smoothed = false
+	cam.position_smoothing_enabled = true
+	player.add_child(cam)
+	cam.reset_smoothing()
+
+	var pool := [0, 1, 2, 3, 4, 5].filter(func(i: int) -> bool: return i != Randomizer.last_boss_idx)
+	var pick: int = pool.pick_random()
+	Randomizer.last_boss_idx = pick
+	var boss_world := Vector2(boss_tile.x * 16.0 + 8.0, boss_tile.y * 16.0)
+
+	if pick == 0:
+		var b := BOSS_SCN_VOID_TITAN.instantiate() as Node2D
+		b.name = "boss"
+		b.position = boss_world
+		add_child(b)
+		var hc := b.get_node_or_null("HealthComponent")
+		if hc:
+			GlobalScript.set_boss_health(hc.health, hc.MAX_HEALTH, "VOID TITAN")
+	elif pick == 5:
+		var sb := BOSS_SCN_SPIRIT_BOXER.instantiate() as Node2D
+		sb.name = "boss"
+		sb.position = boss_world
+		add_child(sb)
+	else:
+		var vtype: String = BOSS_VARIANT_TYPES[pick - 1]
+		var bv := BOSS_SCN_VARIANT.instantiate() as Node2D
+		bv.name = "boss"
+		bv.set("boss_type", vtype)
+		bv.position = boss_world + (Vector2(0, -32) if vtype in ["cryo", "matriarch"] else Vector2.ZERO)
+		add_child(bv)

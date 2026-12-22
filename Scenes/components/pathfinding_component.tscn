@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3 uid="uid://cwb3b6a3tfjmm"]
+
+[ext_resource type="Script" path="res://Scripts/components/PathfindingComponent.gd" id="1_ejcce"]
+
+[node name="PathfindingComponent" type="Node2D"]
+script = ExtResource("1_ejcce")

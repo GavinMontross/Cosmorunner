@@ -1,0 +1,112 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/HubShipTerminal.gd" id="1_ht"]
+[ext_resource type="Theme" path="res://Assets/UI/SciFiTheme.tres" id="2_thm"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ht"]
+size = Vector2(28, 28)
+
+[node name="ShipTerminal" type="Area2D"]
+collision_layer = 0
+script = ExtResource("1_ht")
+
+[node name="Glow" type="Sprite2D" parent="."]
+position = Vector2(0, -10)
+scale = Vector2(0.45, 0.45)
+z_index = -1
+
+[node name="Console" type="ColorRect" parent="."]
+offset_left = -7.0
+offset_top = -14.0
+offset_right = 7.0
+offset_bottom = 0.0
+color = Color(0.12, 0.22, 0.36, 1)
+
+[node name="Screen" type="ColorRect" parent="Console"]
+layout_mode = 0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = 12.0
+offset_bottom = 8.0
+color = Color(0.25, 0.92, 1, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -12)
+shape = SubResource("RectangleShape2D_ht")
+
+[node name="Prompt" type="Label" parent="."]
+offset_left = -56.0
+offset_top = -34.0
+offset_right = 56.0
+offset_bottom = -18.0
+theme_override_font_sizes/font_size = 7
+theme_override_constants/outline_size = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_colors/font_color = Color(0.45, 0.95, 1, 1)
+horizontal_alignment = 1
+text = "[E] Hangar & Armory"
+
+[node name="ShopLayer" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 85
+visible = false
+
+[node name="Root" type="Control" parent="ShopLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_thm")
+
+[node name="Dim" type="ColorRect" parent="ShopLayer/Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.07, 0.72)
+
+[node name="Center" type="CenterContainer" parent="ShopLayer/Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="ShopLayer/Root/Center"]
+custom_minimum_size = Vector2(396, 0)
+layout_mode = 2
+
+[node name="Col" type="VBoxContainer" parent="ShopLayer/Root/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="ShopLayer/Root/Center/Panel/Col"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="ShopLayer/Root/Center/Panel/Col/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.45, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "STARSHIP HANGAR"
+
+[node name="BankLbl" type="Label" parent="ShopLayer/Root/Center/Panel/Col/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.3, 1)
+theme_override_font_sizes/font_size = 9
+text = "BANK: 0 GOLD"
+
+[node name="Body" type="VBoxContainer" parent="ShopLayer/Root/Center/Panel/Col"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="CloseBtn" type="Button" parent="ShopLayer/Root/Center/Panel/Col"]
+layout_mode = 2
+text = "CLOSE"
+
+[connection signal="pressed" from="ShopLayer/Root/Center/Panel/Col/CloseBtn" to="." method="close_shop"]

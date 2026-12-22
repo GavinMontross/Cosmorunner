@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Mineral.gd" id="1_min"]
+[ext_resource type="Texture2D" path="res://Assets/UI/gold_coin_sheet.png" id="2_coin"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_min"]
+radius = 8.0
+
+[node name="Mineral" type="Area2D"]
+collision_layer = 0
+script = ExtResource("1_min")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_min")
+
+[node name="Glow" type="Sprite2D" parent="."]
+scale = Vector2(0.32, 0.32)
+z_index = -1
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("2_coin")
+hframes = 4
+frame = 0

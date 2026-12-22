@@ -1,0 +1,31 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Scripts/FallingStalactite.gd" id="1_stal"]
+[ext_resource type="PackedScene" path="res://Scenes/components/health_component.tscn" id="2_hc"]
+[ext_resource type="PackedScene" path="res://Scenes/components/hitbox_component.tscn" id="3_hb"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stal"]
+size = Vector2(12, 22)
+
+[node name="FallingStalactite" type="Node2D" groups=["breakable"]]
+script = ExtResource("1_stal")
+
+[node name="RockPoly" type="Polygon2D" parent="."]
+color = Color(0.28, 0.3, 0.36, 1)
+polygon = PackedVector2Array(-7, 0, 7, 0, 5, 8, 2, 16, 0, 22, -2, 15, -5, 7)
+
+[node name="RockHighlight" type="Polygon2D" parent="."]
+color = Color(0.44, 0.48, 0.56, 1)
+polygon = PackedVector2Array(-5, 0, 0, 0, -1, 14, -4, 6)
+
+[node name="HealthComponent" parent="." instance=ExtResource("2_hc")]
+MAX_HEALTH = 2.0
+
+[node name="HitboxComponent" parent="." node_paths=PackedStringArray("health_component") instance=ExtResource("3_hb")]
+health_component = NodePath("../HealthComponent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxComponent"]
+position = Vector2(0, 11)
+shape = SubResource("RectangleShape2D_stal")
+
+[connection signal="dieAnimation" from="HealthComponent" to="." method="_on_health_component_die_animation"]

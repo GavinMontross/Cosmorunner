@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://ccxmch0th8402"
+path="res://.godot/imported/Loose_5.wav-fdc2f931bd42aa59dd49518a199f123d.sample"
+
+[deps]
+
+source_file="res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/2. Loose/Loose_5.wav"
+dest_files=["res://.godot/imported/Loose_5.wav-fdc2f931bd42aa59dd49518a199f123d.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

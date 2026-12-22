@@ -1,0 +1,246 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://Assets/CaveBackgrounds & Stuff/awesomeCavePixelArt.png" id="1_5iwnl"]
+[ext_resource type="TileSet" path="res://Tilesets/Tileset.tres" id="2_f2d1j"]
+[ext_resource type="TileSet" path="res://Tilesets/Crystals.tres" id="3_dq05b"]
+[ext_resource type="Texture2D" path="res://Assets/CaveBackgrounds & Stuff/lantern.png" id="4_1bg7b"]
+[ext_resource type="PackedScene" path="res://Scenes/Mineral.tscn" id="5_c0380"]
+[ext_resource type="Script" path="res://Scripts/Mineral.gd" id="6_oxxyc"]
+[ext_resource type="PackedScene" path="res://Scenes/Enemies/enemySlime.tscn" id="7_d4g0q"]
+[ext_resource type="Script" path="res://Scripts/Enemies/enemy1.gd" id="8_uswv7"]
+[ext_resource type="PackedScene" path="res://Scenes/Enemies/enemyBat.tscn" id="9_u57di"]
+[ext_resource type="Script" path="res://Scripts/Enemies/bat.gd" id="10_2pt7d"]
+[ext_resource type="PackedScene" path="res://Scenes/Player/Astronaut.tscn" id="11_hidx5"]
+[ext_resource type="Script" path="res://Scripts/Player/player.gd" id="12_u3cb8"]
+[ext_resource type="PackedScene" path="res://Scenes/next_level.tscn" id="13_hl67j"]
+[ext_resource type="Script" path="res://Scripts/next_level.gd" id="14_tcp1h"]
+[ext_resource type="Script" path="res://Scripts/Enemies/EnemyChecker.gd" id="15_arl6c"]
+[ext_resource type="Script" path="res://Scripts/LevelPass.gd" id="16_2f6ml"]
+[ext_resource type="AudioStream" path="res://Assets/Sounds/John Tasoulas - Odyssey.mp3" id="18_vxdfj"]
+
+[sub_resource type="Gradient" id="Gradient_scv6n"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_uh58e"]
+gradient = SubResource("Gradient_scv6n")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_sallj"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_2x20k"]
+gradient = SubResource("Gradient_sallj")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_cfvwh"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_tnpsc"]
+gradient = SubResource("Gradient_cfvwh")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_pwd13"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_fmmqe"]
+gradient = SubResource("Gradient_pwd13")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_1yi4h"]
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_npiab"]
+gradient = SubResource("Gradient_1yi4h")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4a6gt"]
+size = Vector2(512, 288)
+
+[node name="Level 13" type="Node2D" unique_id=745996499]
+
+[node name="TextureRect" type="TextureRect" parent="." unique_id=948712819]
+z_index = -5
+offset_left = -64.0
+offset_top = -64.0
+offset_right = 576.0
+offset_bottom = 352.0
+texture = ExtResource("1_5iwnl")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="TileMap" type="TileMap" parent="." unique_id=1063925670]
+tile_set = ExtResource("2_f2d1j")
+format = 2
+layer_0/tile_data = PackedInt32Array(0, 1245184, 24, 65536, 1245184, 24, 1048576, 1245184, 24, 1114112, 1245184, 24, 1, 1245184, 24, 65537, 983040, 20, 1048577, 983040, 20, 1114113, 1245184, 24, 2, 1245184, 24, 65538, 1245184, 7, 1048578, 1572864, 23, 1114114, 1245184, 24, 3, 1245184, 24, 65539, 1310720, 7, 1048579, 1638400, 23, 1114115, 1245184, 24, 4, 1245184, 24, 65540, 1245184, 7, 1048580, 1572864, 23, 1114116, 1245184, 24, 5, 1245184, 24, 65541, 1310720, 7, 1048581, 1638400, 23, 1114117, 1245184, 24, 6, 1245184, 24, 65542, 1245184, 7, 1048582, 1572864, 23, 1114118, 1245184, 24, 7, 1245184, 24, 65543, 1310720, 7, 1048583, 1638400, 23, 1114119, 1245184, 24, 8, 1245184, 24, 65544, 1245184, 7, 1048584, 1572864, 23, 1114120, 1245184, 24, 9, 1245184, 24, 65545, 1310720, 7, 1048585, 1638400, 23, 1114121, 1245184, 24, 10, 1245184, 24, 65546, 1245184, 7, 1048586, 1572864, 23, 1114122, 1245184, 24, 11, 1245184, 24, 65547, 1310720, 7, 1048587, 1638400, 23, 1114123, 1245184, 24, 12, 1245184, 24, 65548, 1245184, 7, 1048588, 1572864, 23, 1114124, 1245184, 24, 13, 1245184, 24, 65549, 1310720, 7, 1048589, 1638400, 23, 1114125, 1245184, 24, 14, 1245184, 24, 65550, 1245184, 7, 1048590, 1572864, 23, 1114126, 1245184, 24, 15, 1245184, 24, 65551, 1310720, 7, 1048591, 1638400, 23, 1114127, 1245184, 24, 16, 1245184, 24, 65552, 1245184, 7, 1048592, 1572864, 23, 1114128, 1245184, 24, 17, 1245184, 24, 65553, 1310720, 7, 1048593, 1638400, 23, 1114129, 1245184, 24, 18, 1245184, 24, 65554, 1245184, 7, 1048594, 1572864, 23, 1114130, 1245184, 24, 19, 1245184, 24, 65555, 1310720, 7, 1048595, 1638400, 23, 1114131, 1245184, 24, 20, 1245184, 24, 65556, 1245184, 7, 1048596, 1572864, 23, 1114132, 1245184, 24, 21, 1245184, 24, 65557, 1310720, 7, 1048597, 1638400, 23, 1114133, 1245184, 24, 22, 1245184, 24, 65558, 1245184, 7, 1048598, 1572864, 23, 1114134, 1245184, 24, 23, 1245184, 24, 65559, 1310720, 7, 1048599, 1638400, 23, 1114135, 1245184, 24, 24, 1245184, 24, 65560, 1245184, 7, 1048600, 1572864, 23, 1114136, 1245184, 24, 25, 1245184, 24, 65561, 1310720, 7, 1048601, 1638400, 23, 1114137, 1245184, 24, 26, 1245184, 24, 65562, 1245184, 7, 1048602, 1572864, 23, 1114138, 1245184, 24, 27, 1245184, 24, 65563, 1310720, 7, 1048603, 1638400, 23, 1114139, 1245184, 24, 28, 1245184, 24, 65564, 1245184, 7, 1048604, 1572864, 23, 1114140, 1245184, 24, 29, 1245184, 24, 65565, 1310720, 7, 1048605, 1638400, 23, 1114141, 1245184, 24, 30, 1245184, 24, 65566, 1769472, 20, 1048606, 1769472, 20, 1114142, 1245184, 24, 31, 1245184, 24, 65567, 1245184, 24, 1048607, 1245184, 24, 1114143, 1245184, 24, 131072, 1245184, 24, 131073, 983040, 20, 131102, 1769472, 20, 131103, 1245184, 24, 196608, 1245184, 24, 196609, 983040, 20, 196638, 1769472, 20, 196639, 1245184, 24, 262144, 1245184, 24, 262145, 983040, 20, 262174, 1769472, 20, 262175, 1245184, 24, 327680, 1245184, 24, 327681, 983040, 20, 327710, 1769472, 20, 327711, 1245184, 24, 393216, 1245184, 24, 393217, 983040, 20, 393246, 1769472, 20, 393247, 1245184, 24, 458752, 1245184, 24, 458753, 983040, 20, 458782, 1769472, 20, 458783, 1245184, 24, 524288, 1245184, 24, 524289, 983040, 20, 524318, 1769472, 20, 524319, 1245184, 24, 589824, 1245184, 24, 589825, 983040, 20, 589854, 1769472, 20, 589855, 1245184, 24, 655360, 1245184, 24, 655361, 983040, 20, 655390, 1769472, 20, 655391, 1245184, 24, 720896, 1245184, 24, 720897, 983040, 20, 720926, 1769472, 20, 720927, 1245184, 24, 786432, 1245184, 24, 786433, 983040, 20, 786462, 1769472, 20, 786463, 1245184, 24, 851968, 1245184, 24, 851969, 983040, 20, 851998, 1769472, 20, 851999, 1245184, 24, 917504, 1245184, 24, 917505, 983040, 20, 917534, 1769472, 20, 917535, 1245184, 24, 983040, 1245184, 24, 983041, 983040, 20, 983070, 1769472, 20, 983071, 1245184, 24, 786446, 1572864, 23, 786447, 1638400, 23, 786448, 1572864, 23, 786449, 1638400, 23, 851982, 1245184, 24, 851983, 1245184, 24, 851984, 1245184, 24, 851985, 1245184, 24, 917518, 1245184, 24, 917519, 1245184, 24, 917520, 1245184, 24, 917521, 1245184, 24, 983054, 1245184, 7, 983055, 1310720, 7, 983056, 1245184, 7, 983057, 1310720, 7, 786438, 3145728, 1, 786439, 3211264, 1, 786440, 3145728, 1, 786441, 3211264, 1, 786442, 3145728, 1, 786443, 3211264, 1, 786444, 3145728, 1, 786451, 3211264, 1, 786452, 3145728, 1, 786453, 3211264, 1, 786454, 3145728, 1, 786455, 3211264, 1, 786456, 3145728, 1, 786457, 3211264, 1, 524298, 3145728, 1, 524299, 3211264, 1, 524300, 3145728, 1, 524301, 3211264, 1, 524302, 3145728, 1, 524303, 3211264, 1, 524304, 3145728, 1, 524305, 3211264, 1, 524306, 3145728, 1, 524307, 3211264, 1, 524308, 3145728, 1, 524309, 3211264, 1, 458756, 3145728, 1, 458757, 3211264, 1, 458758, 3145728, 1, 458759, 3211264, 1, 458760, 3145728, 1, 458775, 3211264, 1, 458776, 3145728, 1, 458777, 3211264, 1, 458778, 3145728, 1, 458779, 3211264, 1)
+
+[node name="Crystals" type="TileMap" parent="." unique_id=1226946187]
+tile_set = ExtResource("3_dq05b")
+format = 2
+layer_0/tile_data = PackedInt32Array(720911, 0, 1, 983068, 0, 0)
+
+[node name="Lantern" type="Sprite2D" parent="." unique_id=446730126]
+position = Vector2(120, 48)
+texture = ExtResource("4_1bg7b")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lantern" unique_id=1713509519]
+position = Vector2(0, 2)
+color = Color(1, 0.74, 0.45, 1)
+energy = 0.85
+texture = SubResource("GradientTexture2D_uh58e")
+
+[node name="Lantern2" type="Sprite2D" parent="." unique_id=1116391230]
+position = Vector2(264, 48)
+texture = ExtResource("4_1bg7b")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lantern2" unique_id=1940773173]
+position = Vector2(0, 2)
+color = Color(1, 0.74, 0.45, 1)
+energy = 0.85
+texture = SubResource("GradientTexture2D_2x20k")
+
+[node name="Lantern3" type="Sprite2D" parent="." unique_id=1937459727]
+position = Vector2(392, 48)
+texture = ExtResource("4_1bg7b")
+
+[node name="PointLight2D" type="PointLight2D" parent="Lantern3" unique_id=254589899]
+position = Vector2(0, 2)
+color = Color(1, 0.74, 0.45, 1)
+energy = 0.85
+texture = SubResource("GradientTexture2D_tnpsc")
+
+[node name="PurpleCrystal_15_11" type="PointLight2D" parent="." unique_id=1663663866]
+position = Vector2(248, 180)
+color = Color(0.95, 0.28, 1, 1)
+energy = 0.65
+texture = SubResource("GradientTexture2D_fmmqe")
+texture_scale = 0.75
+
+[node name="GreenCrystal_28_15" type="PointLight2D" parent="." unique_id=1513814106]
+position = Vector2(456, 244)
+color = Color(0.38, 1, 0.42, 1)
+energy = 0.65
+texture = SubResource("GradientTexture2D_npiab")
+texture_scale = 0.75
+
+[node name="Mineral_1" type="Area2D" parent="." unique_id=520371501 instance=ExtResource("5_c0380")]
+position = Vector2(120, 186)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_2" type="Area2D" parent="." unique_id=104680970 instance=ExtResource("5_c0380")]
+position = Vector2(152, 186)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_3" type="Area2D" parent="." unique_id=2089358259 instance=ExtResource("5_c0380")]
+position = Vector2(184, 186)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_4" type="Area2D" parent="." unique_id=963100891 instance=ExtResource("5_c0380")]
+position = Vector2(328, 186)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_5" type="Area2D" parent="." unique_id=860790993 instance=ExtResource("5_c0380")]
+position = Vector2(360, 186)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_6" type="Area2D" parent="." unique_id=1865585737 instance=ExtResource("5_c0380")]
+position = Vector2(392, 186)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_7" type="Area2D" parent="." unique_id=735064969 instance=ExtResource("5_c0380")]
+position = Vector2(200, 122)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_8" type="Area2D" parent="." unique_id=79600474 instance=ExtResource("5_c0380")]
+position = Vector2(232, 122)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_9" type="Area2D" parent="." unique_id=2081184381 instance=ExtResource("5_c0380")]
+position = Vector2(280, 122)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_10" type="Area2D" parent="." unique_id=345509752 instance=ExtResource("5_c0380")]
+position = Vector2(312, 122)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+
+[node name="Mineral_11" type="Area2D" parent="." unique_id=1756577992 instance=ExtResource("5_c0380")]
+position = Vector2(104, 106)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+value = 5
+
+[node name="Mineral_12" type="Area2D" parent="." unique_id=1419597501 instance=ExtResource("5_c0380")]
+position = Vector2(408, 106)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+value = 5
+
+[node name="Mineral_13" type="Area2D" parent="." unique_id=1549946153 instance=ExtResource("5_c0380")]
+position = Vector2(256, 122)
+collision_layer = 0
+script = ExtResource("6_oxxyc")
+value = 5
+
+[node name="VaultGuard1" type="CharacterBody2D" parent="." unique_id=36854213 node_paths=PackedStringArray("pathfinding_component") groups=["Enemies", "enemy"] instance=ExtResource("7_d4g0q")]
+position = Vector2(184, 240)
+collision_layer = 2
+script = ExtResource("8_uswv7")
+pathfinding_component = NodePath("PathfindingComponent")
+
+[node name="VaultBat" type="CharacterBody2D" parent="." unique_id=1092786715 node_paths=PackedStringArray("pathfinding_component", "health_component") groups=["Enemies"] instance=ExtResource("9_u57di")]
+position = Vector2(264, 80)
+collision_layer = 2
+script = ExtResource("10_2pt7d")
+pathfinding_component = NodePath("PathfindingComponent")
+health_component = NodePath("HealthComponent")
+
+[node name="Player" type="CharacterBody2D" parent="." unique_id=1283671312 node_paths=PackedStringArray("health_component") groups=["player"] instance=ExtResource("11_hidx5")]
+position = Vector2(72, 224)
+script = ExtResource("12_u3cb8")
+health_component = NodePath("HealthComponent")
+
+[node name="Camera2D" type="Camera2D" parent="Player" unique_id=1206521817]
+zoom = Vector2(1, 1)
+process_callback = 0
+limit_left = 12
+limit_top = 9
+limit_right = 500
+limit_bottom = 279
+limit_smoothed = true
+position_smoothing_enabled = true
+
+[node name="NextLevel" type="Area2D" parent="." unique_id=1595445769 instance=ExtResource("13_hl67j")]
+position = Vector2(448, 256)
+script = ExtResource("14_tcp1h")
+
+[node name="EnemyChecker" type="Area2D" parent="." unique_id=1631884064]
+script = ExtResource("15_arl6c")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EnemyChecker" unique_id=1208739775]
+position = Vector2(256, 144)
+shape = SubResource("RectangleShape2D_4a6gt")
+
+[node name="LevelPass" type="PointLight2D" parent="." unique_id=66063363]
+position = Vector2(448, 232)
+enabled = false
+color = Color(0.25, 1, 0.65, 1)
+energy = 0.85
+script = ExtResource("16_2f6ml")
+process_mode = 3
+
+[connection signal="enemies_gone" from="EnemyChecker" to="NextLevel" method="_on_enemy_checker_enemies_gone"]
+[connection signal="enemies_gone" from="EnemyChecker" to="LevelPass" method="_on_enemy_checker_enemies_gone"]

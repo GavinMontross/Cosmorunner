@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://83i0x60s3bc1"
+path="res://.godot/imported/Collectibles_2.wav-12ec4b144f0351a45f30f81b59bec014.sample"
+
+[deps]
+
+source_file="res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/5. Collectibles/Collectibles_2.wav"
+dest_files=["res://.godot/imported/Collectibles_2.wav-12ec4b144f0351a45f30f81b59bec014.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

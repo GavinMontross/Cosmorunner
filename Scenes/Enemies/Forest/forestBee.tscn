@@ -1,0 +1,51 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Enemies/ForestMob.gd" id="1_fm"]
+[ext_resource type="Texture2D" path="res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Mob/Small Bee/Fly/Fly-Sheet.png" id="2_tex"]
+[ext_resource type="PackedScene" uid="uid://cuwnh0wr64eac" path="res://Scenes/components/health_component.tscn" id="3_hc"]
+[ext_resource type="PackedScene" uid="uid://1oisc6ufulmn" path="res://Scenes/components/hitbox_component.tscn" id="4_hb"]
+[ext_resource type="PackedScene" uid="uid://cwb3b6a3tfjmm" path="res://Scenes/components/pathfinding_component.tscn" id="5_pf"]
+[ext_resource type="PackedScene" uid="uid://df1b7vy5uw1hh" path="res://Scenes/components/vision_component.tscn" id="6_vc"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_body"]
+radius = 8.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_hit"]
+radius = 10.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_vis"]
+radius = 240.0
+
+[node name="ForestBee" type="CharacterBody2D" node_paths=PackedStringArray("pathfinding_component") groups=["Enemies"]]
+collision_layer = 2
+collision_mask = 4
+script = ExtResource("1_fm")
+mob_type = "bee"
+pathfinding_component = NodePath("PathfindingComponent")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+texture = ExtResource("2_tex")
+hframes = 4
+
+[node name="CollisionBox" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_body")
+
+[node name="HealthComponent" parent="." instance=ExtResource("3_hc")]
+MAX_HEALTH = 12.0
+
+[node name="HitboxComponent" parent="." node_paths=PackedStringArray("health_component") instance=ExtResource("4_hb")]
+health_component = NodePath("../HealthComponent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxComponent"]
+shape = SubResource("CircleShape2D_hit")
+
+[node name="PathfindingComponent" parent="." node_paths=PackedStringArray("vision_component") instance=ExtResource("5_pf")]
+vision_component = NodePath("../VisionComponent")
+
+[node name="VisionComponent" parent="." instance=ExtResource("6_vc")]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VisionComponent"]
+shape = SubResource("CircleShape2D_vis")
+
+[connection signal="dieAnimation" from="HealthComponent" to="." method="_on_health_component_die_animation"]
+[connection signal="area_entered" from="HitboxComponent" to="." method="_on_hitbox_component_area_entered"]

@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/BreakableProp.gd" id="1_bp"]
+[ext_resource type="PackedScene" path="res://Scenes/components/health_component.tscn" id="2_hc"]
+[ext_resource type="PackedScene" path="res://Scenes/components/hitbox_component.tscn" id="3_hb"]
+[ext_resource type="Texture2D" path="res://Assets/NewCaveAssets/DeepCave/DeepCave-CubeAssets/SingleTile/Box-Base.png" id="4_tex"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_bp"]
+size = Vector2(16, 16)
+
+[node name="BreakableProp" type="Node2D"]
+script = ExtResource("1_bp")
+
+[node name="Glow" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -9)
+z_index = -1
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.55, 0.55)
+texture = ExtResource("4_tex")
+offset = Vector2(0, -16)
+
+[node name="HealthComponent" parent="." instance=ExtResource("2_hc")]
+MAX_HEALTH = 4.0
+
+[node name="HitboxComponent" parent="." node_paths=PackedStringArray("health_component") instance=ExtResource("3_hb")]
+health_component = NodePath("../HealthComponent")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitboxComponent"]
+position = Vector2(0, -8)
+shape = SubResource("RectangleShape2D_bp")
+
+[connection signal="dieAnimation" from="HealthComponent" to="." method="_on_health_component_die_animation"]

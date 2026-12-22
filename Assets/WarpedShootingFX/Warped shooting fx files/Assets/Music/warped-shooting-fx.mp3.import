@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://boopv0e7n0aod"
+path="res://.godot/imported/warped-shooting-fx.mp3-010d09257ba3276e8e44f7148e062b03.mp3str"
+
+[deps]
+
+source_file="res://Assets/WarpedShootingFX/Warped shooting fx files/Assets/Music/warped-shooting-fx.mp3"
+dest_files=["res://.godot/imported/warped-shooting-fx.mp3-010d09257ba3276e8e44f7148e062b03.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

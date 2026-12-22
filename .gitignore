@@ -1,0 +1,47 @@
+# Godot 4 generated cache & local state
+.godot/
+.import/
+.mono/
+data_*/
+*.translation
+
+# Keep *.import, *.uid, and export_presets.cfg tracked for cross-OS sync
+
+# Build outputs & exports
+builds/
+export/
+*.exe
+*.pck
+*.zip
+*.dmg
+*.app/
+*.apk
+*.aab
+*.ipa
+
+# Logs, temp & backup files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+logs/
+
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# IDEs / editors
+.vscode/
+.idea/
+*.csproj.user
+*.suo
+*.user

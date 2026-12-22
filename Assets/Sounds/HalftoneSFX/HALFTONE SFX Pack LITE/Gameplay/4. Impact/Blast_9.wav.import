@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://clk0tp8cspeg1"
+path="res://.godot/imported/Blast_9.wav-87b5e1d3eefcf6922d2c75f096ee7d99.sample"
+
+[deps]
+
+source_file="res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/4. Impact/Blast_9.wav"
+dest_files=["res://.godot/imported/Blast_9.wav-87b5e1d3eefcf6922d2c75f096ee7d99.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2
