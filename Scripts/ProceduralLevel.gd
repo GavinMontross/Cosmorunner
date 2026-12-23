@@ -1113,6 +1113,7 @@ func _spawn_enemy_by_kind(tx: float, ty: float, kind: int) -> void:
 	add_child(e)
 	if randf() < Randomizer.get_elite_chance():
 		_apply_elite_variant(e)
+	AtmosphereManager.prepare_enemy_dormant(e)
 
 
 func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
@@ -1393,11 +1394,13 @@ func _finalize_boss_room(w: int, h: int, player_tile: Vector2, boss_tile: Vector
 		var hc := b.get_node_or_null("HealthComponent")
 		if hc:
 			GlobalScript.set_boss_health(hc.health, hc.MAX_HEALTH, "VOID TITAN")
+		AtmosphereManager.prepare_enemy_dormant(b)
 	elif pick == 5:
 		var sb := BOSS_SCN_SPIRIT_BOXER.instantiate() as Node2D
 		sb.name = "boss"
 		sb.position = Vector2(boss_world.x, floor_y - 32.0)
 		add_child(sb)
+		AtmosphereManager.prepare_enemy_dormant(sb)
 	else:
 		var vtype: String = BOSS_VARIANT_TYPES[pick - 1]
 		var bv := BOSS_SCN_VARIANT.instantiate() as Node2D
@@ -1410,3 +1413,4 @@ func _finalize_boss_room(w: int, h: int, player_tile: Vector2, boss_tile: Vector
 		else:
 			bv.position = Vector2(boss_world.x, floor_y - 32.0)
 		add_child(bv)
+		AtmosphereManager.prepare_enemy_dormant(bv)

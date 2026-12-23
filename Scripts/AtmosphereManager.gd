@@ -197,6 +197,9 @@ const LEVEL_BIOMES := {
 }
 
 const SPAWN_RADIUS: float = 175.0
+const ROOM_ENTRY_SPAWN_DELAY: float = 0.85
+const BOSS_ENTRY_SPAWN_DELAY: float = 1.0
+const WAVE_STAGGER_STEP: float = 0.08
 
 var _last_scene: Node = null
 var _flicker_lights: Array[Dictionary] = []
@@ -205,6 +208,8 @@ var _spawn_markers: Dictionary = {}
 var _scroll_pbg: ParallaxBackground = null
 var _scroll_speed: float = 0.0
 var _time: float = 0.0
+var _room_entry_delay: float = 0.0
+var _spawn_session_id: int = 0
 
 
 func _ready() -> void:
@@ -215,6 +220,8 @@ func _process(delta: float) -> void:
 	var cur := get_tree().current_scene
 	if cur and (not is_instance_valid(_last_scene) or cur != _last_scene):
 		_last_scene = cur
+		_spawn_session_id += 1
+		_room_entry_delay = 0.0
 		_flicker_lights.clear()
 		_dormant_enemies.clear()
 		_spawn_markers.clear()
@@ -237,14 +244,17 @@ func _process(delta: float) -> void:
 		var phase: float = entry["phase"]
 		pl.energy = base_e + sin(_time * 8.5 + phase) * 0.05 + cos(_time * 16.0 + phase) * 0.03
 
+	if _room_entry_delay > 0.0 and not SceneTransition.is_transitioning and not get_tree().paused:
+		_room_entry_delay = maxf(0.0, _room_entry_delay - delta)
 	_check_dormant_enemies()
 	for eid in _spawn_markers.keys():
 		var m = _spawn_markers[eid]
 		if is_instance_valid(m):
 			var base_y: float = float(m.get_meta("base_y", m.position.y))
+			var base_sc: float = float(m.get_meta("base_scale", 1.0))
 			m.position.y = base_y + sin(_time * 4.2 + float(eid % 7)) * 3.0
 			var pulse := 0.85 + 0.2 * sin(_time * 6.0)
-			m.scale = Vector2(pulse, pulse)
+			m.scale = Vector2(base_sc * pulse, base_sc * pulse)
 
 
 func _enhance_scene(scene: Node) -> void:
@@ -502,41 +512,60 @@ func _setup_lighting_and_shadows(scene: Node, biome: Dictionary) -> void:
 			host.add_child(beam)
 
 
+func prepare_enemy_dormant(enemy: Node2D) -> void:
+	if not is_instance_valid(enemy):
+		return
+	enemy.visible = false
+	enemy.set_meta("spawning_in", true)
+	enemy.set_physics_process(false)
+	enemy.set_process(false)
+	for col in enemy.find_children("*", "CollisionShape2D", true, false):
+		var c := col as CollisionShape2D
+		if not Engine.is_in_physics_frame():
+			c.disabled = true
+		c.set_deferred("disabled", true)
+
+
 func _setup_proximity_spawns(scene: Node) -> void:
 	if not (scene.name.begins_with("Level") or scene.name == "ProceduralLevel"):
 		return
-	var player := get_tree().get_first_node_in_group("player") as Node2D
+	_room_entry_delay = BOSS_ENTRY_SPAWN_DELAY if Randomizer.is_boss_room else ROOM_ENTRY_SPAWN_DELAY
 	for enemy_node in get_tree().get_nodes_in_group("Enemies"):
 		var enemy := enemy_node as Node2D
-		if not enemy or enemy.is_in_group("boss"):
+		if not is_instance_valid(enemy):
 			continue
-		if player and enemy.global_position.distance_to(player.global_position) <= SPAWN_RADIUS:
+		if ("isDead" in enemy and enemy.isDead) or ("isDying" in enemy and enemy.isDying):
 			continue
-		enemy.visible = false
-		enemy.set_meta("spawning_in", true)
-		enemy.set_physics_process(false)
-		enemy.set_process(false)
-		for col in enemy.find_children("*", "CollisionShape2D", true, false):
-			(col as CollisionShape2D).set_deferred("disabled", true)
-		_dormant_enemies.append(enemy)
-		_spawn_indicator(scene, enemy)
+		prepare_enemy_dormant(enemy)
+		if not _dormant_enemies.has(enemy):
+			_dormant_enemies.append(enemy)
+		if not _spawn_markers.has(enemy.get_instance_id()):
+			_spawn_indicator(scene, enemy)
 
 
 func _spawn_indicator(scene: Node, enemy: Node2D) -> void:
+	var is_boss := enemy.is_in_group("boss")
+	var is_elite := bool(enemy.get_meta("is_elite", false))
+	var base_sc := 1.7 if is_boss else (1.22 if is_elite else 1.0)
+	var outer_col := Color(1.0, 0.22, 0.34, 0.95) if is_boss else (Color(1.0, 0.52, 0.22, 0.95) if is_elite else Color(1.0, 0.32, 0.48, 0.9))
+	var halo_col := Color(1.0, 0.24, 0.42, 0.65) if is_boss else (Color(1.0, 0.52, 0.22, 0.52) if is_elite else Color(1.0, 0.32, 0.48, 0.45))
+
 	var m := Node2D.new()
 	m.position = enemy.global_position
+	m.scale = Vector2(base_sc, base_sc)
 	m.z_index = 6
 	m.set_meta("base_y", enemy.global_position.y)
+	m.set_meta("base_scale", base_sc)
 
 	var halo := Sprite2D.new()
 	halo.texture = Juice.get_glow_tex()
 	halo.material = Juice.get_add_mat()
-	halo.modulate = Color(1.0, 0.32, 0.48, 0.45)
-	halo.scale = Vector2(0.28, 0.28)
+	halo.modulate = halo_col
+	halo.scale = Vector2(0.55, 0.55) if is_boss else Vector2(0.28, 0.28)
 	m.add_child(halo)
 
 	var outer := Polygon2D.new()
-	outer.color = Color(1.0, 0.32, 0.48, 0.9)
+	outer.color = outer_col
 	outer.polygon = PackedVector2Array([Vector2(0, -6), Vector2(5, 0), Vector2(0, 6), Vector2(-5, 0)])
 	m.add_child(outer)
 
@@ -550,52 +579,66 @@ func _spawn_indicator(scene: Node, enemy: Node2D) -> void:
 
 
 func _check_dormant_enemies() -> void:
-	if _dormant_enemies.is_empty():
+	if _dormant_enemies.is_empty() or SceneTransition.is_transitioning or _room_entry_delay > 0.0:
 		return
 	var raw_player := get_tree().get_first_node_in_group("player")
 	if not is_instance_valid(raw_player):
 		return
 	var player := raw_player as Node2D
+	var to_wake: Array[Node2D] = []
 	for i in range(_dormant_enemies.size() - 1, -1, -1):
 		var raw_enemy = _dormant_enemies[i]
 		if not is_instance_valid(raw_enemy):
 			_dormant_enemies.remove_at(i)
 			continue
 		var enemy := raw_enemy as Node2D
-		if enemy.global_position.distance_to(player.global_position) <= SPAWN_RADIUS:
+		if enemy.is_in_group("boss") or enemy.global_position.distance_to(player.global_position) <= SPAWN_RADIUS:
 			_dormant_enemies.remove_at(i)
-			_activate_enemy(enemy)
+			to_wake.append(enemy)
+	for wave_idx in range(to_wake.size()):
+		_activate_enemy(to_wake[wave_idx], float(wave_idx) * WAVE_STAGGER_STEP, _spawn_session_id)
 
 
 func wake_enemy(enemy: Node2D) -> void:
-	if not is_instance_valid(enemy):
+	if not is_instance_valid(enemy) or SceneTransition.is_transitioning or _room_entry_delay > 0.0:
 		return
 	var idx := _dormant_enemies.find(enemy)
 	if idx >= 0:
 		_dormant_enemies.remove_at(idx)
-		_activate_enemy(enemy)
+		_activate_enemy(enemy, 0.0, _spawn_session_id)
 
 
-func _activate_enemy(enemy: Node2D) -> void:
+func _activate_enemy(enemy: Node2D, stagger_delay: float = 0.0, session: int = -1) -> void:
 	if not is_instance_valid(enemy):
 		return
+	var my_session := _spawn_session_id if session < 0 else session
+	if stagger_delay > 0.0:
+		await get_tree().create_timer(stagger_delay).timeout
+		if my_session != _spawn_session_id or not is_instance_valid(enemy) or not enemy.is_inside_tree():
+			return
 	var eid := enemy.get_instance_id()
 	if _spawn_markers.has(eid):
 		var mk = _spawn_markers[eid]
 		_spawn_markers.erase(eid)
 		if is_instance_valid(mk):
 			mk.queue_free()
+	var is_boss := enemy.is_in_group("boss")
 	var world := get_tree().current_scene
 	if world:
-		Juice.ring(world, enemy.global_position, Color(0.95, 0.45, 1.0, 0.85), 22.0, 0.3, 1.5)
-		Juice.play_fx(world, "spawn_portal", enemy.global_position, {"scale": 0.55})
+		if is_boss:
+			Juice.ring(world, enemy.global_position, Color(1.0, 0.28, 0.44, 0.92), 36.0, 0.42, 2.2)
+			Juice.play_fx(world, "spawn_portal", enemy.global_position, {"scale": 0.95})
+			Juice.shake(0.14)
+		else:
+			Juice.ring(world, enemy.global_position, Color(0.95, 0.45, 1.0, 0.85), 22.0, 0.3, 1.5)
+			Juice.play_fx(world, "spawn_portal", enemy.global_position, {"scale": 0.55})
 	enemy.visible = true
 	var target_scale := enemy.scale
 	enemy.scale = target_scale * 0.15
 	var tw := enemy.create_tween()
 	tw.tween_property(enemy, "scale", target_scale, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.32).timeout
-	if not is_instance_valid(enemy) or not enemy.is_inside_tree() or ("isDead" in enemy and enemy.isDead):
+	if my_session != _spawn_session_id or not is_instance_valid(enemy) or not enemy.is_inside_tree() or ("isDead" in enemy and enemy.isDead):
 		return
 	for col in enemy.find_children("*", "CollisionShape2D", true, false):
 		(col as CollisionShape2D).disabled = false
