@@ -223,7 +223,7 @@ func _process(delta: float) -> void:
 		call_deferred("_enhance_scene", cur)
 
 	if is_instance_valid(_scroll_pbg) and _scroll_speed > 0.0:
-		_scroll_pbg.scroll_offset.x -= _scroll_speed * delta
+		_scroll_pbg.scroll_base_offset.x -= _scroll_speed * delta
 
 	_time += delta
 	for i in range(_flicker_lights.size() - 1, -1, -1):
@@ -329,6 +329,7 @@ func _setup_cave_parallax(scene: Node, biome: Dictionary) -> void:
 	var pbg := ParallaxBackground.new()
 	pbg.name = "CosmoParallax"
 	pbg.layer = -100
+	pbg.scroll_ignore_camera_zoom = true
 
 	# Solid biome-tinted backdrop prevents bare void / seam gaps regardless of room height
 	var base_layer := CanvasLayer.new()

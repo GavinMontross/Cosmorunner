@@ -6,6 +6,8 @@ extends Node
 
 const FLOOR_Y: float = 168.0
 const COLLIDER_THICK: float = 40.0
+const PLANET_RADIUS: float = 1120.0
+const PLANET_LIMB_Y: float = 58.0
 const SCR_NAV_CONSOLE := preload("res://Scripts/HubNavConsole.gd")
 const SCR_SUIT_BAY := preload("res://Scripts/HubSuitBay.gd")
 const SCR_WEAPON_LOCKER := preload("res://Scripts/HubWeaponLocker.gd")
@@ -78,6 +80,10 @@ func get_ship_center() -> Vector2:
 	return _ship_center
 
 
+func get_orbit_planet_home() -> Vector2:
+	return Vector2(_ship_center.x, PLANET_LIMB_Y + PLANET_RADIUS)
+
+
 func set_hyperdrive_intensity(intensity: float) -> void:
 	_hyperdrive_intensity = clampf(intensity, 0.0, 1.0)
 	for p in _thruster_plumes:
@@ -106,83 +112,192 @@ func _ensure_orbit_planet() -> void:
 		_orbit_planet = Node2D.new()
 		_orbit_planet.name = "OrbitPlanetBackdrop"
 		_orbit_planet.z_index = -14
-		_orbit_planet.position = Vector2(140.0, 56.0)
+		_orbit_planet.position = get_orbit_planet_home()
 		_orbit_planet.draw.connect(_draw_orbit_planet)
 		hub.add_child(_orbit_planet)
+	_orbit_planet.position = get_orbit_planet_home()
 	_orbit_planet.queue_redraw()
+
+
+func _planet_cap_poly(radius: float, a0: float, a1: float, steps: int = 96) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(steps + 1):
+		var a := lerpf(a0, a1, float(i) / float(steps))
+		pts.append(Vector2(cos(a) * radius, sin(a) * radius))
+	return pts
+
+
+func _draw_planet_blob(r: float, ang_offset: float, depth: float, blob_r: float, col: Color) -> void:
+	var a := -PI * 0.5 + ang_offset
+	var dist := r - depth
+	var clamped_r := minf(blob_r, maxf(1.0, depth - 3.0))
+	_orbit_planet.draw_circle(Vector2(cos(a) * dist, sin(a) * dist), clamped_r, col)
 
 
 func _draw_orbit_planet() -> void:
 	if not is_instance_valid(_orbit_planet):
 		return
-	var r := 76.0
+	var r := PLANET_RADIUS
 	var pid := _displayed_planet_id
+	var a_start := -PI * 0.84
+	var a_end := -PI * 0.16
+	var atm_start := -PI * 0.82
+	var atm_end := -PI * 0.18
+	var lit_start := -PI * 0.80
+	var lit_end := -PI * 0.36
+	var drift := sin(_planet_t * 0.09) * 0.014
 
 	if pid == "verdant_wilds":
-		# Lush emerald-teal forest/ocean world with cloud bands & sunlit limb
-		_orbit_planet.draw_circle(Vector2.ZERO, r + 9.0, Color(0.28, 0.95, 0.56, 0.10))
-		_orbit_planet.draw_circle(Vector2.ZERO, r + 4.0, Color(0.40, 1.0, 0.68, 0.18))
-		_orbit_planet.draw_circle(Vector2.ZERO, r, Color(0.06, 0.24, 0.22, 1.0))
-		_orbit_planet.draw_circle(Vector2(-12, -10), r * 0.82, Color(0.11, 0.42, 0.30, 0.9))
-		# Soft cloud bands
-		for cy in [-38.0, -14.0, 12.0, 34.0]:
-			var cw := sqrt(maxf(0.0, r * r - cy * cy)) * 0.82
-			_orbit_planet.draw_line(Vector2(-cw * 0.85, cy), Vector2(cw * 0.65, cy), Color(0.76, 0.98, 0.88, 0.24), 4.5)
-		# Continent blobs
-		_orbit_planet.draw_circle(Vector2(-24, -18), 18.0, Color(0.22, 0.64, 0.34, 0.68))
-		_orbit_planet.draw_circle(Vector2(14, 16), 22.0, Color(0.18, 0.58, 0.32, 0.62))
-		_orbit_planet.draw_circle(Vector2(-6, 30), 14.0, Color(0.24, 0.68, 0.36, 0.58))
-		# Dark shadow crescent (right/bottom) + warm sunlit limb (top-left)
-		_orbit_planet.draw_arc(Vector2(0, 0), r - 1.0, -PI * 0.85, -PI * 0.12, 32, Color(0.68, 1.0, 0.72, 0.55), 3.0)
+		# 1. Luminous 4-layer emerald-teal atmosphere
+		for spec in [[22.0, 14.0, Color(0.20, 0.90, 0.56, 0.08)], [13.0, 10.0, Color(0.32, 0.96, 0.66, 0.14)], [6.0, 7.0, Color(0.46, 1.0, 0.74, 0.22)], [2.0, 4.0, Color(0.72, 1.0, 0.84, 0.30)]]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r + float(spec[0]), atm_start, atm_end, 96, spec[2], float(spec[1]))
+
+		# 2. High-res curved sphere cap (ocean base + sunlit upper-left sheen)
+		_orbit_planet.draw_colored_polygon(_planet_cap_poly(r, a_start, a_end, 96), Color(0.05, 0.20, 0.21, 1.0))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 64.0, lit_start, lit_end, 72, Color(0.10, 0.38, 0.34, 0.42), 120.0)
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 24.0, lit_start, lit_end, 72, Color(0.18, 0.56, 0.46, 0.26), 44.0)
+
+		# 3. Sweeping turquoise coastal shelves & emerald continents across windows & under-ship
+		for feat in [
+			[-0.31, 44.0, 36.0, Color(0.12, 0.50, 0.44, 0.55)],
+			[-0.28, 36.0, 26.0, Color(0.19, 0.60, 0.34, 0.78)],
+			[-0.17, 50.0, 38.0, Color(0.11, 0.46, 0.40, 0.52)],
+			[-0.14, 42.0, 28.0, Color(0.22, 0.65, 0.35, 0.76)],
+			[0.02, 46.0, 34.0, Color(0.14, 0.52, 0.42, 0.50)],
+			[0.05, 38.0, 24.0, Color(0.24, 0.68, 0.36, 0.74)],
+			[0.19, 48.0, 34.0, Color(0.11, 0.44, 0.40, 0.50)],
+			[0.21, 38.0, 24.0, Color(0.18, 0.56, 0.32, 0.72)],
+			[0.33, 52.0, 36.0, Color(0.17, 0.52, 0.30, 0.64)],
+			[-0.24, 152.0, 56.0, Color(0.18, 0.58, 0.33, 0.70)],
+			[-0.08, 178.0, 68.0, Color(0.22, 0.64, 0.35, 0.68)],
+			[0.09, 165.0, 60.0, Color(0.17, 0.54, 0.32, 0.66)],
+			[0.25, 196.0, 66.0, Color(0.15, 0.48, 0.30, 0.62)],
+			[-0.15, 242.0, 52.0, Color(0.14, 0.46, 0.28, 0.55)],
+			[0.16, 248.0, 54.0, Color(0.14, 0.45, 0.29, 0.52)],
+		]:
+			_draw_planet_blob(r, float(feat[0]), float(feat[1]), float(feat[2]), feat[3])
+
+		# 4. Gently drifting curved cloud bands across full horizon width & under-ship expanse
+		for cband in [
+			[18.0, -0.34 + drift, 0.04 + drift, 6.0, 0.24],
+			[44.0, -0.18 - drift * 0.8, 0.29 - drift * 0.8, 8.0, 0.20],
+			[96.0, -0.36 + drift * 0.7, 0.14 + drift * 0.7, 10.0, 0.22],
+			[158.0, -0.22 - drift * 0.6, 0.32 - drift * 0.6, 12.0, 0.18],
+			[224.0, -0.35 + drift * 0.5, 0.22 + drift * 0.5, 13.0, 0.16],
+		]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r - float(cband[0]), -PI * 0.5 + float(cband[1]), -PI * 0.5 + float(cband[2]), 64, Color(0.80, 1.0, 0.90, float(cband[4])), float(cband[3]))
+
+		# 5. Pale sunlit moon above the horizon
+		var m_ang := -PI * 0.5 + 0.18 + sin(_planet_t * 0.06) * 0.025
+		var m_pos := Vector2(cos(m_ang) * (r + 34.0), sin(m_ang) * (r + 34.0))
+		_orbit_planet.draw_circle(m_pos, 10.0, Color(0.76, 0.90, 0.84, 0.95))
+		_orbit_planet.draw_circle(m_pos + Vector2(-2.2, -2.0), 7.2, Color(0.92, 1.0, 0.96, 0.72))
+
+		# 6. Crisp sunlit Fresnel horizon rim
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(0.72, 1.0, 0.80, 0.62), 3.0)
 	elif pid == "foozle_lab":
-		# Steel-blue industrial world with metallic orbital research ring & blinking beacons
-		_orbit_planet.draw_circle(Vector2.ZERO, r + 9.0, Color(0.32, 0.78, 1.0, 0.10))
-		_orbit_planet.draw_circle(Vector2.ZERO, r + 4.0, Color(0.45, 0.88, 1.0, 0.18))
-		_orbit_planet.draw_circle(Vector2.ZERO, r, Color(0.08, 0.14, 0.24, 1.0))
-		_orbit_planet.draw_circle(Vector2(-10, -10), r * 0.82, Color(0.16, 0.28, 0.44, 0.9))
-		# Orbital research grid lines
-		for gy in [-40.0, -20.0, 0.0, 20.0, 40.0]:
-			var gw := sqrt(maxf(0.0, r * r - gy * gy)) * 0.92
-			_orbit_planet.draw_line(Vector2(-gw, gy), Vector2(gw, gy), Color(0.42, 0.85, 1.0, 0.18), 1.2)
-		# City / station light clusters
-		for lp in [Vector2(-24, -10), Vector2(-12, -8), Vector2(14, 8), Vector2(22, 12), Vector2(-16, 22)]:
-			_orbit_planet.draw_circle(lp, 2.2, Color(0.55, 0.96, 1.0, 0.75))
-		# Metallic orbital station ring
-		var rpts := PackedVector2Array()
-		for i in range(41):
-			var a := float(i) * (TAU / 40.0)
-			rpts.append(Vector2(cos(a) * (r + 36.0), sin(a) * 20.0).rotated(-0.18))
-		_orbit_planet.draw_polyline(rpts, Color(0.52, 0.78, 0.96, 0.72), 4.0)
-		_orbit_planet.draw_polyline(rpts, Color(0.82, 0.96, 1.0, 0.85), 1.2)
-		# Blinking station beacons along ring
-		var pulse := 0.45 + 0.55 * sin(_planet_t * 4.5)
-		for bi in [4, 16, 28]:
-			var bp := rpts[bi]
-			_orbit_planet.draw_circle(bp, 3.2, Color(1.0, 0.42, 0.34, pulse))
-		_orbit_planet.draw_arc(Vector2(0, 0), r - 1.0, -PI * 0.88, -PI * 0.14, 32, Color(0.58, 0.94, 1.0, 0.55), 2.5)
+		# 1. Luminous 4-layer steel-cyan atmosphere
+		for spec in [[22.0, 14.0, Color(0.24, 0.72, 1.0, 0.08)], [13.0, 10.0, Color(0.36, 0.84, 1.0, 0.14)], [6.0, 7.0, Color(0.52, 0.92, 1.0, 0.22)], [2.0, 4.0, Color(0.78, 0.97, 1.0, 0.30)]]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r + float(spec[0]), atm_start, atm_end, 96, spec[2], float(spec[1]))
+
+		# 2. Armored slate-navy sphere cap + directional highlight
+		_orbit_planet.draw_colored_polygon(_planet_cap_poly(r, a_start, a_end, 96), Color(0.06, 0.11, 0.20, 1.0))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 64.0, lit_start, lit_end, 72, Color(0.14, 0.26, 0.44, 0.40), 120.0)
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 24.0, lit_start, lit_end, 72, Color(0.24, 0.44, 0.66, 0.24), 44.0)
+
+		# 3. Curved orbital latitude grid arcs
+		for d in [20.0, 52.0, 95.0, 145.0, 200.0, 255.0]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r - float(d), a_start + 0.04, a_end - 0.04, 80, Color(0.38, 0.82, 1.0, 0.18), 1.4)
+
+		# 4. Radial meridian lines clipped strictly inside r - 2
+		for mo in [-0.36, -0.27, -0.18, -0.09, 0.0, 0.09, 0.18, 0.27, 0.36]:
+			var ma := -PI * 0.5 + float(mo)
+			var p_in := Vector2(cos(ma) * (r - 280.0), sin(ma) * (r - 280.0))
+			var p_out := Vector2(cos(ma) * (r - 2.0), sin(ma) * (r - 2.0))
+			_orbit_planet.draw_line(p_in, p_out, Color(0.36, 0.78, 1.0, 0.14), 1.2)
+
+		# 5. Glowing cyan & amber megacity clusters across windows & under-ship
+		for lp in [
+			[-0.31, 30.0, 2.5, true], [-0.28, 36.0, 1.8, false], [-0.24, 24.0, 2.2, true],
+			[-0.14, 34.0, 2.6, true], [-0.11, 28.0, 1.9, false], [-0.03, 40.0, 2.4, true],
+			[0.06, 26.0, 2.2, false], [0.12, 36.0, 2.5, true], [0.22, 32.0, 2.4, true],
+			[0.30, 42.0, 2.0, false], [-0.26, 138.0, 3.2, true], [-0.18, 152.0, 2.4, false],
+			[-0.08, 128.0, 3.0, true], [0.02, 168.0, 3.4, true], [0.11, 142.0, 2.8, false],
+			[0.20, 184.0, 3.2, true], [0.29, 158.0, 2.6, true], [-0.15, 224.0, 2.8, false],
+			[0.08, 232.0, 3.0, true],
+		]:
+			var la := -PI * 0.5 + float(lp[0])
+			var ld := r - float(lp[1])
+			var pos := Vector2(cos(la) * ld, sin(la) * ld)
+			var col := Color(0.45, 0.96, 1.0, 0.82) if bool(lp[3]) else Color(1.0, 0.72, 0.28, 0.78)
+			_orbit_planet.draw_circle(pos, float(lp[2]) * 2.2, Color(col.r, col.g, col.b, 0.16))
+			_orbit_planet.draw_circle(pos, float(lp[2]), col)
+
+		# 6. Massive metallic orbital research ring sweeping across all windows
+		var ring_r := r + 24.0
+		_orbit_planet.draw_arc(Vector2.ZERO, ring_r, -PI * 0.78, -PI * 0.22, 96, Color(0.44, 0.72, 0.94, 0.62), 6.0)
+		_orbit_planet.draw_arc(Vector2.ZERO, ring_r, -PI * 0.78, -PI * 0.22, 96, Color(0.84, 0.97, 1.0, 0.85), 1.6)
+		var pulse_r := 0.45 + 0.55 * sin(_planet_t * 4.5)
+		var pulse_c := 0.45 + 0.55 * cos(_planet_t * 3.8)
+		for bi in range(-4, 5):
+			var ba := -PI * 0.5 + float(bi) * 0.085
+			var bp := Vector2(cos(ba) * ring_r, sin(ba) * ring_r)
+			var bcol := Color(1.0, 0.38, 0.32, pulse_r) if (bi % 2 == 0) else Color(0.42, 0.98, 1.0, pulse_c)
+			_orbit_planet.draw_circle(bp, 3.0, bcol)
+
+		# 7. Crisp Fresnel horizon rim
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(0.58, 0.94, 1.0, 0.62), 2.8)
 	else:
-		# Aether Caverns (cavern_prime): deep indigo-cyan crystal planet + ice ring + moon
-		_orbit_planet.draw_circle(Vector2.ZERO, r + 10.0, Color(0.30, 0.85, 1.0, 0.10))
-		_orbit_planet.draw_circle(Vector2.ZERO, r + 4.0, Color(0.45, 0.75, 1.0, 0.18))
-		_orbit_planet.draw_circle(Vector2.ZERO, r, Color(0.08, 0.10, 0.24, 1.0))
-		_orbit_planet.draw_circle(Vector2(-12, -10), r * 0.82, Color(0.18, 0.22, 0.48, 0.9))
-		# Crystalline nebula bands
-		for cy in [-32.0, -6.0, 22.0]:
-			var cw := sqrt(maxf(0.0, r * r - cy * cy)) * 0.85
-			_orbit_planet.draw_line(Vector2(-cw * 0.8, cy), Vector2(cw * 0.75, cy), Color(0.38, 0.88, 1.0, 0.20), 5.0)
-		_orbit_planet.draw_circle(Vector2(-22, -14), 16.0, Color(0.38, 0.52, 0.96, 0.34))
-		# Angled ice/crystal ring
-		var crpts := PackedVector2Array()
-		for i in range(41):
-			var a := float(i) * (TAU / 40.0)
-			crpts.append(Vector2(cos(a) * (r + 42.0), sin(a) * 18.0).rotated(-0.24))
-		_orbit_planet.draw_polyline(crpts, Color(0.45, 0.90, 1.0, 0.48), 5.5)
-		_orbit_planet.draw_polyline(crpts, Color(0.86, 0.98, 1.0, 0.72), 1.4)
-		# Small icy moon
-		var m_pos := Vector2(cos(_planet_t * 0.18) * 108.0, sin(_planet_t * 0.18) * 28.0 - 18.0)
+		# Aether Caverns (cavern_prime): deep midnight-indigo crystal world with luminous cyan-violet nebula bands & sweeping ring
+		for spec in [[22.0, 14.0, Color(0.28, 0.68, 1.0, 0.08)], [13.0, 10.0, Color(0.38, 0.82, 1.0, 0.14)], [6.0, 7.0, Color(0.50, 0.90, 1.0, 0.22)], [2.0, 4.0, Color(0.76, 0.96, 1.0, 0.30)]]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r + float(spec[0]), atm_start, atm_end, 96, spec[2], float(spec[1]))
+
+		# 2. High-res midnight-indigo sphere cap + sunlit sapphire upper hemisphere
+		_orbit_planet.draw_colored_polygon(_planet_cap_poly(r, a_start, a_end, 96), Color(0.06, 0.08, 0.21, 1.0))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 64.0, lit_start, lit_end, 72, Color(0.16, 0.24, 0.54, 0.44), 120.0)
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 24.0, lit_start, lit_end, 72, Color(0.28, 0.46, 0.84, 0.28), 44.0)
+
+		# 3. Drifting curved cyan-violet nebula & crystal cloud arcs
+		for cband in [
+			[16.0, -0.35 + drift, 0.18 + drift, 6.0, Color(0.42, 0.90, 1.0, 0.24)],
+			[48.0, -0.24 - drift * 0.8, 0.34 - drift * 0.8, 8.5, Color(0.56, 0.46, 1.0, 0.20)],
+			[105.0, -0.36 + drift * 0.6, 0.24 + drift * 0.6, 11.0, Color(0.38, 0.86, 1.0, 0.18)],
+			[175.0, -0.30 - drift * 0.5, 0.35 - drift * 0.5, 13.0, Color(0.52, 0.42, 0.96, 0.16)],
+			[240.0, -0.34 + drift * 0.4, 0.28 + drift * 0.4, 14.0, Color(0.36, 0.78, 1.0, 0.14)],
+		]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r - float(cband[0]), -PI * 0.5 + float(cband[1]), -PI * 0.5 + float(cband[2]), 64, cband[4], float(cband[3]))
+
+		# 4. Glowing cyan crystal fissure clusters across windows & beneath the ship
+		for cr in [
+			[-0.30, 34.0, 14.0, Color(0.32, 0.86, 1.0, 0.26)],
+			[-0.22, 26.0, 10.0, Color(0.58, 0.46, 1.0, 0.24)],
+			[-0.12, 38.0, 18.0, Color(0.36, 0.92, 1.0, 0.28)],
+			[0.04, 30.0, 14.0, Color(0.42, 0.88, 1.0, 0.25)],
+			[0.16, 36.0, 16.0, Color(0.56, 0.44, 1.0, 0.22)],
+			[0.29, 40.0, 16.0, Color(0.34, 0.88, 1.0, 0.24)],
+			[-0.25, 150.0, 38.0, Color(0.28, 0.76, 1.0, 0.20)],
+			[-0.08, 170.0, 44.0, Color(0.48, 0.40, 0.98, 0.22)],
+			[0.10, 162.0, 40.0, Color(0.32, 0.86, 1.0, 0.20)],
+			[0.26, 195.0, 42.0, Color(0.44, 0.36, 0.94, 0.18)],
+		]:
+			_draw_planet_blob(r, float(cr[0]), float(cr[1]), float(cr[2]), cr[3])
+		for fpos in [[-0.29, 32.0], [-0.12, 34.0], [0.04, 28.0], [0.16, 34.0], [-0.24, 146.0], [-0.07, 166.0], [0.11, 158.0], [0.25, 190.0]]:
+			var fa := -PI * 0.5 + float(fpos[0])
+			var fd := r - float(fpos[1])
+			_orbit_planet.draw_circle(Vector2(cos(fa) * fd, sin(fa) * fd), 2.2, Color(0.76, 0.98, 1.0, 0.78))
+
+		# 5. Translucent sweeping crystalline planetary ring across upper horizon
+		_orbit_planet.draw_arc(Vector2.ZERO, r + 18.0, -PI * 0.76, -PI * 0.24, 96, Color(0.46, 0.90, 1.0, 0.28), 7.0)
+		_orbit_planet.draw_arc(Vector2.ZERO, r + 18.0, -PI * 0.76, -PI * 0.24, 96, Color(0.86, 0.98, 1.0, 0.54), 1.6)
+
+		# 6. Slow-orbiting icy moon above the horizon
+		var m_ang := -PI * 0.5 + sin(_planet_t * 0.14) * 0.22
+		var m_pos := Vector2(cos(m_ang) * (r + 36.0), sin(m_ang) * (r + 36.0))
 		_orbit_planet.draw_circle(m_pos, 10.0, Color(0.58, 0.76, 0.96, 0.95))
-		_orbit_planet.draw_circle(m_pos + Vector2(-2, -2), 7.5, Color(0.78, 0.92, 1.0, 0.65))
-		_orbit_planet.draw_arc(Vector2(0, 0), r - 1.0, -PI * 0.86, -PI * 0.15, 32, Color(0.48, 0.96, 1.0, 0.58), 2.8)
+		_orbit_planet.draw_circle(m_pos + Vector2(-2.2, -2.0), 7.5, Color(0.82, 0.94, 1.0, 0.70))
+
+		# 7. Crisp sunlit Fresnel horizon rim
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(0.52, 0.96, 1.0, 0.62), 3.0)
 
 
 func _hide_legacy_hub_geometry() -> void:
@@ -235,6 +350,9 @@ func _rebuild_ship() -> void:
 	var nose_tip_x: float = 320.0 if tier == 1 else (400.0 if tier == 2 else 490.0)
 	var stern_x: float = -half_w - 22.0
 	_ship_center = Vector2((stern_x + nose_tip_x) * 0.5, (top_y + FLOOR_Y) * 0.5)
+	if is_instance_valid(_orbit_planet):
+		_orbit_planet.position = get_orbit_planet_home()
+		_orbit_planet.queue_redraw()
 
 	var accent := Color(1.0, 0.56, 0.24) if tier == 1 else (Color(0.28, 0.92, 1.0) if tier == 2 else Color(1.0, 0.85, 0.34))
 	_ship_accent = accent
@@ -257,9 +375,9 @@ func _rebuild_ship() -> void:
 		Vector2(-half_w - 12.0, FLOOR_Y + 8.0),
 	]), armor_dark, -6)
 
-	# 2. 100% Opaque Layered Metallic Bulkhead Interior + Framed Space Viewport Windows
-	var win_top: float = top_y + 20.0
-	var win_bot: float = win_top + 40.0
+	# 2. 100% Opaque Layered Metallic Bulkhead Interior + Panoramic Viewport Windows
+	var win_top: float = top_y + 18.0
+	var win_bot: float = 102.0
 	var left_in: float = -half_w + 34.0
 	var right_in: float = half_w - 36.0
 
@@ -274,10 +392,10 @@ func _rebuild_ship() -> void:
 	_add_rect(_ship_root, Rect2(stern_x + 12.0, FLOOR_Y - 10.0, right_in - (stern_x + 12.0), 10.0), wall_seam, -4)
 	_add_rect(_ship_root, Rect2(left_in, top_y, right_in - left_in, 8.0), wall_seam, -4)
 
-	# Framed viewport windows (let starfield & orbiting planet shine through!)
+	# Framed panoramic viewport windows (let starfield & orbiting planet shine through every bay!)
 	var win_count: int = 3 if tier == 1 else (4 if tier == 2 else 5)
 	var span_w: float = right_in - left_in
-	var win_w: float = 54.0 if tier == 1 else 58.0
+	var win_w: float = 76.0 if tier == 1 else (84.0 if tier == 2 else 88.0)
 	var slot_w: float = span_w / float(win_count)
 	var cur_x: float = left_in
 	for i in range(win_count):
@@ -509,8 +627,8 @@ func _rebuild_ship() -> void:
 		if cam:
 			cam.limit_left = int(stern_x - 90.0)
 			cam.limit_right = int(nose_tip_x + 70.0)
-			cam.limit_top = int(top_y - 68.0)
-			cam.limit_bottom = int(FLOOR_Y + 68.0)
+			cam.limit_top = int(top_y - 48.0)
+			cam.limit_bottom = int(FLOOR_Y + 96.0)
 			cam.reset_smoothing()
 
 	for lname in ["PointLight2D", "PointLight2D2", "PointLight2D3"]:
@@ -605,6 +723,22 @@ func _add_window_frame(r: Rect2, col_outer: Color, col_inner: Color) -> void:
 	])
 	glare.z_index = -3
 	_ship_root.add_child(glare)
+
+	if r.size.y > 70.0:
+		var mullions: Array[float] = [58.0]
+		if r.size.y > 100.0:
+			mullions.append(22.0)
+		for my in mullions:
+			if my > r.position.y + 8.0 and my < r.end.y - 8.0:
+				var mul := Line2D.new()
+				mul.width = 2.0
+				mul.default_color = col_outer
+				mul.points = PackedVector2Array([
+					Vector2(r.position.x, my),
+					Vector2(r.end.x, my),
+				])
+				mul.z_index = -3
+				_ship_root.add_child(mul)
 
 
 func _add_rect(parent: Node, r: Rect2, col: Color, z: int) -> void:

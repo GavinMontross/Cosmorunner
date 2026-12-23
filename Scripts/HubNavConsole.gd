@@ -63,6 +63,11 @@ func _exit_tree() -> void:
 			var sb := hub.get_node_or_null("HubShipBuilder")
 			if sb and sb.has_method("set_hyperdrive_intensity"):
 				sb.set_hyperdrive_intensity(0.0)
+			if sb and sb.has_method("get_orbit_planet"):
+				var op: Node2D = sb.get_orbit_planet()
+				if is_instance_valid(op) and sb.has_method("get_orbit_planet_home"):
+					op.position = sb.get_orbit_planet_home()
+					op.modulate.a = 1.0
 	if _ui_open:
 		GlobalScript.modal_ui_open = false
 
@@ -371,6 +376,7 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 	var ship_root: Node2D = sb.get_ship_root() if sb and sb.has_method("get_ship_root") else null
 	var orbit_planet: Node2D = sb.get_orbit_planet() if sb and sb.has_method("get_orbit_planet") else null
 	var ship_center: Vector2 = sb.get_ship_center() if sb and sb.has_method("get_ship_center") else Vector2(0.0, 96.0)
+	var planet_home: Vector2 = sb.get_orbit_planet_home() if sb and sb.has_method("get_orbit_planet_home") else Vector2(ship_center.x, 1178.0)
 
 	var plr := get_tree().get_first_node_in_group("player") as CharacterBody2D
 	var cam: Camera2D = plr.get_node_or_null("Camera2D") as Camera2D if plr else null
@@ -380,10 +386,10 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 	if cam:
 		prev_limits = Rect2i(cam.limit_left, cam.limit_top, cam.limit_right, cam.limit_bottom)
 		# Widen limits during exterior pull-back so the entire starship frames cleanly
-		cam.limit_left = -1200
-		cam.limit_right = 1200
-		cam.limit_top = -600
-		cam.limit_bottom = 600
+		cam.limit_left = -2000
+		cam.limit_right = 2000
+		cam.limit_top = -1200
+		cam.limit_bottom = 1200
 	if plr:
 		plr.set_physics_process(false)
 		plr.velocity = Vector2.ZERO
@@ -393,7 +399,11 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 	# Phase 1: Exterior camera pull-back & stern engine spool (0.55s)
 	AudioManager.play_sfx("portal_unlock", 0.04)
 	Juice.shake(0.14)
-	var target_offset: Vector2 = (ship_center - plr.global_position) if plr else Vector2.ZERO
+	var tier: int = GlobalScript.ship_tier
+	var z_val: float = 0.56 if tier == 1 else (0.50 if tier == 2 else 0.44)
+	var jump_zoom := Vector2(z_val, z_val)
+	var focus_pos: Vector2 = ship_center + Vector2(0.0, 22.0)
+	var target_offset: Vector2 = (focus_pos - cam.global_position) if cam else Vector2.ZERO
 	var spool_t := 0.0
 	var spool_dur := 0.55
 	while spool_t < spool_dur and is_inside_tree():
@@ -401,7 +411,7 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 		var k := clampf(spool_t / spool_dur, 0.0, 1.0)
 		var ease_k := k * k * (3.0 - 2.0 * k)
 		if cam:
-			cam.zoom = prev_zoom.lerp(Vector2(0.56, 0.56), ease_k)
+			cam.zoom = prev_zoom.lerp(jump_zoom, ease_k)
 			cam.offset = prev_offset.lerp(target_offset, ease_k) + Juice.get_shake_offset()
 		if sb and sb.has_method("set_hyperdrive_intensity"):
 			sb.set_hyperdrive_intensity(ease_k * 0.55)
@@ -427,8 +437,8 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 		bg_streaks_root.add_child(l)
 		streaks.append({
 			"node": l,
-			"x": randf_range(-560.0, 620.0),
-			"y": randf_range(-240.0, 420.0),
+			"x": randf_range(focus_pos.x - 760.0, focus_pos.x + 760.0),
+			"y": randf_range(focus_pos.y - 360.0, focus_pos.y + 360.0),
 			"spd": randf_range(900.0, 1800.0),
 			"len_mult": randf_range(0.75, 1.25),
 		})
@@ -438,10 +448,10 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 		l2.default_color = Color(0.65, 0.94, 1.0, 0.24)
 		fg_streaks_root.add_child(l2)
 		var is_top := randf() < 0.5
-		var sy := randf_range(-190.0, -45.0) if is_top else randf_range(195.0, 340.0)
+		var sy := randf_range(focus_pos.y - 320.0, focus_pos.y - 120.0) if is_top else randf_range(focus_pos.y + 110.0, focus_pos.y + 320.0)
 		streaks.append({
 			"node": l2,
-			"x": randf_range(-560.0, 620.0),
+			"x": randf_range(focus_pos.x - 760.0, focus_pos.x + 760.0),
 			"y": sy,
 			"spd": randf_range(1200.0, 1950.0),
 			"len_mult": randf_range(0.9, 1.35),
@@ -459,6 +469,9 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 	# Phase 2: Horizontal side-view hyperspace burn (1.25s)
 	AudioManager.play_sfx("jetpack_dash")
 	Juice.shake(0.28)
+	var exit_x: float = planet_home.x - 1650.0
+	var enter_x: float = planet_home.x + 1650.0
+	var drop_y: float = planet_home.y + 140.0
 	var swapped := false
 	var jump_t := 0.0
 	var jump_dur := 1.25
@@ -475,8 +488,8 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 		for s in streaks:
 			var l: Line2D = s["node"]
 			var nx: float = float(s["x"]) - float(s["spd"]) * dt * (0.45 + 0.85 * sin(k * PI * 0.65))
-			if nx < -660.0:
-				nx = 640.0 + fmod(nx, 140.0)
+			if nx < focus_pos.x - 800.0:
+				nx = focus_pos.x + 720.0 + randf_range(0.0, 180.0)
 			s["x"] = nx
 			var cur_len := slen * float(s["len_mult"])
 			l.points = PackedVector2Array([Vector2(nx, float(s["y"])), Vector2(nx + cur_len, float(s["y"]))])
@@ -485,17 +498,21 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 			ship_root.position.x = orig_ship_x + sin(k * PI) * 16.0
 		if cam:
 			cam.offset = target_offset + Juice.get_shake_offset()
-		# Slide old planet rapidly left, swap at t = 0.60
+		# Slide old massive planet rapidly left and down, fading out before swap at t = 0.60
 		if not swapped:
 			if is_instance_valid(orbit_planet):
-				orbit_planet.position.x = lerpf(140.0, -680.0, clampf(k / 0.58, 0.0, 1.0))
+				var t_out := clampf(k / 0.58, 0.0, 1.0)
+				var ease_in := t_out * t_out
+				orbit_planet.position = planet_home.lerp(Vector2(exit_x, drop_y), ease_in)
+				orbit_planet.modulate.a = 1.0 - smoothstep(0.75, 1.0, t_out)
 			if k >= 0.60:
 				swapped = true
 				GlobalScript.select_planet(target_planet)
 				if sb and sb.has_method("set_displayed_planet"):
 					sb.set_displayed_planet(target_planet)
 				if is_instance_valid(orbit_planet):
-					orbit_planet.position.x = 720.0
+					orbit_planet.position = Vector2(enter_x, drop_y)
+					orbit_planet.modulate.a = 0.0
 		await get_tree().process_frame
 
 	# Ensure planet swapped even if frame skipped past 0.60
@@ -504,7 +521,8 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 		if sb and sb.has_method("set_displayed_planet"):
 			sb.set_displayed_planet(target_planet)
 		if is_instance_valid(orbit_planet):
-			orbit_planet.position.x = 720.0
+			orbit_planet.position = Vector2(enter_x, drop_y)
+			orbit_planet.modulate.a = 0.0
 
 	# Phase 3: Deceleration, orbital arrival & smooth camera return (0.65s)
 	flash.color.a = 0.38
@@ -520,7 +538,8 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 		if sb and sb.has_method("set_hyperdrive_intensity"):
 			sb.set_hyperdrive_intensity(1.0 - ease_out)
 		if is_instance_valid(orbit_planet):
-			orbit_planet.position.x = lerpf(720.0, 140.0, ease_out)
+			orbit_planet.position = Vector2(enter_x, drop_y).lerp(planet_home, ease_out)
+			orbit_planet.modulate.a = smoothstep(0.0, 0.28, ease_out)
 		if is_instance_valid(ship_root):
 			ship_root.position.x = orig_ship_x
 		var slen_out := lerpf(110.0, 3.0, ease_out)
@@ -531,7 +550,7 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 			l.default_color.a = maxf(0.0, (1.0 - ease_out) * 0.85)
 			l.points = PackedVector2Array([Vector2(nx, float(s["y"])), Vector2(nx + slen_out * float(s["len_mult"]), float(s["y"]))])
 		if cam:
-			cam.zoom = Vector2(0.56, 0.56).lerp(prev_zoom, ease_out)
+			cam.zoom = jump_zoom.lerp(prev_zoom, ease_out)
 			cam.offset = target_offset.lerp(prev_offset, ease_out) + Juice.get_shake_offset()
 		await get_tree().process_frame
 
@@ -542,7 +561,8 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 	if is_instance_valid(flash_layer):
 		flash_layer.queue_free()
 	if is_instance_valid(orbit_planet):
-		orbit_planet.position.x = 140.0
+		orbit_planet.position = planet_home
+		orbit_planet.modulate.a = 1.0
 	if is_instance_valid(ship_root):
 		ship_root.position.x = orig_ship_x
 	if sb and sb.has_method("set_hyperdrive_intensity"):

@@ -30,9 +30,9 @@ const DISPLAY_FONT: Font = preload("res://Assets/UI/Fonts/SciFiDisplay.tres")
 @onready var sector_label: Label = $Root/TopRightCard/Row/SectorLabel
 @onready var gem_icon: TextureRect = $Root/TopRightCard/Row/GemIcon
 @onready var mineral_label: Label = $Root/TopRightCard/Row/MineralLabel
-@onready var toast_panel: PanelContainer = $Root/ToastPanel
-@onready var toast_icon: TextureRect = $Root/ToastPanel/Row/ToastIcon
-@onready var toast_label: Label = $Root/ToastPanel/Row/ToastLabel
+@onready var toast_panel: PanelContainer = $Root/ToastAnchor/ToastPanel
+@onready var toast_icon: TextureRect = $Root/ToastAnchor/ToastPanel/Row/ToastIcon
+@onready var toast_label: Label = $Root/ToastAnchor/ToastPanel/Row/ToastLabel
 @onready var boss_panel: PanelContainer = $Root/BossPanel
 @onready var boss_title: Label = $Root/BossPanel/Col/Header/BossTitle
 @onready var boss_bar: ProgressBar = $Root/BossPanel/Col/BossBar
@@ -577,7 +577,6 @@ func _display_toast(msg: String, accent: Color, icon_tex: Texture2D = null) -> v
 		toast_icon.visible = icon_tex != null
 	if _toast_style:
 		_toast_style.border_color = Color(accent.r, accent.g, accent.b, 0.88)
-	toast_panel.reset_size()
 	if _toast_tween and _toast_tween.is_valid():
 		_toast_tween.kill()
 	toast_panel.modulate.a = 0.0
