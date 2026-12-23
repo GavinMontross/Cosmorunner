@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create or update (e.g. v1.0.0)"
+        description: "Release tag to create or update (e.g. v1.1.0)"
         required: true
-        default: "v1.0.0"
+        default: "v1.1.0"
 
 permissions:
   contents: write
@@ -19,8 +19,8 @@ env:
   GODOT_TEMPLATE_DIR: "4.7.2.stable"
 
 jobs:
-  build-windows:
-    name: Export Windows (.exe)
+  build-and-release:
+    name: Build Windows (.exe), macOS (.dmg) & Publish
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -60,7 +60,15 @@ jobs:
           print(f"Stamped version={ver} (short={v3}, file={v4})")
           PY
 
-      - name: Install Godot 4.7.2 & Windows export templates
+      - name: Install DMG packaging tools (xorriso + libdmg-hfsplus)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xorriso cmake build-essential zlib1g-dev p7zip-full
+          git clone --depth 1 https://github.com/fanquake/libdmg-hfsplus.git /tmp/libdmg-hfsplus
+          cmake -S /tmp/libdmg-hfsplus -B /tmp/libdmg-hfsplus/build -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          cmake --build /tmp/libdmg-hfsplus/build --target dmg-bin -j"$(nproc)"
+
+      - name: Install Godot 4.7.2 & export templates (Windows + macOS)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -72,117 +80,36 @@ jobs:
           unzip -q "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -d /tmp/godot
           chmod +x "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
           unzip -j -o -q "/tmp/godot/Godot_v${GODOT_VERSION}_export_templates.tpz" \
-            "templates/version.txt" "templates/icudt_godot.dat" "templates/windows_*" \
+            "templates/version.txt" "templates/icudt_godot.dat" "templates/windows_*" "templates/macos.zip" \
             -d "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
 
-      - name: Import project & export Windows executable
-        run: |
-          mkdir -p dist
-          "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path . --import || true
-          "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path . --import
-          "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path . --export-release "CosmoRunner" dist/CosmoRunner-Windows.exe
-          ls -lh dist/CosmoRunner-Windows.exe
-
-      - name: Upload Windows build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: CosmoRunner-Windows
-          path: dist/CosmoRunner-Windows.exe
-          if-no-files-found: error
-
-  build-macos:
-    name: Export macOS (.dmg)
-    runs-on: macos-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Stamp release version into project files
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            TAG="${GITHUB_REF_NAME}"
-          else
-            TAG="${{ inputs.tag }}"
-          fi
-          VER="${TAG#v}"
-          VER="${VER#V}"
-          python3 - "$VER" <<'PY'
-          import pathlib, re, sys
-          ver = sys.argv[1].strip()
-          nums = (re.findall(r"\d+", ver) + ["0", "0", "0", "0"])[:4]
-          v3 = ".".join(nums[:3])
-          v4 = ".".join(nums[:4])
-
-          pg = pathlib.Path("project.godot")
-          txt = pg.read_text()
-          if re.search(r'^config/version=.*$', txt, flags=re.M):
-              txt = re.sub(r'^config/version=.*$', f'config/version="{ver}"', txt, count=1, flags=re.M)
-          else:
-              txt = re.sub(r'^(config/name=.*)$', rf'\1\nconfig/version="{ver}"', txt, count=1, flags=re.M)
-          pg.write_text(txt)
-
-          ep = pathlib.Path("export_presets.cfg")
-          etxt = ep.read_text()
-          etxt = re.sub(r'^application/file_version=.*$', f'application/file_version="{v4}"', etxt, flags=re.M)
-          etxt = re.sub(r'^application/product_version=.*$', f'application/product_version="{v4}"', etxt, flags=re.M)
-          etxt = re.sub(r'^application/short_version=.*$', f'application/short_version="{v3}"', etxt, flags=re.M)
-          etxt = re.sub(r'^application/version=.*$', f'application/version="{v3}"', etxt, flags=re.M)
-          ep.write_text(etxt)
-          print(f"Stamped version={ver} (short={v3}, file={v4})")
-          PY
-
-      - name: Install Godot 4.7.2 & macOS export templates
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p /tmp/godot "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
-          gh release download "${GODOT_VERSION}" -R godotengine/godot \
-            -p "Godot_v${GODOT_VERSION}_macos.universal.zip" \
-            -p "Godot_v${GODOT_VERSION}_export_templates.tpz" \
-            --dir /tmp/godot --clobber
-          unzip -q "/tmp/godot/Godot_v${GODOT_VERSION}_macos.universal.zip" -d /tmp/godot
-          unzip -j -o -q "/tmp/godot/Godot_v${GODOT_VERSION}_export_templates.tpz" \
-            "templates/version.txt" "templates/icudt_godot.dat" "templates/macos.zip" \
-            -d "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
-
-      - name: Import project, export macOS app, and build .dmg
+      - name: Import project & export Windows (.exe) and macOS (.dmg)
         run: |
           mkdir -p dist /tmp/dmg_stage
-          GODOT_BIN="/tmp/godot/Godot.app/Contents/MacOS/Godot"
+          GODOT_BIN="/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
           "$GODOT_BIN" --headless --path . --import || true
           "$GODOT_BIN" --headless --path . --import
+
+          # 1) Windows x86_64 standalone .exe
+          "$GODOT_BIN" --headless --path . --export-release "CosmoRunner" dist/CosmoRunner-Windows.exe
+
+          # 2) macOS Universal (.app with built-in ad-hoc Mach-O code signing) -> compressed HFS+ UDZO .dmg
           "$GODOT_BIN" --headless --path . --export-release "macOS" /tmp/CosmoRunner-macOS.zip
           unzip -q /tmp/CosmoRunner-macOS.zip -d /tmp/dmg_stage
-          codesign --force --deep --sign - /tmp/dmg_stage/CosmoRunner.app
+          chmod +x /tmp/dmg_stage/CosmoRunner.app/Contents/MacOS/CosmoRunner
           ln -sfn /Applications /tmp/dmg_stage/Applications
-          hdiutil create \
-            -volname "CosmoRunner" \
-            -srcfolder /tmp/dmg_stage \
-            -ov \
-            -format UDZO \
-            dist/CosmoRunner-macOS.dmg
-          ls -lh dist/CosmoRunner-macOS.dmg
+          xorriso -as mkisofs \
+            -V "CosmoRunner" \
+            -hfsplus \
+            -apm-block-size 2048 \
+            -D -R -no-pad \
+            -o /tmp/CosmoRunner.iso \
+            /tmp/dmg_stage
+          /tmp/libdmg-hfsplus/build/dmg/dmg /tmp/CosmoRunner.iso dist/CosmoRunner-macOS.dmg
 
-      - name: Upload macOS build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: CosmoRunner-macOS
-          path: dist/CosmoRunner-macOS.dmg
-          if-no-files-found: error
-
-  publish-release:
-    name: Publish GitHub Release
-    needs: [build-windows, build-macos]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
+          # Verify DMG archive structure & integrity
+          7z t dist/CosmoRunner-macOS.dmg
+          ls -lh dist/CosmoRunner-Windows.exe dist/CosmoRunner-macOS.dmg
 
       - name: Create or update GitHub Release
         env:
