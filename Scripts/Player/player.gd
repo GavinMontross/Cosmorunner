@@ -46,6 +46,7 @@ var _last_step_frame: int = -1
 var _parry_active_timer: float = 0.0
 var _parry_cd: float = 0.0
 var _parry_invuln: float = 0.0
+var _parry_heal_cd: float = 0.0
 var _parry_aim_dir: Vector2 = Vector2.RIGHT
 var _parry_arc: Line2D
 var _parry_glow: Sprite2D
@@ -654,9 +655,11 @@ func _on_parry_success(hit_pos: Vector2) -> void:
 					satk.is_aoe = true
 					ehb.damage(satk)
 
-	if GlobalScript.get_relic("kinetic_capacitor") > 0:
+	var cap_stacks := GlobalScript.get_relic("kinetic_capacitor")
+	if cap_stacks > 0:
 		var max_hp := float(GlobalScript.get_max_health())
-		if health_component and health_component.health < max_hp:
+		if _parry_heal_cd <= 0.0 and health_component and health_component.health < max_hp:
+			_parry_heal_cd = maxf(4.0, 10.0 - 2.0 * float(cap_stacks - 1))
 			health_component.health = minf(max_hp, health_component.health + 1.0)
 			GlobalScript.set_player_health(health_component.health)
 			if world:
@@ -1136,6 +1139,8 @@ func _physics_process(delta: float) -> void:
 
 	if _parry_invuln > 0.0:
 		_parry_invuln = maxf(0.0, _parry_invuln - delta)
+	if _parry_heal_cd > 0.0:
+		_parry_heal_cd = maxf(0.0, _parry_heal_cd - delta)
 	var cd_mult := GlobalScript.get_cooldown_mult()
 	var cur_parry_ratio := 1.0
 	if _parry_cd > 0.0:

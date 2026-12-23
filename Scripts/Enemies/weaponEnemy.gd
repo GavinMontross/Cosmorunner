@@ -12,6 +12,7 @@ signal line_of_sight_blocked
 
 
 func _ready() -> void:
+	shootingInterval *= Randomizer.get_enemy_cooldown_mult()
 	shootTimer.one_shot = true
 	add_child(shootTimer)
 	shootTimer.timeout.connect(_on_shootTimer_timeout)
@@ -50,13 +51,22 @@ func shoot() -> void:
 	if _is_owner_incapacitated(owner_enemy):
 		return
 	emit_signal("weaponShot")
-	var bullet_instance = bullet.instantiate()
-	bullet_instance.speed = 135
-	bullet_instance.rotation = rotation
-	bullet_instance.global_position = owner_enemy.global_position
-	bullet_instance.set("shot_style", "purple_flame")
+	var loop_idx := Randomizer.get_loop()
+	var offsets: Array[float] = [0.0]
+	if loop_idx == 1:
+		offsets = [-0.12, 0.12]
+	elif loop_idx >= 2:
+		offsets = [-0.18, 0.0, 0.18]
+	var proj_spd := 135.0 * Randomizer.get_enemy_projectile_speed_mult()
 	var world := get_tree().current_scene
-	(world if world else get_parent()).add_child(bullet_instance)
+	var target_parent: Node = world if world else get_parent()
+	for off in offsets:
+		var bullet_instance = bullet.instantiate()
+		bullet_instance.speed = proj_spd
+		bullet_instance.rotation = rotation + off
+		bullet_instance.global_position = owner_enemy.global_position
+		bullet_instance.set("shot_style", "purple_flame")
+		target_parent.add_child(bullet_instance)
 	shootTimer.start(shootingInterval)
 
 

@@ -17,6 +17,7 @@ var _base_modulate: Color = Color.WHITE
 
 
 func _ready() -> void:
+	maxSpeed *= Randomizer.get_enemy_speed_mult()
 	if has_node("Sprite2D"):
 		_base_modulate = $Sprite2D.modulate
 	# Drive AnimationPlayer directly so the skull's built-in purple flame frames always animate smoothly

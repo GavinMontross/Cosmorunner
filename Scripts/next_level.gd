@@ -161,5 +161,5 @@ func unlock_portal(silent: bool = false) -> void:
 
 
 func _on_enemy_checker_enemies_gone() -> void:
-	var silent: bool = Randomizer.is_treasure_room or (get_parent() != null and str(get_parent().name) in ["Level 4", "Level4", "Level 8", "Level8"])
+	var silent: bool = Randomizer.is_treasure_room or Randomizer.is_hot_spring_room or (get_parent() != null and str(get_parent().name) in ["Level 4", "Level4", "Level 8", "Level8"])
 	unlock_portal(silent)

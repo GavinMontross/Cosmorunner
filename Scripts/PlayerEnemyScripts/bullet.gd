@@ -118,9 +118,37 @@ func _physics_process(delta: float) -> void:
 	global_position = next_pos
 
 
+static func get_homing_profile(stacks: int, has_swarm: bool = false) -> Dictionary:
+	if stacks <= 0:
+		return {"turn_rate": 0.0, "max_cone_rad": 0.0, "detect_range": 0.0}
+	var extra := float(stacks - 1)
+	var turn_rate := minf(7.5, 0.55 + 0.65 * extra + 0.15 * extra * extra)
+	var max_cone_deg := minf(155.0, 20.0 + 16.0 * extra + 2.5 * extra * extra)
+	var detect_range := minf(225.0, 95.0 + 28.0 * extra)
+	if has_swarm:
+		turn_rate = minf(8.5, turn_rate * 1.25)
+		max_cone_deg = minf(165.0, max_cone_deg + 12.0)
+		detect_range = minf(245.0, detect_range + 15.0)
+	return {
+		"turn_rate": turn_rate,
+		"max_cone_rad": deg_to_rad(max_cone_deg),
+		"detect_range": detect_range,
+	}
+
+
 func _steer_homing(delta: float) -> void:
+	if _life < 0.045:
+		return
+	var prof := get_homing_profile(_homing_stacks, GlobalScript.has_synergy("swarm_matrix"))
+	var turn_rate: float = float(prof["turn_rate"])
+	var max_cone_rad: float = float(prof["max_cone_rad"])
+	var detect_range: float = float(prof["detect_range"])
+	if turn_rate <= 0.0 or detect_range <= 0.0:
+		return
+	var space := get_world_2d().direct_space_state
 	var best: Node2D = null
-	var best_d := 145.0
+	var best_score := INF
+	var best_diff := 0.0
 	for e in get_tree().get_nodes_in_group("Enemies"):
 		if not (e is Node2D) or not e.visible:
 			continue
@@ -129,17 +157,28 @@ func _steer_homing(delta: float) -> void:
 		var hb := e.get_node_or_null("HitboxComponent")
 		if hb and _hit_targets.has(hb.get_instance_id()):
 			continue
-		var d := global_position.distance_to((e as Node2D).global_position)
-		if d < best_d:
-			best_d = d
-			best = e as Node2D
-	if best:
-		var target_ang := (best.global_position - global_position).angle()
-		var diff := wrapf(target_ang - rotation, -PI, PI)
-		var turn_rate := 3.8 + 1.5 * float(_homing_stacks - 1)
-		if GlobalScript.has_synergy("swarm_matrix"):
-			turn_rate *= 1.35
-		rotation += clampf(diff, -turn_rate * delta, turn_rate * delta)
+		var enemy_pos: Vector2 = (e as Node2D).global_position
+		var to_e := enemy_pos - global_position
+		var d := to_e.length()
+		if d > detect_range or d < 1.0:
+			continue
+		var diff := wrapf(to_e.angle() - rotation, -PI, PI)
+		if absf(diff) > max_cone_rad:
+			continue
+		var score := d * (1.0 + absf(diff) * 1.4)
+		if score >= best_score:
+			continue
+		if space:
+			var los_q := PhysicsRayQueryParameters2D.create(global_position, enemy_pos, 4)
+			los_q.collide_with_areas = false
+			los_q.collide_with_bodies = true
+			if not space.intersect_ray(los_q).is_empty():
+				continue
+		best_score = score
+		best_diff = diff
+		best = e as Node2D
+	if best != null:
+		rotation += clampf(best_diff, -turn_rate * delta, turn_rate * delta)
 
 
 func _on_area_entered(area: Area2D) -> void:

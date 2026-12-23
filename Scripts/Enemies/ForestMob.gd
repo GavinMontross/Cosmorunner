@@ -35,6 +35,9 @@ var _stuck_timer: float = 0.0
 var _stun_timer: float = 0.0
 var _was_stunned: bool = false
 var _base_modulate: Color = Color.WHITE
+var _move_speed: float = 100.0
+var _cd_scale: float = 1.0
+var _speed_scale: float = 1.0
 
 @onready var _spr: Sprite2D = $Sprite2D
 
@@ -43,6 +46,10 @@ func _ready() -> void:
 	if not is_in_group("Enemies"):
 		add_to_group("Enemies")
 	_cfg = MOB_CFG.get(mob_type, MOB_CFG["boar"])
+	_speed_scale = Randomizer.get_enemy_speed_mult()
+	_cd_scale = Randomizer.get_enemy_cooldown_mult()
+	_move_speed = float(_cfg["speed"]) * _speed_scale
+	_charge_cd *= _cd_scale
 	if _spr:
 		_base_modulate = _spr.modulate
 		var tex := load(String(_cfg["tex"])) as Texture2D
@@ -97,7 +104,7 @@ func _physics_process(delta: float) -> void:
 	var aggro := pathfinding_component != null and pathfinding_component.isInVision()
 	var player := pathfinding_component.get_player() if pathfinding_component else null
 	var is_flying := bool(_cfg["flying"])
-	var spd := float(_cfg["speed"])
+	var spd := _move_speed
 
 	if not is_flying:
 		velocity.y += GRAVITY * delta
@@ -108,12 +115,12 @@ func _physics_process(delta: float) -> void:
 				_charge_cd -= delta
 				if _charge_t > 0.0:
 					_charge_t -= delta
-					velocity.x = _charge_dir * 240.0
+					velocity.x = _charge_dir * (240.0 * _speed_scale)
 					if is_on_floor() and is_on_wall():
 						_charge_t = 0.0
 						velocity.y = -345.0
 				elif _charge_cd <= 0.0 and absf(dx) < 160.0 and absf(player.global_position.y - global_position.y) < 32.0:
-					_charge_cd = 1.65
+					_charge_cd = 1.65 * _cd_scale
 					_charge_t = 0.42
 					_charge_dir = dir if dir != 0.0 else 1.0
 				else:

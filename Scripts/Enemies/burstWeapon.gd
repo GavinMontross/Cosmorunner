@@ -10,6 +10,7 @@ signal weaponShot
 
 
 func _ready() -> void:
+	shootingInterval *= Randomizer.get_enemy_cooldown_mult()
 	shootTimer.one_shot = true
 	add_child(shootTimer)
 	shootTimer.timeout.connect(_on_shootTimer_timeout)
@@ -45,10 +46,12 @@ func shoot() -> void:
 	emit_signal("weaponShot")
 	var world := get_tree().current_scene
 	var target_parent: Node = world if world else get_parent()
-	for i in range(4):
+	var count := 4 + mini(2, Randomizer.get_loop()) * 2
+	var proj_spd := 80.0 * Randomizer.get_enemy_projectile_speed_mult()
+	for i in range(count):
 		var bullet_instance = bullet.instantiate()
-		bullet_instance.speed = 80
-		bullet_instance.rotation = i * (PI * 0.5)
+		bullet_instance.speed = proj_spd
+		bullet_instance.rotation = i * (TAU / float(count))
 		bullet_instance.global_position = $muzzle.global_position
 		target_parent.add_child(bullet_instance)
 	shootTimer.start(shootingInterval)

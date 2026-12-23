@@ -54,6 +54,11 @@ func make_timers():
 	dashCooldownTimer.wait_time = dashCooldown
 
 func _ready():
+	var spd_mult := Randomizer.get_enemy_speed_mult()
+	maxSpeed *= spd_mult
+	tempMaxSpeed = maxSpeed
+	dashSpeed *= spd_mult
+	dashCooldown *= Randomizer.get_enemy_cooldown_mult()
 	make_timers()
 	if has_node("Sprite"):
 		_base_modulate = $Sprite.modulate

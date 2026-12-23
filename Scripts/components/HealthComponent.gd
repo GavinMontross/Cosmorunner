@@ -134,7 +134,7 @@ func die():
 		GlobalScript.report_bounty_progress("kill_enemies", 1)
 		GlobalScript.report_bounty_progress("slay_boss", 1)
 		AudioManager.duck_music(-4.0, 0.6)
-		_try_lifesteal()
+		_try_lifesteal(true)
 		Juice.shake(0.45)
 		Juice.zoom_punch(0.045)
 		var world := get_tree().current_scene
@@ -165,7 +165,8 @@ func die():
 		GlobalScript.run_kills += 1
 		GlobalScript.add_combo(1)
 		GlobalScript.trigger_frenzy()
-		GlobalScript.add_pilot_xp(10)
+		var is_elite := bool(get_parent().get_meta("is_elite", false))
+		GlobalScript.add_pilot_xp(25 if is_elite else 10)
 		GlobalScript.report_bounty_progress("kill_enemies", 1)
 		Juice.hitstop(0.038)
 		_drop_minerals(get_parent().global_position)
@@ -183,6 +184,8 @@ func _drop_minerals(pos: Vector2) -> void:
 	if not world or not scn:
 		return
 	var count: int = 1 + (1 if randf() < 0.25 else 0) + (1 if Randomizer.get_loop() >= 1 else 0)
+	if get_parent() and bool(get_parent().get_meta("is_elite", false)):
+		count += 2
 	for i in count:
 		var m := scn.instantiate()
 		m.global_position = pos
@@ -232,7 +235,7 @@ func _spawn_extraction_choices(world: Node) -> void:
 	GlobalScript.notify_portal_unlocked()
 
 
-func _try_lifesteal() -> void:
+func _try_lifesteal(force_proc: bool = false) -> void:
 	var stacks := GlobalScript.get_relic("lifesteal")
 	if stacks <= 0:
 		return
@@ -241,6 +244,12 @@ func _try_lifesteal() -> void:
 		return
 	if "_is_dead" in player and player._is_dead:
 		return
+	if not force_proc:
+		var kills_needed := maxi(2, 5 - stacks)
+		GlobalScript.lifesteal_kill_counter += 1
+		if GlobalScript.lifesteal_kill_counter < kills_needed:
+			return
+		GlobalScript.lifesteal_kill_counter = 0
 	var hc: HealthComponent = null
 	if "health_component" in player and player.health_component is HealthComponent:
 		hc = player.health_component
@@ -250,7 +259,7 @@ func _try_lifesteal() -> void:
 		return
 	var max_hp := float(GlobalScript.get_max_health())
 	var prev_hp := hc.health
-	hc.health = minf(max_hp, hc.health + float(stacks))
+	hc.health = minf(max_hp, hc.health + 1.0)
 	var gained := int(round(hc.health - prev_hp))
 	GlobalScript.set_player_health(hc.health)
 	if gained > 0:

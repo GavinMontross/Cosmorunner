@@ -26,10 +26,11 @@ const DISPLAY_FONT: Font = preload("res://Assets/UI/Fonts/SciFiDisplay.tres")
 @onready var hearts_grid: GridContainer = $Root/TopLeftStack/TopLeftCard/Row/BarsCol/HeartsGrid
 @onready var weapon_icon: TextureRect = $Root/TopLeftStack/TopLeftCard/Row/BarsCol/WeaponRow/WeaponIcon
 @onready var relic_row: HFlowContainer = $Root/TopLeftStack/RelicRow
-@onready var sector_icon: TextureRect = $Root/TopRightCard/Row/SectorIcon
-@onready var sector_label: Label = $Root/TopRightCard/Row/SectorLabel
-@onready var gem_icon: TextureRect = $Root/TopRightCard/Row/GemIcon
-@onready var mineral_label: Label = $Root/TopRightCard/Row/MineralLabel
+@onready var sector_icon: TextureRect = $Root/TopRightCard/Col/Row/SectorIcon
+@onready var sector_label: Label = $Root/TopRightCard/Col/Row/SectorLabel
+@onready var gem_icon: TextureRect = $Root/TopRightCard/Col/Row/GemIcon
+@onready var mineral_label: Label = $Root/TopRightCard/Col/Row/MineralLabel
+@onready var room_pip_row: HBoxContainer = $Root/TopRightCard/Col/RoomPipRow
 @onready var toast_panel: PanelContainer = $Root/ToastAnchor/ToastPanel
 @onready var toast_icon: TextureRect = $Root/ToastAnchor/ToastPanel/Row/ToastIcon
 @onready var toast_label: Label = $Root/ToastAnchor/ToastPanel/Row/ToastLabel
@@ -51,12 +52,15 @@ var _heart_nodes: Array[TextureRect] = []
 var _prev_heart_states: Array[int] = []
 var _icon_cache: Dictionary = {}
 
+var _xp_strip: PanelContainer
 var _xp_lvl_lbl: Label
 var _xp_bar: ProgressBar
 var _combo_card: PanelContainer
 var _combo_rank_lbl: Label
 var _combo_cnt_lbl: Label
 var _combo_bar: ProgressBar
+var _room_pips: Array[ColorRect] = []
+var _tex_sector_hotspring: Texture2D
 
 
 func _ready() -> void:
@@ -68,6 +72,7 @@ func _ready() -> void:
 		_toast_style = (base_sb as StyleBoxFlat).duplicate()
 		toast_panel.add_theme_stylebox_override("panel", _toast_style)
 	boss_panel.visible = false
+	_tex_sector_hotspring = _build_hotspring_icon_tex()
 
 	_build_retention_hud()
 
@@ -89,6 +94,39 @@ func _ready() -> void:
 
 	_sync_all()
 	_refresh_scene_context()
+
+
+func _build_hotspring_icon_tex() -> ImageTexture:
+	var img := Image.create(10, 10, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var steam := Color(0.78, 1.0, 0.96, 0.95)
+	var water_hi := Color(0.45, 1.0, 0.92, 1.0)
+	var water := Color(0.14, 0.78, 0.80, 1.0)
+	var stone := Color(0.32, 0.42, 0.50, 1.0)
+	# 3 wavy steam wisps in rows 0..4
+	var steam_px: Array[Vector2i] = [
+		Vector2i(2, 1), Vector2i(3, 2), Vector2i(2, 3), Vector2i(3, 4),
+		Vector2i(5, 0), Vector2i(4, 1), Vector2i(5, 2), Vector2i(4, 3), Vector2i(5, 4),
+		Vector2i(7, 1), Vector2i(8, 2), Vector2i(7, 3), Vector2i(7, 4),
+	]
+	for p in steam_px:
+		img.set_pixel(p.x, p.y, steam)
+	# Glowing turquoise basin rim and pool in rows 5..9
+	for x in range(1, 9):
+		img.set_pixel(x, 6, water_hi if (x >= 2 and x <= 7) else stone)
+		img.set_pixel(x, 7, water if (x >= 2 and x <= 7) else stone)
+		img.set_pixel(x, 8, water if (x >= 2 and x <= 7) else stone)
+	for x in range(0, 10):
+		img.set_pixel(x, 9, stone)
+	img.set_pixel(0, 6, stone)
+	img.set_pixel(0, 7, stone)
+	img.set_pixel(0, 8, stone)
+	img.set_pixel(9, 6, stone)
+	img.set_pixel(9, 7, stone)
+	img.set_pixel(9, 8, stone)
+	img.set_pixel(2, 5, water_hi)
+	img.set_pixel(7, 5, water_hi)
+	return ImageTexture.create_from_image(img)
 
 
 func _get_cached_tex(path: String) -> Texture2D:
@@ -117,7 +155,7 @@ func _build_retention_hud() -> void:
 	xp_strip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	xp_strip.anchor_left = 1.0
 	xp_strip.anchor_right = 1.0
-	xp_strip.offset_left = -96.0
+	xp_strip.offset_left = -104.0
 	xp_strip.offset_top = 29.0
 	xp_strip.offset_right = -6.0
 	xp_strip.offset_bottom = 41.0
@@ -133,6 +171,7 @@ func _build_retention_hud() -> void:
 	xpsb.content_margin_bottom = 1
 	xp_strip.add_theme_stylebox_override("panel", xpsb)
 	root_ctrl.add_child(xp_strip)
+	_xp_strip = xp_strip
 
 	var xprow := HBoxContainer.new()
 	xprow.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -232,6 +271,22 @@ func _build_retention_hud() -> void:
 	_combo_bar.add_theme_stylebox_override("fill", cfill)
 	ccol.add_child(_combo_bar)
 
+	# 3. 10-pip Room Progress Strip inside TopRightCard
+	_room_pips.clear()
+	if is_instance_valid(room_pip_row):
+		for c in room_pip_row.get_children():
+			room_pip_row.remove_child(c)
+			c.queue_free()
+		for _i in range(10):
+			var pip := ColorRect.new()
+			pip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pip.custom_minimum_size = Vector2(6, 3)
+			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pip.color = Color(0.20, 0.26, 0.36, 0.85)
+			room_pip_row.add_child(pip)
+			_room_pips.append(pip)
+
 
 func _process(delta: float) -> void:
 	var cs := get_tree().current_scene
@@ -247,8 +302,55 @@ func _process(delta: float) -> void:
 
 func _format_sector_code() -> String:
 	var loop := Randomizer.get_loop()
-	var sec := Randomizer.rooms_cleared + 1
-	return ("L%d·%02d" % [loop + 1, sec]) if loop > 0 else ("%02d" % sec)
+	var room_num := Randomizer.get_room_in_loop()
+	if loop > 0:
+		return "L%d · %d/10" % [loop + 1, room_num]
+	if Randomizer.is_boss_room:
+		return "BOSS %d/10" % room_num
+	if Randomizer.is_hot_spring_room:
+		return "SPRING %d/10" % room_num
+	if Randomizer.is_treasure_room:
+		return "CHEST %d/10" % room_num
+	return "ROOM %d/10" % room_num
+
+
+func _sync_room_pips(in_run: bool) -> void:
+	if is_instance_valid(room_pip_row):
+		room_pip_row.visible = in_run
+	if is_instance_valid(_xp_strip):
+		_xp_strip.offset_top = 35.0 if in_run else 29.0
+		_xp_strip.offset_bottom = 47.0 if in_run else 41.0
+	if is_instance_valid(_combo_card):
+		_combo_card.offset_top = 50.0 if in_run else 44.0
+		_combo_card.offset_bottom = 74.0 if in_run else 68.0
+	if not in_run or _room_pips.size() < 10:
+		return
+	var cur_idx := clampi(Randomizer.get_room_in_loop() - 1, 0, 9)
+	for idx in range(10):
+		var pip := _room_pips[idx]
+		if not is_instance_valid(pip):
+			continue
+		if idx < cur_idx:
+			pip.color = Color(0.28, 0.92, 0.72, 0.95)
+			pip.custom_minimum_size = Vector2(6, 3)
+		elif idx == cur_idx:
+			if Randomizer.is_boss_room:
+				pip.color = Color(1.0, 0.35, 0.42, 1.0)
+			elif Randomizer.is_hot_spring_room:
+				pip.color = Color(0.32, 0.98, 0.90, 1.0)
+			elif Randomizer.is_treasure_room:
+				pip.color = Color(1.0, 0.88, 0.30, 1.0)
+			else:
+				pip.color = Color(0.55, 0.96, 1.0, 1.0)
+			pip.custom_minimum_size = Vector2(6, 4)
+		else:
+			if idx == 9:
+				pip.color = Color(0.52, 0.18, 0.24, 0.80)
+			elif idx == 3 or idx == 7:
+				pip.color = Color(0.52, 0.44, 0.18, 0.80)
+			else:
+				pip.color = Color(0.20, 0.26, 0.36, 0.72)
+			pip.custom_minimum_size = Vector2(6, 3)
 
 
 func _refresh_scene_context() -> void:
@@ -268,30 +370,47 @@ func _refresh_scene_context() -> void:
 	if sname == "Hub":
 		sector_icon.texture = TEX_SECTOR_HUB
 		sector_label.text = "HUB"
+		sector_label.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
 		gem_icon.texture = TEX_VAULT_BANK
 		mineral_label.text = "%d" % GlobalScript.bank_gold
 		boss_panel.visible = false
+		_sync_room_pips(false)
 		AudioManager.play_main_music()
 		if Randomizer.last_extracted_gold > 0:
 			var ex := Randomizer.last_extracted_gold
 			Randomizer.last_extracted_gold = 0
 			_show_toast("+%dG" % ex, Color(1.0, 0.88, 0.3), TEX_VAULT_BANK)
+	elif Randomizer.is_hot_spring_room:
+		sector_icon.texture = _tex_sector_hotspring
+		sector_label.text = _format_sector_code()
+		sector_label.add_theme_color_override("font_color", Color(0.32, 0.98, 0.90))
+		gem_icon.texture = TEX_GOLD_COIN
+		boss_panel.visible = false
+		_sync_room_pips(true)
+		AudioManager.play_main_music()
+		_show_toast("HOT SPRING", Color(0.32, 0.98, 0.90), _tex_sector_hotspring)
 	elif Randomizer.is_treasure_room or sname == "Level 4" or sname == "Level4" or sname == "Level 8" or sname == "Level8":
 		sector_icon.texture = TEX_SECTOR_CHEST
 		sector_label.text = _format_sector_code()
+		sector_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
 		gem_icon.texture = TEX_GOLD_COIN
 		boss_panel.visible = false
-	elif sname == "Level 10" or sname == "Level10" or cs.find_child("boss", true, false) != null:
+		_sync_room_pips(true)
+	elif Randomizer.is_boss_room or sname == "Level 10" or sname == "Level10" or cs.find_child("boss", true, false) != null:
 		sector_icon.texture = TEX_SECTOR_BOSS
-		sector_label.text = "BOSS"
+		sector_label.text = _format_sector_code()
+		sector_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.42))
 		gem_icon.texture = TEX_GOLD_COIN
 		boss_panel.visible = true
+		_sync_room_pips(true)
 		_on_boss_health_changed(GlobalScript.boss_health, GlobalScript.boss_max_health)
 	else:
 		sector_icon.texture = TEX_SECTOR_PLANET
 		sector_label.text = _format_sector_code()
+		sector_label.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
 		gem_icon.texture = TEX_GOLD_COIN
 		boss_panel.visible = false
+		_sync_room_pips(true)
 		AudioManager.play_main_music()
 
 

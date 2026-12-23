@@ -72,21 +72,21 @@ const RELIC_DEFS := {
 	"speed": {"name": "Turbo Boots", "desc": "+18% Move Speed", "color": Color(0.35, 1.0, 0.55), "rarity": "common"},
 	"jumps": {"name": "Hopoo Thruster", "desc": "+1 Air Jump", "color": Color(0.55, 0.85, 1.0), "rarity": "rare"},
 	"chain_lightning": {"name": "Tesla Coil", "desc": "Chain Lightning", "color": Color(1.0, 0.92, 0.25), "rarity": "rare"},
-	"lifesteal": {"name": "Soul Leech", "desc": "+1 HP on Kill", "color": Color(1.0, 0.35, 0.82), "rarity": "epic"},
+	"lifesteal": {"name": "Soul Leech", "desc": "+1 HP / 4 Kills (Stacks Faster)", "color": Color(1.0, 0.35, 0.82), "rarity": "epic"},
 	"spread_shot": {"name": "Prism Splitter", "desc": "+2 Spread Shots", "color": Color(0.95, 0.55, 1.0), "rarity": "rare"},
 	"pierce": {"name": "Railgun Core", "desc": "Shots Pierce Enemies", "color": Color(0.45, 0.85, 1.0), "rarity": "rare"},
 	"ricochet": {"name": "Mirror Lens", "desc": "Shots Bounce Off Walls", "color": Color(0.75, 1.0, 0.65), "rarity": "common"},
-	"homing": {"name": "Seeker Chip", "desc": "Homing Plasma Shots", "color": Color(1.0, 0.65, 0.32), "rarity": "rare"},
+	"homing": {"name": "Seeker Chip", "desc": "Weak Homing (Stacks Lock Harder)", "color": Color(1.0, 0.65, 0.32), "rarity": "rare"},
 	"explosive": {"name": "Nova Rounds", "desc": "Explosive AoE Shots", "color": Color(1.0, 0.42, 0.22), "rarity": "epic"},
 	"dash_nova": {"name": "Ion Thrusters", "desc": "Dash Emits Shockwave", "color": Color(0.32, 0.96, 1.0), "rarity": "common"},
-	"kinetic_capacitor": {"name": "Kinetic Capacitor", "desc": "Parries Emit Lightning & Heal +1 HP", "color": Color(0.45, 0.96, 1.0), "rarity": "epic"},
+	"kinetic_capacitor": {"name": "Kinetic Capacitor", "desc": "Parries Arc Lightning & Heal (CD)", "color": Color(0.45, 0.96, 1.0), "rarity": "epic"},
 	"crit_visor": {"name": "Deadeye Visor", "desc": "+22% Crit Chance & +50% Crit DMG", "color": Color(1.0, 0.82, 0.22), "rarity": "rare"},
 	"vamp_frenzy": {"name": "Bloodlust Core", "desc": "Kills Boost Fire Rate & Speed 3s", "color": Color(1.0, 0.25, 0.42), "rarity": "epic"},
 	"orbital_drones": {"name": "Sentinel Drone", "desc": "Auto-Firing Plasma Wingman", "color": Color(0.45, 1.0, 0.92), "rarity": "legendary"},
 }
 
 const SYNERGY_DEFS := {
-	"swarm_matrix": {"req": ["spread_shot", "homing"], "name": "SWARM MATRIX", "desc": "+1 Homing Missile & Hyper Tracking"},
+	"swarm_matrix": {"req": ["spread_shot", "homing"], "name": "SWARM MATRIX", "desc": "+1 Micro-Seeker & Stronger Lock-On"},
 	"storm_nova": {"req": ["chain_lightning", "explosive"], "name": "STORM NOVA", "desc": "Explosions Arc Chain Lightning"},
 	"prism_rail": {"req": ["pierce", "ricochet"], "name": "PRISM RAIL", "desc": "Wall Bounces Deal +50% DMG"},
 	"immortal_vanguard": {"req": ["lifesteal", "kinetic_capacitor"], "name": "IMMORTAL VANGUARD", "desc": "Parries Emit Shockwave & +2 Combo"},
@@ -238,6 +238,7 @@ var run_max_combo: int = 0
 var run_xp_gained: int = 0
 var run_bounties_done: int = 0
 var run_gold_looted: int = 0
+var lifesteal_kill_counter: int = 0
 
 
 func _ready() -> void:
@@ -906,6 +907,7 @@ func reset_stats() -> void:
 	run_xp_gained = 0
 	run_bounties_done = 0
 	run_gold_looted = 0
+	lifesteal_kill_counter = 0
 	health_changed.emit(player_health, max_hp)
 	minerals_changed.emit(minerals)
 	relics_changed.emit(relics)

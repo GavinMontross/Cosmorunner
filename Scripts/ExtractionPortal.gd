@@ -49,8 +49,12 @@ func _refresh_label() -> void:
 		_label.text = "[E] EXTRACT TO SHIP\nBank %d GOLD safely" % GlobalScript.minerals
 		_label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.32))
 	else:
-		var next_mult := 1.0 + 0.50 * float(Randomizer.get_loop() + 1)
-		_label.text = "[E] CONTINUE DEEPER\nSector %02d (x%.1f GOLD, +%d%% HP)" % [Randomizer.rooms_cleared + 2, next_mult, (Randomizer.get_loop() + 1) * 45]
+		var next_loop := Randomizer.get_loop() + 1
+		var next_mult := 1.0 + 0.50 * float(next_loop)
+		var next_r := float(Randomizer.rooms_cleared + 1)
+		var next_hp_pct := int(round((1.0 + 0.13 * next_r + 0.008 * next_r * next_r) * pow(1.48, float(next_loop)) * 100.0))
+		var next_dmg := int(minf(3.0, float(next_loop)))
+		_label.text = "[E] CONTINUE DEEPER\nLoop %d (x%.1f GOLD · %d%% HP · +%d DMG)" % [next_loop + 1, next_mult, next_hp_pct, next_dmg]
 		_label.add_theme_color_override("font_color", Color(0.82, 0.45, 1.0))
 
 

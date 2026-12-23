@@ -25,6 +25,7 @@ var _atk_seq: int = 0
 
 
 func _ready() -> void:
+	maxSpeed *= Randomizer.get_enemy_speed_mult()
 	if has_node("Sprite"):
 		_base_modulate = $Sprite.modulate
 	$AnimationTree.active = true

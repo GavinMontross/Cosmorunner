@@ -17,6 +17,9 @@ signal burst
 
 
 func _ready() -> void:
+	var cd_mult := Randomizer.get_enemy_cooldown_mult()
+	burstInterval *= cd_mult
+	wallBurstInterval *= cd_mult
 	burstTimer.one_shot = true
 	wallBurstTimer.one_shot = true
 	add_child(burstTimer)
@@ -83,10 +86,12 @@ func burstShoot() -> void:
 	var world := get_tree().current_scene
 	var target_parent: Node = world if world else get_parent()
 	Juice.play_fx(world, "warped_spark", $muzzle.global_position, {"scale": 0.5, "color": Color(1.0, 0.3, 0.45)})
-	for i in range(8):
+	var count := 8 + mini(2, Randomizer.get_loop()) * 2
+	var proj_spd := 125.0 * Randomizer.get_enemy_projectile_speed_mult()
+	for i in range(count):
 		var bullet_instance = bullet.instantiate()
-		bullet_instance.speed = 125
-		bullet_instance.rotation = i * PI / 4.0
+		bullet_instance.speed = proj_spd
+		bullet_instance.rotation = i * (TAU / float(count))
 		bullet_instance.global_position = $muzzle.global_position
 		target_parent.add_child(bullet_instance)
 
@@ -104,7 +109,9 @@ func bulletWallShoot() -> void:
 	var world := get_tree().current_scene
 	var target_parent: Node = world if world else get_parent()
 	Juice.play_fx(world, "warped_spark", $muzzle.global_position, {"scale": 0.5, "color": Color(1.0, 0.25, 0.65)})
-	for wave in range(2):
+	var waves := 2 + (1 if Randomizer.get_loop() >= 1 else 0)
+	var proj_spd := 125.0 * Randomizer.get_enemy_projectile_speed_mult()
+	for wave in range(waves):
 		if not is_inside_tree() or seq != _volley_seq or _is_owner_incapacitated(owner_enemy):
 			if seq == _volley_seq:
 				_is_firing_volley = false
@@ -115,7 +122,7 @@ func bulletWallShoot() -> void:
 			return
 		for i in range(6):
 			var bullet_instance = bullet.instantiate()
-			bullet_instance.speed = 125
+			bullet_instance.speed = proj_spd
 			bullet_instance.rotation = ((i - 2) * PI / 24.0) + attackRotation
 			bullet_instance.global_position = $muzzle.global_position
 			target_parent.add_child(bullet_instance)

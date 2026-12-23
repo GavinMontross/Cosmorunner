@@ -12,7 +12,7 @@ const BOSS_SCN_VOID_TITAN := preload("res://Scenes/Enemies/boss.tscn")
 const BOSS_SCN_VARIANT := preload("res://Scenes/Enemies/BossVariant.tscn")
 const BOSS_SCN_SPIRIT_BOXER := preload("res://Scenes/Enemies/SpiritBoxerBoss.tscn")
 const SCN_STALACTITE := preload("res://Scenes/FallingStalactite.tscn")
-const SCN_HEAL_PAD := preload("res://Scenes/HealPad.tscn")
+const HOT_SPRING_SCRIPT := preload("res://Scripts/HotSpringPool.gd")
 const BOSS_VARIANT_TYPES: Array[String] = ["cryo", "solaris", "matriarch", "juggernaut"]
 
 const TILESET_DEFS := {
@@ -188,6 +188,18 @@ func _pick_biome_and_archetype() -> void:
 		room_archetype = "treasure_sanctuary"
 		return
 
+	if Randomizer.is_hot_spring_room:
+		match planet_key:
+			"verdant_wilds":
+				biome_key = "verdant_caverns"
+			"foozle_lab":
+				biome_key = "foozle_lab"
+			_:
+				biome_key = "water_cave"
+		Randomizer.last_biome = biome_key
+		room_archetype = "hot_spring_sanctuary"
+		return
+
 	var b_pool := planet_biomes.filter(func(b: String) -> bool: return b != Randomizer.last_biome)
 	if b_pool.is_empty():
 		b_pool = planet_biomes
@@ -223,6 +235,19 @@ func _generate_room() -> void:
 			player_tile = Vector2(4, h - 2)
 			exit_tile = Vector2(w - 4, h - 2)
 			_place_lanterns(w, [6, 13, 20])
+
+		"hot_spring_sanctuary":
+			w = 28
+			h = 16
+			_init_shell(w, h)
+			# Raised stone banks flanking a 1-tile recessed thermal basin (x=9..18, floor at y=h-2)
+			_fill_rect(2, h - 3, 8, h - 3)
+			_fill_rect(19, h - 3, w - 3, h - 3)
+			_oneway(4, 7, h - 7)
+			_oneway(w - 8, w - 5, h - 7)
+			player_tile = Vector2(4, h - 3)
+			exit_tile = Vector2(w - 4, h - 3)
+			_place_lanterns(w, [6, 11, 16, 21])
 
 		"bowl":
 			w = randi_range(34, 40)
@@ -639,6 +664,11 @@ func _generate_room() -> void:
 		_finalize_treasure_room(w, h, player_tile, exit_tile)
 		return
 
+	if Randomizer.is_hot_spring_room:
+		_spawn_biome_decor(w, h, false)
+		_finalize_hot_spring_room(w, h, player_tile, exit_tile)
+		return
+
 	for ms in mineral_spots:
 		_spawn_mineral(ms.x, ms.y, int(ms.z))
 
@@ -648,9 +678,12 @@ func _generate_room() -> void:
 	_spawn_ceiling_stalactites(w, h, player_tile)
 	_spawn_biome_decor(w, h, true)
 
-	var max_enemies := clampi(3 + Randomizer.completedLevels.size() / 2, 3, enemy_spots.size())
+	var target_enemies := Randomizer.get_target_enemy_count()
+	if target_enemies > enemy_spots.size():
+		var extra_spots := _collect_extra_enemy_spots(w, h, player_tile, enemy_spots, target_enemies - enemy_spots.size())
+		enemy_spots.append_array(extra_spots)
 	enemy_spots.shuffle()
-	for i in mini(max_enemies, enemy_spots.size()):
+	for i in mini(target_enemies, enemy_spots.size()):
 		var es := enemy_spots[i]
 		_spawn_enemy_by_kind(es.x, es.y, int(es.z))
 
@@ -934,18 +967,113 @@ func _spawn_room_relics(w: int, h: int) -> void:
 		break
 
 
+func _collect_extra_enemy_spots(w: int, h: int, player_tile: Vector2, existing: Array[Vector3], needed: int) -> Array[Vector3]:
+	var result: Array[Vector3] = []
+	if needed <= 0:
+		return result
+	var ground_candidates: Array[Vector3] = []
+	var air_candidates: Array[Vector3] = []
+	for y in range(4, h - 2):
+		for x in range(4, w - 4):
+			if _is_solid_at(x, y, w, h):
+				continue
+			if absf(float(x) - player_tile.x) < 7.0 and Vector2(float(x), float(y)).distance_to(player_tile) < 7.0:
+				continue
+			if _is_solid_at(x, y + 1, w, h):
+				ground_candidates.append(Vector3(x, y, 0))
+			elif y <= h - 6:
+				air_candidates.append(Vector3(x, y, 1 if (x + y) % 2 == 0 else 2))
+	ground_candidates.shuffle()
+	air_candidates.shuffle()
+	var combined: Array[Vector3] = []
+	var g_i := 0
+	var a_i := 0
+	while g_i < ground_candidates.size() or a_i < air_candidates.size():
+		if g_i < ground_candidates.size():
+			combined.append(ground_candidates[g_i])
+			g_i += 1
+		if a_i < air_candidates.size():
+			combined.append(air_candidates[a_i])
+			a_i += 1
+	for cand in combined:
+		if result.size() >= needed:
+			break
+		var cand_xy := Vector2(cand.x, cand.y)
+		var too_close := false
+		for ex in existing:
+			if cand_xy.distance_to(Vector2(ex.x, ex.y)) < 2.5:
+				too_close = true
+				break
+		if too_close:
+			continue
+		for rs in result:
+			if cand_xy.distance_to(Vector2(rs.x, rs.y)) < 2.5:
+				too_close = true
+				break
+		if not too_close:
+			result.append(cand)
+	return result
+
+
+func _apply_elite_variant(e: Node2D) -> void:
+	if not is_instance_valid(e):
+		return
+	e.set_meta("is_elite", true)
+	e.scale *= 1.16
+	var hc := e.get_node_or_null("HealthComponent")
+	if hc:
+		hc.MAX_HEALTH *= 1.65
+		hc.health = hc.MAX_HEALTH
+	if "runIntoDamage" in e:
+		e.runIntoDamage += 1.0
+	if "maxSpeed" in e:
+		e.maxSpeed *= 1.12
+	var elite_tint := Color(1.28, 0.72, 0.72)
+	var spr := e.get_node_or_null("Sprite") as CanvasItem
+	if spr == null:
+		spr = e.get_node_or_null("Sprite2D") as CanvasItem
+	if spr:
+		spr.modulate = elite_tint
+	if "_base_modulate" in e:
+		e._base_modulate = elite_tint
+	var glow := PointLight2D.new()
+	glow.color = Color(1.0, 0.28, 0.22)
+	glow.energy = 0.42
+	glow.texture_scale = 0.65
+	glow.blend_mode = Light2D.BLEND_MODE_ADD
+	glow.texture = Juice.get_glow_tex()
+	e.add_child(glow)
+
+
 func _spawn_enemy_by_kind(tx: float, ty: float, kind: int) -> void:
 	_enemy_idx += 1
 	var scn := _scn_slime
+	var loop_idx := Randomizer.get_loop()
+	var deep := Randomizer.rooms_cleared >= 4 or loop_idx >= 1
 	if biome_key in ["verdant_plains", "verdant_caverns", "verdant_twilight"]:
 		if kind == 0:
-			scn = _scn_boar if randf() < 0.58 else _scn_snail
+			var vr := randf()
+			if loop_idx >= 1 and _scn_aegis and vr < 0.22:
+				scn = _scn_aegis
+			elif vr < 0.62:
+				scn = _scn_boar
+			else:
+				scn = _scn_snail
 		else:
-			scn = _scn_bee if randf() < 0.65 else _scn_bat
+			if loop_idx >= 1 and _scn_skull and randf() < 0.28:
+				scn = _scn_skull
+			else:
+				scn = _scn_bee if randf() < 0.65 else _scn_bat
 	elif kind == 0:
 		var tactical_bonus := room_archetype in ["vault", "bridges", "gauntlet"] or Randomizer.rooms_cleared >= 1
 		var r := randf()
-		if tactical_bonus and _scn_aegis and r < 0.24:
+		if deep and _scn_aegis and r < 0.30:
+			scn = _scn_aegis
+		elif deep and _scn_leaper and r < 0.60:
+			scn = _scn_leaper
+		elif deep and r < 0.88:
+			scn = _scn_golem
+		elif tactical_bonus and _scn_aegis and r < 0.24:
 			scn = _scn_aegis
 		elif tactical_bonus and _scn_leaper and r < 0.48:
 			scn = _scn_leaper
@@ -983,6 +1111,8 @@ func _spawn_enemy_by_kind(tx: float, ty: float, kind: int) -> void:
 	e.position = Vector2(float(sx) * 16.0 + 8.0, float(sy) * 16.0)
 	e.add_to_group("Enemies", true)
 	add_child(e)
+	if randf() < Randomizer.get_elite_chance():
+		_apply_elite_variant(e)
 
 
 func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
@@ -1145,13 +1275,8 @@ func _finalize_treasure_room(w: int, h: int, player_tile: Vector2, exit_tile: Ve
 
 	var floor_y := float(h - 2) * 16.0
 
-	var hp := SCN_HEAL_PAD.instantiate() as Node2D
-	hp.name = "HealPad"
-	hp.position = Vector2(7.0 * 16.0 + 8.0, floor_y)
-	add_child(hp)
-
 	for i in 2:
-		var cx := 11 if i == 0 else 15
+		var cx := 9 if i == 0 else 13
 		var c := _scn_chest.instantiate() as Area2D
 		c.name = "UpgradeChest_Choice%d" % (i + 1)
 		c.position = Vector2(float(cx) * 16.0 + 8.0, floor_y)
@@ -1163,12 +1288,58 @@ func _finalize_treasure_room(w: int, h: int, player_tile: Vector2, exit_tile: Ve
 
 	var bonus := _scn_chest.instantiate() as Area2D
 	bonus.name = "UpgradeChest_Bonus"
-	bonus.position = Vector2(19.0 * 16.0 + 8.0, floor_y)
+	bonus.position = Vector2(18.0 * 16.0 + 8.0, floor_y)
 	var base_cost := 18 if (Randomizer.rooms_cleared % 10) == 3 else 24
 	bonus.set("gold_cost", base_cost + Randomizer.get_loop() * 6)
 	bonus.set("show_relic_in_prompt", false)
 	bonus.set("prioritize_impactful", true)
 	add_child(bonus)
+
+	var nl := _scn_next_level.instantiate() as Area2D
+	nl.name = "NextLevel"
+	nl.position = Vector2(exit_tile.x * 16 + 8, exit_tile.y * 16)
+	add_child(nl)
+
+	var lp := PointLight2D.new()
+	lp.name = "LevelPass"
+	lp.position = Vector2(exit_tile.x * 16 + 8, exit_tile.y * 16 - 16)
+	lp.enabled = true
+	lp.color = Color(0.25, 1.0, 0.65)
+	lp.energy = 0.85
+	lp.texture = Juice.get_glow_tex()
+	lp.texture_scale = 1.35
+	lp.script = load("res://Scripts/LevelPass.gd")
+	add_child(lp)
+
+	nl.unlock_portal(true)
+
+
+func _finalize_hot_spring_room(w: int, h: int, player_tile: Vector2, exit_tile: Vector2) -> void:
+	var player := _scn_player.instantiate() as Node2D
+	player.name = "Player"
+	player.position = Vector2(player_tile.x * 16 + 8, player_tile.y * 16 - 10)
+	add_child(player)
+
+	var cam := Camera2D.new()
+	cam.name = "Camera2D"
+	cam.zoom = Vector2.ONE
+	cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	cam.limit_left = 12
+	cam.limit_top = 12
+	cam.limit_right = w * 16 - 12
+	cam.limit_bottom = h * 16 - 12
+	cam.limit_smoothed = false
+	cam.position_smoothing_enabled = true
+	player.add_child(cam)
+	cam.reset_smoothing()
+
+	var pool := Area2D.new()
+	pool.name = "HotSpringPool"
+	pool.set_script(HOT_SPRING_SCRIPT)
+	pool.position = Vector2(14.0 * 16.0, float(h - 2) * 16.0)
+	pool.set("pool_width", 160.0)
+	pool.set("max_heal_amount", 6)
+	add_child(pool)
 
 	var nl := _scn_next_level.instantiate() as Area2D
 	nl.name = "NextLevel"

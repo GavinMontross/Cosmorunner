@@ -23,6 +23,8 @@ var _player: Node2D
 var _state: String = "chase" # chase, telegraph, dash, flurry, leap, dead
 var _state_t: float = 0.0
 var _atk_cd: float = 0.92
+var _speed_scale: float = 1.0
+var _cd_scale: float = 1.0
 var _anim_t: float = 0.0
 var _facing: float = 1.0
 var _was_in_air: bool = false
@@ -38,6 +40,9 @@ var _base_modulate: Color = Color.WHITE
 
 
 func _ready() -> void:
+	_speed_scale = Randomizer.get_enemy_speed_mult()
+	_cd_scale = Randomizer.get_enemy_cooldown_mult()
+	_atk_cd *= _cd_scale
 	if not is_in_group("Enemies"):
 		add_to_group("Enemies")
 	if not is_in_group("boss"):
@@ -76,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group("player") as Node2D
 
 	var enraged := health_component != null and health_component.health <= health_component.MAX_HEALTH * 0.5
-	var spd_mult := 1.28 if enraged else 1.0
+	var spd_mult := (1.28 if enraged else 1.0) * _speed_scale
 
 	if _drop_through_timer > 0.0:
 		_drop_through_timer -= delta
@@ -184,7 +189,7 @@ func _choose_next_attack(enraged: bool) -> void:
 		_was_in_air = false
 		_slam_fired = false
 		velocity.y = -345.0
-		velocity.x = _facing * (210.0 * (1.2 if enraged else 1.0))
+		velocity.x = _facing * (210.0 * (1.2 if enraged else 1.0) * _speed_scale)
 		AudioManager.play_sfx("jump")
 	else:
 		_state = "telegraph"
@@ -194,7 +199,7 @@ func _choose_next_attack(enraged: bool) -> void:
 
 func _end_attack(enraged: bool) -> void:
 	_state = "chase"
-	_atk_cd = randf_range(0.65, 1.05) * (0.72 if enraged else 1.0)
+	_atk_cd = randf_range(0.65, 1.05) * (0.72 if enraged else 1.0) * _cd_scale
 
 
 func _set_anim(tex: Texture2D, vframes: int, fps: float) -> void:
@@ -212,7 +217,7 @@ func _fire_wave(angle: float, spd: float) -> void:
 	var b := SCN_BULLET.instantiate()
 	b.global_position = global_position + Vector2(0, 6)
 	b.rotation = angle
-	b.speed = spd
+	b.speed = spd * Randomizer.get_enemy_projectile_speed_mult()
 	b.attackDamage = 2
 	b.modulate = Color(0.45, 0.94, 1.0)
 	if get_parent():

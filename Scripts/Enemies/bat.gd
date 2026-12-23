@@ -28,6 +28,10 @@ var _last_anim: String = ""
 
 
 func _ready() -> void:
+	var spd_mult := Randomizer.get_enemy_speed_mult()
+	maxSpeed *= spd_mult
+	dashSpeed *= spd_mult
+	dashCooldown *= Randomizer.get_enemy_cooldown_mult()
 	_dash_timer.one_shot = true
 	_cooldown_timer.one_shot = true
 	add_child(_dash_timer)

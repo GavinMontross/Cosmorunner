@@ -81,8 +81,8 @@ func _ready() -> void:
 	_is_flying = bool(cfg["flying"])
 	if _is_flying:
 		collision_mask = 4
-	_base_speed = float(cfg["speed"])
-	_atk_cd = float(cfg["atk_cd"])
+	_base_speed = float(cfg["speed"]) * Randomizer.get_enemy_speed_mult()
+	_atk_cd = float(cfg["atk_cd"]) * Randomizer.get_enemy_cooldown_mult()
 
 	if _spr:
 		var tex := load(cfg["tex"]) as Texture2D
@@ -329,16 +329,21 @@ func _perform_attack(enraged: bool) -> void:
 	if world:
 		Juice.play_fx(world, "warped_spark", global_position, {"scale": 0.55, "color": _accent})
 	var aim := (_player.global_position - global_position).angle() if _player else 0.0
+	var loop_bonus := mini(2, Randomizer.get_loop())
 
 	match boss_type:
 		"cryo":
 			if _phase_atk == 0:
-				var arms := 8 if enraged else 6
+				var arms := (8 if enraged else 6) + loop_bonus * 2
 				for i in arms:
 					_fire_bullet(_spiral_angle + i * (TAU / arms), 105.0, _accent)
 				_spiral_angle += 0.35
 			else:
-				for off in [-0.22, 0.0, 0.22]:
+				var offsets: Array[float] = [-0.22, 0.0, 0.22]
+				if loop_bonus >= 1:
+					offsets.append(-0.42)
+					offsets.append(0.42)
+				for off in offsets:
 					_fire_bullet(aim + off, 130.0, _accent)
 		"solaris":
 			if _phase_atk == 0 and is_on_floor():
@@ -348,7 +353,7 @@ func _perform_attack(enraged: bool) -> void:
 				_solaris_leaping = true
 				_was_in_air = false
 			else:
-				var count := 7 if enraged else 5
+				var count := (7 if enraged else 5) + loop_bonus * 2
 				for i in count:
 					var off := (float(i) - float(count - 1) * 0.5) * 0.16
 					_fire_bullet(aim + off, 125.0, _accent)
@@ -361,8 +366,9 @@ func _perform_attack(enraged: bool) -> void:
 				if world:
 					Juice.play_fx(world, "spawn_portal", global_position, {"scale": 0.65, "color": _accent})
 			elif _phase_atk == 1:
-				for i in (7 if enraged else 5):
-					var off := (float(i) - (3.0 if enraged else 2.0)) * 0.18
+				var mcount := (7 if enraged else 5) + loop_bonus * 2
+				for i in mcount:
+					var off := (float(i) - float(mcount - 1) * 0.5) * 0.18
 					_fire_bullet(aim + off, 110.0, _accent)
 			else:
 				_try_summon_bat()
@@ -374,7 +380,7 @@ func _perform_attack(enraged: bool) -> void:
 				_rush_timer = 0.85
 				Juice.pop(_spr, 1.25, 0.2)
 			else:
-				var ring_n := 12 if enraged else 8
+				var ring_n := (12 if enraged else 8) + loop_bonus * 2
 				for i in ring_n:
 					_fire_bullet(i * (TAU / ring_n), 105.0, _accent)
 
@@ -382,7 +388,7 @@ func _perform_attack(enraged: bool) -> void:
 func _fire_bullet(ang: float, spd: float, col: Color) -> void:
 	var b := SCN_ENEMY_BULLET.instantiate()
 	b.rotation = ang
-	b.speed = spd
+	b.speed = spd * Randomizer.get_enemy_projectile_speed_mult()
 	b.global_position = global_position
 	b.modulate = col.lerp(Color.WHITE, 0.35)
 	if get_parent():
@@ -394,7 +400,8 @@ func _try_summon_bat() -> void:
 	for e in get_tree().get_nodes_in_group("Enemies"):
 		if e != self and is_instance_valid(e) and not ("isDead" in e and e.isDead):
 			active_minions += 1
-	if active_minions >= 2 or not get_parent():
+	var max_minions := 2 + mini(2, Randomizer.get_loop())
+	if active_minions >= max_minions or not get_parent():
 		return
 	var spawn_pos := global_position + Vector2(randf_range(-40, 40), 20)
 	var space := get_world_2d().direct_space_state

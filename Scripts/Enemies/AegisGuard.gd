@@ -6,7 +6,7 @@ extends CharacterBody2D
 
 const ACCEL: float = 700.0
 const GRAVITY: float = 980.0
-const MAX_SPEED: float = 86.0
+var maxSpeed: float = 86.0
 
 @export var turn_delay: float = 0.45
 
@@ -28,6 +28,8 @@ var _shield_root: Node2D
 
 
 func _ready() -> void:
+	maxSpeed *= Randomizer.get_enemy_speed_mult()
+	turn_delay = maxf(0.22, turn_delay * Randomizer.get_enemy_cooldown_mult())
 	if not is_in_group("Enemies"):
 		add_to_group("Enemies")
 	if _sprite:
@@ -112,7 +114,7 @@ func _physics_process(delta: float) -> void:
 			if _turn_timer <= 0.0:
 				facing_dir = _pending_dir
 		else:
-			velocity.x = move_toward(velocity.x, dir * MAX_SPEED, ACCEL * delta)
+			velocity.x = move_toward(velocity.x, dir * maxSpeed, ACCEL * delta)
 		if is_on_floor() and is_on_wall():
 			velocity.y = -330.0
 		if is_on_floor() and absf(dir) > 0.1 and absf(velocity.x) < 12.0 and _turn_timer <= 0.0:

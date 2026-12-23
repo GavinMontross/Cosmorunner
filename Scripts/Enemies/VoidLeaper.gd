@@ -6,7 +6,7 @@ extends CharacterBody2D
 
 const ACCEL: float = 950.0
 const GRAVITY: float = 980.0
-const MAX_SPEED: float = 128.0
+var maxSpeed: float = 128.0
 const HOP_VY: float = -345.0
 const MAX_POUNCE_AIR_T: float = 1.15
 
@@ -15,6 +15,7 @@ var runIntoDamage: float = 2.0
 
 var _anim_t: float = 0.0
 var _pounce_cd: float = 1.2
+var _cd_scale: float = 1.0
 var _is_telegraphing: bool = false
 var _is_pouncing: bool = false
 var _pounce_air_t: float = 0.0
@@ -32,6 +33,9 @@ var _telegraph_line: Line2D
 
 
 func _ready() -> void:
+	maxSpeed *= Randomizer.get_enemy_speed_mult()
+	_cd_scale = Randomizer.get_enemy_cooldown_mult()
+	_pounce_cd *= _cd_scale
 	if not is_in_group("Enemies"):
 		add_to_group("Enemies")
 	if _sprite:
@@ -92,14 +96,14 @@ func _physics_process(delta: float) -> void:
 		if is_on_wall() or is_on_ceiling() or _pounce_air_t >= MAX_POUNCE_AIR_T:
 			_is_pouncing = false
 			_pounce_air_t = 0.0
-			_pounce_cd = 0.85
+			_pounce_cd = 0.85 * _cd_scale
 			if is_on_wall() and player and is_instance_valid(player) and player.global_position.y < global_position.y + 12.0:
 				velocity.y = minf(velocity.y, -220.0)
 			elif is_on_ceiling():
 				velocity.y = maxf(velocity.y, 40.0)
 	elif aggro and player and is_instance_valid(player):
 		var dir := float(pathfinding_component.sendMovement(self))
-		velocity.x = move_toward(velocity.x, dir * MAX_SPEED, ACCEL * delta)
+		velocity.x = move_toward(velocity.x, dir * maxSpeed, ACCEL * delta)
 		if is_on_floor() and is_on_wall():
 			velocity.y = HOP_VY
 		if is_on_floor() and absf(dir) > 0.1 and absf(velocity.x) < 12.0:
@@ -107,7 +111,7 @@ func _physics_process(delta: float) -> void:
 			if _stuck_timer >= 0.22:
 				_stuck_timer = 0.0
 				velocity.y = HOP_VY
-				velocity.x = dir * MAX_SPEED * 0.8
+				velocity.x = dir * maxSpeed * 0.8
 		else:
 			_stuck_timer = 0.0
 		if is_on_floor() and player.global_position.y < global_position.y - 44.0 and absf(player.global_position.x - global_position.x) < 72.0 and _pounce_cd > 0.2:
@@ -121,7 +125,7 @@ func _physics_process(delta: float) -> void:
 		if _patrol_timer <= 0.0 or is_on_wall():
 			_patrol_dir = -_patrol_dir
 			_patrol_timer = randf_range(1.6, 2.8)
-		velocity.x = move_toward(velocity.x, _patrol_dir * (MAX_SPEED * 0.4), ACCEL * delta)
+		velocity.x = move_toward(velocity.x, _patrol_dir * (maxSpeed * 0.4), ACCEL * delta)
 
 	move_and_slide()
 
@@ -149,7 +153,7 @@ func _start_pounce(player: Node2D) -> void:
 	_pounce_seq += 1
 	var seq := _pounce_seq
 	_is_telegraphing = true
-	_pounce_cd = 1.55
+	_pounce_cd = 1.55 * _cd_scale
 	if _telegraph_line:
 		_telegraph_line.visible = true
 		_telegraph_line.points = PackedVector2Array([Vector2.ZERO, (player.global_position - global_position).limit_length(72.0)])

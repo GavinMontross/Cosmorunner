@@ -96,7 +96,7 @@ func shoot() -> void:
 	var spread_stacks: int = GlobalScript.get_relic("spread_shot")
 	if spread_stacks > 0:
 		var pairs: int = 1 + (spread_stacks - 1) / 2
-		var extra_dmg: int = maxi(1, int(round(float(base_dmg) * 0.65)))
+		var extra_dmg: int = maxi(1, int(round(float(base_dmg) * 0.55)))
 		for p_idx in range(1, pairs + 1):
 			var ang: float = deg_to_rad(10.0 * float(p_idx))
 			for sign_v in [-1.0, 1.0]:
@@ -127,7 +127,7 @@ func shoot() -> void:
 		m.global_position = spawn_pos
 		m.speed = b_speed * 0.92
 		m.scale = Vector2(0.82, 0.82)
-		m.attackDamage = maxi(1, int(round(float(base_dmg) * 0.65)))
+		m.attackDamage = maxi(1, int(round(float(base_dmg) * 0.50)))
 		m.bonus_pierce = b_pierce
 		m.modulate = Color(1.0, 0.68, 0.35)
 		target_parent.add_child(m)
