@@ -244,6 +244,7 @@ shape = SubResource("RectangleShape2D_tn6ii")
 
 [node name="HealthComponent" parent="." instance=ExtResource("2_b7yli")]
 visible = false
+MAX_HEALTH = 22.0
 
 [node name="HitboxComponent" parent="." node_paths=PackedStringArray("health_component") instance=ExtResource("3_2516m")]
 visible = false

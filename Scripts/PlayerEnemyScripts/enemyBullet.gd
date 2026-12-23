@@ -71,21 +71,40 @@ func _physics_process(delta: float) -> void:
 	var next_pos := global_position + vel * delta
 	var space := get_world_2d().direct_space_state
 	if space:
-		var area_q := PhysicsRayQueryParameters2D.create(global_position, next_pos)
-		area_q.collide_with_areas = true
-		area_q.collide_with_bodies = false
-		var ahit := space.intersect_ray(area_q)
-		if not ahit.is_empty() and ahit["collider"] is HitboxComponent:
-			var hb: HitboxComponent = ahit["collider"]
-			if hb.name == "PlayerHitboxComponent":
-				global_position = ahit["position"]
-				_hit_player(hb)
-				return
-
 		var wall_q := PhysicsRayQueryParameters2D.create(global_position, next_pos, 4)
 		wall_q.collide_with_areas = false
 		wall_q.collide_with_bodies = true
+		wall_q.hit_from_inside = true
 		var whit := space.intersect_ray(wall_q)
+		var check_end := Vector2(whit["position"]) if not whit.is_empty() else next_pos
+
+		var step_exclude: Array[RID] = []
+		for _i in range(4):
+			var area_q := PhysicsRayQueryParameters2D.create(global_position, check_end, 1)
+			area_q.collide_with_areas = true
+			area_q.collide_with_bodies = false
+			area_q.hit_from_inside = true
+			if not step_exclude.is_empty():
+				area_q.exclude = step_exclude
+			var ahit := space.intersect_ray(area_q)
+			if ahit.is_empty():
+				break
+			var col = ahit["collider"]
+			if col is Node and col.name == "wall":
+				global_position = ahit["position"]
+				_hit_wall()
+				return
+			if col is HitboxComponent and col.name == "PlayerHitboxComponent":
+				global_position = ahit["position"]
+				_hit_player(col as HitboxComponent)
+				return
+			if ahit.has("rid") and ahit["rid"] is RID:
+				step_exclude.append(ahit["rid"])
+			elif col is CollisionObject2D:
+				step_exclude.append((col as CollisionObject2D).get_rid())
+			else:
+				break
+
 		if not whit.is_empty():
 			global_position = whit["position"]
 			_hit_wall()
@@ -108,19 +127,28 @@ func _on_area_entered(body: Area2D) -> void:
 
 
 func _hit_player(hitbox: HitboxComponent) -> void:
+	var plr := hitbox.get_parent()
+	if plr and "_parry_active_timer" in plr and plr._parry_active_timer > 0.0 and plr.has_method("parry_reflect_bullet"):
+		if plr.parry_reflect_bullet(self):
+			return
+	remove_from_group("EnemyBullets")
 	_has_hit = true
 	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
 	var attack := Attack.new()
 	attack.attack_damage = attackDamage
 	attack.knockback_force = knockbackForce
+	attack.attack_position = global_position
 	hitbox.damage(attack)
 	var col := Color(0.78, 0.32, 1.0, 0.9) if (shot_style == "purple_flame" or shot_style == "green_flame") else Color(1.0, 0.35, 0.35, 0.9)
 	_finish_impact(col)
 
 
 func _hit_wall() -> void:
+	remove_from_group("EnemyBullets")
 	_has_hit = true
 	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
 	var col := Color(0.68, 0.25, 0.95, 0.85) if (shot_style == "purple_flame" or shot_style == "green_flame") else Color(1.0, 0.55, 0.35, 0.8)
 	_finish_impact(col)
 

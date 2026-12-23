@@ -10,7 +10,10 @@ func switch() -> void:
 	is_transitioning = true
 	Engine.time_scale = 1.0
 	Juice.camera_override = false
+	Juice.zoom_override = false
 	GlobalScript.modal_ui_open = false
+	if PauseMenu._is_open:
+		PauseMenu.close_pause()
 	get_tree().paused = false
 	rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	animation_player.play("dissolve")

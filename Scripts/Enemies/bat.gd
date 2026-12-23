@@ -125,8 +125,12 @@ func _try_swoop(player: Node2D) -> void:
 	_dash_vec = (player.global_position - global_position).normalized()
 	Juice.ring(get_tree().current_scene, global_position, Color(1.0, 0.55, 0.25, 0.85), 14.0, 0.24, 1.2)
 	await get_tree().create_timer(0.24).timeout
+	if not is_inside_tree() or seq != _swoop_seq:
+		return
 	_is_telegraphing = false
-	if seq != _swoop_seq or isDead or _stun_timer > 0.0 or not is_inside_tree():
+	if isDead or _stun_timer > 0.0:
+		if not isDead and not canDash and _cooldown_timer.is_stopped():
+			_cooldown_timer.start(dashCooldown)
 		return
 	AudioManager.play_sfx("bat_attack")
 	isDashing = true
@@ -154,6 +158,7 @@ func _on_hitbox_component_area_entered(area) -> void:
 	if area is HitboxComponent and area.name == "PlayerHitboxComponent":
 		var attack := Attack.new()
 		attack.attack_damage = runIntoDamage
+		attack.attack_position = global_position
 		(area as HitboxComponent).damage(attack)
 
 
@@ -162,6 +167,11 @@ func apply_parry_stun(from_pos: Vector2, duration: float = 1.1) -> void:
 	_swoop_seq += 1
 	isDashing = false
 	_is_telegraphing = false
+	_dash_timer.stop()
+	if has_node("Sprite"):
+		$Sprite.modulate = _base_modulate
+	if not canDash and _cooldown_timer.is_stopped():
+		_cooldown_timer.start(dashCooldown)
 	var away := (global_position - from_pos).normalized()
 	if away == Vector2.ZERO:
 		away = Vector2.UP

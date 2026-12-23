@@ -10,6 +10,10 @@ script/source = "extends Control
 func _ready() -> void:
 	Engine.time_scale = 1.0
 	get_tree().paused = false
+	GlobalScript.modal_ui_open = false
+	Juice.camera_override = false
+	Juice.zoom_override = false
+	SceneTransition.is_transitioning = false
 	AudioManager.stop_all_music()
 
 func _on_play_again() -> void:
@@ -81,7 +85,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.85, 0.92, 1, 0.85)
 theme_override_font_sizes/font_size = 8
-text = "Void Titan defeated. Thanks for playing CosmoRunner!"
+text = "Sector Boss defeated. Thanks for playing CosmoRunner!"
 horizontal_alignment = 1
 
 [node name="Btns" type="HBoxContainer" parent="Center/Panel/Col"]

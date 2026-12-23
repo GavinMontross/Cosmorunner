@@ -66,6 +66,8 @@ var _current_ambience_cat: String = ""
 var _music_tween: Tween
 var _duck_tween: Tween
 var _duck_offset_db: float = 0.0
+var _main_base_db: float = MAIN_MUSIC_DB
+var _boss_base_db: float = BOSS_MUSIC_DB
 var _coin_combo: int = 0
 var _coin_last_ms: int = 0
 var _last_sfx_ms: Dictionary = {}
@@ -95,12 +97,16 @@ func _ready() -> void:
 	_main_music = AudioStreamPlayer.new()
 	_main_music.bus = "Music"
 	_main_music.stream = load("res://Assets/Sounds/John Tasoulas - Odyssey.mp3")
+	if _main_music.stream is AudioStreamMP3:
+		(_main_music.stream as AudioStreamMP3).loop = true
 	_main_music.volume_db = MAIN_MUSIC_DB
 	add_child(_main_music)
 
 	_boss_music = AudioStreamPlayer.new()
 	_boss_music.bus = "Music"
 	_boss_music.stream = load("res://Assets/Sounds/the-final-boss-battle-158700.mp3")
+	if _boss_music.stream is AudioStreamMP3:
+		(_boss_music.stream as AudioStreamMP3).loop = true
 	_boss_music.volume_db = BOSS_MUSIC_DB
 	add_child(_boss_music)
 
@@ -224,6 +230,11 @@ func play_boss_music() -> void:
 func stop_all_music() -> void:
 	if _music_tween and _music_tween.is_valid():
 		_music_tween.kill()
+	if _duck_tween and _duck_tween.is_valid():
+		_duck_tween.kill()
+	_duck_offset_db = 0.0
+	_main_base_db = MAIN_MUSIC_DB
+	_boss_base_db = BOSS_MUSIC_DB
 	for m in [_main_music, _boss_music]:
 		if m and m.playing:
 			m.stop()
@@ -243,26 +254,53 @@ func duck_music(db_drop: float = -4.0, duration: float = 0.6) -> void:
 
 func _apply_music_duck() -> void:
 	if _main_music and _main_music.playing:
-		_main_music.volume_db = MAIN_MUSIC_DB + _duck_offset_db
+		_main_music.volume_db = _main_base_db + _duck_offset_db
 	if _boss_music and _boss_music.playing:
-		_boss_music.volume_db = BOSS_MUSIC_DB + _duck_offset_db
+		_boss_music.volume_db = _boss_base_db + _duck_offset_db
+
+
+func _set_music_base_db(player: AudioStreamPlayer, db: float) -> void:
+	if player == _main_music:
+		_main_base_db = db
+	elif player == _boss_music:
+		_boss_base_db = db
+	_apply_music_duck()
+
+
+func _get_music_base_db(player: AudioStreamPlayer) -> float:
+	if player == _main_music:
+		return _main_base_db
+	if player == _boss_music:
+		return _boss_base_db
+	return player.volume_db
 
 
 func _crossfade_music(target: AudioStreamPlayer, target_db: float, other: AudioStreamPlayer) -> void:
 	if not target:
 		return
 	if target.playing and (not other or not other.playing):
-		target.volume_db = target_db + _duck_offset_db
+		if _music_tween and _music_tween.is_valid():
+			_music_tween.kill()
+		_set_music_base_db(target, target_db)
 		return
 	if _music_tween and _music_tween.is_valid():
 		_music_tween.kill()
 	_music_tween = create_tween().set_parallel(true)
 	if not target.playing:
-		target.volume_db = -50.0
+		target.volume_db = -50.0 + _duck_offset_db
 		target.play()
-	_music_tween.tween_property(target, "volume_db", target_db + _duck_offset_db, 0.45)
+		_set_music_base_db(target, -50.0)
+	var start_target_db := _get_music_base_db(target)
+	_music_tween.tween_method(func(v: float) -> void:
+		if is_instance_valid(target):
+			_set_music_base_db(target, v)
+	, start_target_db, target_db, 0.45)
 	if other and other.playing:
-		_music_tween.tween_property(other, "volume_db", -50.0, 0.45)
+		var start_other_db := _get_music_base_db(other)
+		_music_tween.tween_method(func(v: float) -> void:
+			if is_instance_valid(other):
+				_set_music_base_db(other, v)
+		, start_other_db, -50.0, 0.45)
 		_music_tween.chain().tween_callback(func() -> void:
 			if is_instance_valid(other):
 				other.stop()

@@ -10,5 +10,8 @@ func _ready():
 	if not is_inside_tree():
 		return
 	SceneTransition.switch()
+	await get_tree().create_timer(0.45).timeout
+	if not is_inside_tree():
+		return
 	get_tree().change_scene_to_file("res://Scenes/Hub.tscn")
 	SceneTransition.end()

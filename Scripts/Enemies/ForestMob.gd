@@ -76,9 +76,11 @@ func _physics_process(delta: float) -> void:
 	if _stun_timer > 0.0:
 		_stun_timer = maxf(0.0, _stun_timer - delta)
 		_was_stunned = true
-		if not bool(_cfg["flying"]):
+		if bool(_cfg["flying"]):
+			velocity = velocity.move_toward(Vector2.ZERO, 420.0 * delta)
+		else:
 			velocity.y += GRAVITY * delta
-		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
+			velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		if _spr:
 			_spr.modulate = Color(1.4, 1.35, 0.85) if int(_stun_timer * 14.0) % 2 == 0 else _base_modulate
 		move_and_slide()
@@ -136,6 +138,7 @@ func _physics_process(delta: float) -> void:
 				velocity.y = -345.0 if mob_type == "boar" else -330.0
 			_try_drop_through_platform(player)
 		else:
+			_charge_t = 0.0
 			velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 	else:
 		if aggro and player:
@@ -195,10 +198,14 @@ func _try_drop_through_platform(player: Node2D) -> void:
 func apply_parry_stun(from_pos: Vector2, duration: float = 1.1) -> void:
 	_stun_timer = maxf(_stun_timer, duration)
 	_charge_t = 0.0
-	var away := signf(global_position.x - from_pos.x)
-	if away == 0.0:
-		away = 1.0
-	velocity = Vector2(away * 220.0, -140.0)
+	if mob_type == "bee":
+		var away_vec := (global_position - from_pos).normalized()
+		velocity = away_vec * 210.0 if away_vec != Vector2.ZERO else Vector2.UP * 140.0
+	else:
+		var away := signf(global_position.x - from_pos.x)
+		if away == 0.0:
+			away = 1.0
+		velocity = Vector2(away * 220.0, -140.0)
 
 
 func _on_hitbox_component_area_entered(area: Area2D) -> void:
@@ -207,6 +214,7 @@ func _on_hitbox_component_area_entered(area: Area2D) -> void:
 	if area is HitboxComponent and area.name == "PlayerHitboxComponent":
 		var atk := Attack.new()
 		atk.attack_damage = float(_cfg.get("dmg", 2.0))
+		atk.attack_position = global_position
 		(area as HitboxComponent).damage(atk)
 
 

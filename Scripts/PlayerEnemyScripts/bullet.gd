@@ -57,25 +57,43 @@ func _physics_process(delta: float) -> void:
 	var space := get_world_2d().direct_space_state
 	if space:
 		# Check solid walls first so bullets never strike enemies through rock walls
-		var wall_q := PhysicsRayQueryParameters2D.create(global_position, next_pos, 4)
+		var orig_pos := global_position
+		var wall_q := PhysicsRayQueryParameters2D.create(orig_pos, next_pos, 4)
 		wall_q.collide_with_areas = false
 		wall_q.collide_with_bodies = true
+		wall_q.hit_from_inside = true
 		var whit := space.intersect_ray(wall_q)
 		var check_end := Vector2(whit["position"]) if not whit.is_empty() else next_pos
 
-		var area_q := PhysicsRayQueryParameters2D.create(global_position, check_end)
-		area_q.collide_with_areas = true
-		area_q.collide_with_bodies = false
-		if not _exclude_rids.is_empty():
-			area_q.exclude = _exclude_rids
-		var ahit := space.intersect_ray(area_q)
-		if not ahit.is_empty() and ahit["collider"] is HitboxComponent:
-			var hb: HitboxComponent = ahit["collider"]
-			if hb.name != "PlayerHitboxComponent" and not _hit_targets.has(hb.get_instance_id()):
-				global_position = ahit["position"]
-				_hit_hitbox(hb)
-				if _has_hit:
-					return
+		var step_exclude: Array[RID] = _exclude_rids.duplicate()
+		for _i in range(8):
+			var area_q := PhysicsRayQueryParameters2D.create(orig_pos, check_end, 2)
+			area_q.collide_with_areas = true
+			area_q.collide_with_bodies = false
+			area_q.hit_from_inside = true
+			if not step_exclude.is_empty():
+				area_q.exclude = step_exclude
+			var ahit := space.intersect_ray(area_q)
+			if ahit.is_empty():
+				break
+			var col = ahit["collider"]
+			if col is HitboxComponent:
+				var hb: HitboxComponent = col
+				if hb.name != "PlayerHitboxComponent" and not _hit_targets.has(hb.get_instance_id()):
+					global_position = ahit["position"]
+					_hit_hitbox(hb)
+					if _has_hit:
+						return
+				step_exclude.append(hb.get_rid())
+			else:
+				if ahit.has("rid") and ahit["rid"] is RID:
+					step_exclude.append(ahit["rid"])
+				elif col is CollisionObject2D:
+					step_exclude.append((col as CollisionObject2D).get_rid())
+				else:
+					break
+		if not _has_hit:
+			global_position = orig_pos
 
 		if not whit.is_empty():
 			if _bounces_left > 0:
@@ -106,7 +124,7 @@ func _steer_homing(delta: float) -> void:
 	for e in get_tree().get_nodes_in_group("Enemies"):
 		if not (e is Node2D) or not e.visible:
 			continue
-		if "isDead" in e and e.isDead:
+		if ("isDead" in e and e.isDead) or ("isDying" in e and e.isDying):
 			continue
 		var hb := e.get_node_or_null("HitboxComponent")
 		if hb and _hit_targets.has(hb.get_instance_id()):
@@ -131,7 +149,54 @@ func _on_area_entered(area: Area2D) -> void:
 		if not _hit_targets.has(area.get_instance_id()):
 			_hit_hitbox(area as HitboxComponent)
 	elif area.get_name() == "wall":
+		if _bounces_left > 0:
+			_bounces_left -= 1
+			if GlobalScript.has_synergy("prism_rail") and not bounce_bonus_applied:
+				bounce_bonus_applied = true
+				attackDamage = maxi(attackDamage + 1, int(round(float(attackDamage) * 1.5)))
+				modulate = Color(0.55, 1.0, 1.0)
+			var vel := (Vector2.RIGHT * speed).rotated(rotation)
+			var n := _estimate_wall_normal(area, vel)
+			var refl := vel.bounce(n)
+			rotation = refl.angle()
+			global_position += n * 2.0
+			var w_cur := get_tree().current_scene
+			if w_cur:
+				Juice.impact_spark(w_cur, global_position, Color(0.75, 1.0, 0.65, 0.9))
+				Juice.play_fx(w_cur, "laser_hit", global_position, {"scale": 0.35, "color": Color(0.75, 1.0, 0.65)})
+			return
 		_hit_wall()
+
+
+func _estimate_wall_normal(area: Area2D, vel: Vector2) -> Vector2:
+	var best_n := Vector2.ZERO
+	var best_d := INF
+	for c in area.get_children():
+		if c is CollisionShape2D and (c as CollisionShape2D).shape != null:
+			var cs := c as CollisionShape2D
+			var diff := global_position - cs.global_position
+			var d := diff.length()
+			if d < best_d:
+				best_d = d
+				if cs.shape is RectangleShape2D:
+					var he := (cs.shape as RectangleShape2D).size * 0.5
+					var local_d := cs.to_local(global_position)
+					var pen_x := he.x - absf(local_d.x)
+					var pen_y := he.y - absf(local_d.y)
+					if pen_x < pen_y:
+						var ln := Vector2(signf(local_d.x) if absf(local_d.x) > 0.001 else -signf(vel.x), 0.0)
+						best_n = cs.global_transform.basis_xform(ln).normalized()
+					else:
+						var ln := Vector2(0.0, signf(local_d.y) if absf(local_d.y) > 0.001 else -signf(vel.y))
+						best_n = cs.global_transform.basis_xform(ln).normalized()
+				elif diff != Vector2.ZERO:
+					best_n = diff.normalized()
+	if best_n == Vector2.ZERO:
+		if absf(vel.x) >= absf(vel.y):
+			best_n = Vector2(-signf(vel.x) if vel.x != 0.0 else 1.0, 0.0)
+		else:
+			best_n = Vector2(0.0, -signf(vel.y) if vel.y != 0.0 else 1.0)
+	return best_n
 
 
 func _hit_hitbox(hitbox: HitboxComponent) -> void:
@@ -157,6 +222,7 @@ func _hit_hitbox(hitbox: HitboxComponent) -> void:
 
 	_has_hit = true
 	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
 	_finish_impact(Color.WHITE, false)
 
 
@@ -172,7 +238,7 @@ func _try_chain_lightning(hit_owner: Node) -> void:
 	for e in get_tree().get_nodes_in_group("Enemies"):
 		if e == hit_owner or not (e is Node2D) or not e.visible:
 			continue
-		if "isDead" in e and e.isDead:
+		if ("isDead" in e and e.isDead) or ("isDying" in e and e.isDying):
 			continue
 		var d := origin.distance_to((e as Node2D).global_position)
 		if d < best_dist:
@@ -204,7 +270,7 @@ func _try_explosive_aoe(direct_owner: Node = null) -> void:
 	for e in get_tree().get_nodes_in_group("Enemies"):
 		if e == direct_owner or not (e is Node2D) or not e.visible:
 			continue
-		if "isDead" in e and e.isDead:
+		if ("isDead" in e and e.isDead) or ("isDying" in e and e.isDying):
 			continue
 		if global_position.distance_to((e as Node2D).global_position) <= radius:
 			var hb := e.get_node_or_null("HitboxComponent") as HitboxComponent
@@ -231,7 +297,7 @@ func _try_explosive_aoe(direct_owner: Node = null) -> void:
 				break
 			if e == direct_owner or not (e is Node2D) or not e.visible:
 				continue
-			if "isDead" in e and e.isDead:
+			if ("isDead" in e and e.isDead) or ("isDying" in e and e.isDying):
 				continue
 			if global_position.distance_to((e as Node2D).global_position) <= 115.0:
 				var ehb := e.get_node_or_null("HitboxComponent") as HitboxComponent
@@ -248,6 +314,7 @@ func _try_explosive_aoe(direct_owner: Node = null) -> void:
 func _hit_wall() -> void:
 	_has_hit = true
 	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
 	_try_explosive_aoe(null)
 	_finish_impact(Color(1.0, 0.82, 0.45, 0.85))
 

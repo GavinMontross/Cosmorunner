@@ -130,10 +130,13 @@ func _on_body_entered(body):
 		SceneTransition.end()
 
 
-func _on_enemy_checker_enemies_gone():
+func unlock_portal(silent: bool = false) -> void:
+	if enemies_gone:
+		return
 	enemies_gone = true
-	AudioManager.play_sfx("portal_unlock", 0.02)
-	GlobalScript.notify_portal_unlocked()
+	if not silent:
+		AudioManager.play_sfx("portal_unlock", 0.02)
+		GlobalScript.notify_portal_unlocked()
 	if _vortex:
 		_vortex.modulate = Color(0.25, 1.0, 0.72, 1.0)
 	if _vortex_core:
@@ -147,10 +150,16 @@ func _on_enemy_checker_enemies_gone():
 	if _portal_particles:
 		_portal_particles.color_ramp = _make_portal_ramp(Color(0.3, 1.0, 0.78, 0.52))
 		_portal_particles.amount = 10
-	var col := get_node_or_null("CollisionShape2D") as Node2D
-	var beacon_pos: Vector2 = col.global_position if col else global_position
-	Juice.ring(get_tree().current_scene, beacon_pos, Color(0.25, 1.0, 0.72, 0.48), 22.0, 0.45, 1.4)
+	if not silent:
+		var col := get_node_or_null("CollisionShape2D") as Node2D
+		var beacon_pos: Vector2 = col.global_position if col else global_position
+		Juice.ring(get_tree().current_scene, beacon_pos, Color(0.25, 1.0, 0.72, 0.48), 22.0, 0.45, 1.4)
 	for body in get_overlapping_bodies():
 		if body.is_in_group("player"):
 			_on_body_entered(body)
 			break
+
+
+func _on_enemy_checker_enemies_gone() -> void:
+	var silent: bool = Randomizer.is_treasure_room or (get_parent() != null and str(get_parent().name) in ["Level 4", "Level4", "Level 8", "Level8"])
+	unlock_portal(silent)

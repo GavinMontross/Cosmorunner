@@ -279,6 +279,8 @@ position = Vector2(0, -0.5)
 shape = SubResource("RectangleShape2D_body")
 
 [node name="PlayerHitboxComponent" type="Area2D" parent="." node_paths=PackedStringArray("health_component") instance=ExtResource("6_hboxscn")]
+collision_layer = 1
+collision_mask = 34
 script = ExtResource("5_hbox")
 health_component = NodePath("../HealthComponent")
 

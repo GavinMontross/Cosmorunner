@@ -1,11 +1,6 @@
 extends Node
 
-const ALL_COMBAT_LEVELS: Array[int] = [1, 2, 3, 5, 6, 7, 9, 11, 12, 13, 14]
-
-var levellist: Array[int] = []
 var completedLevels: Array[int] = []
-var staticLevels: Array[int] = [4, 8, 10]
-var nextLevel: int = 1
 var last_biome: String = ""
 var last_archetype: String = ""
 var rooms_cleared: int = 0
@@ -13,6 +8,7 @@ var last_room_had_chest: bool = false
 var last_boss_idx: int = -1
 var last_boss_arena: String = ""
 var is_boss_room: bool = false
+var is_treasure_room: bool = false
 var last_extracted_gold: int = 0
 
 
@@ -39,20 +35,19 @@ func get_enemy_dmg_bonus() -> float:
 
 func reset_run() -> void:
 	randomize()
-	levellist = ALL_COMBAT_LEVELS.duplicate()
-	levellist.shuffle()
 	completedLevels.clear()
-	nextLevel = 1
 	last_biome = ""
 	last_archetype = ""
 	rooms_cleared = 0
 	last_room_had_chest = false
 	last_boss_arena = ""
 	is_boss_room = false
+	is_treasure_room = false
 
 
 func start_run() -> Error:
 	last_extracted_gold = 0
+	is_treasure_room = false
 	GlobalScript.reset_stats()
 	reset_run()
 	GlobalScript.apply_starting_run_bonuses()
@@ -62,6 +57,7 @@ func start_run() -> Error:
 
 func extract_to_hub() -> Error:
 	last_extracted_gold = GlobalScript.bank_run_gold()
+	is_treasure_room = false
 	GlobalScript.reset_stats()
 	reset_run()
 	AudioManager.play_main_music()
@@ -75,19 +71,18 @@ func generate():
 	GlobalScript.report_bounty_progress("clear_rooms", 1)
 
 	var mod_pos := rooms_cleared % 10
-	if mod_pos == 3:
+	if mod_pos == 3 or mod_pos == 7:
+		is_treasure_room = true
 		is_boss_room = false
 		AudioManager.play_main_music()
-		return get_tree().change_scene_to_file("res://Scenes/Level 4.tscn")
-	elif mod_pos == 7:
-		is_boss_room = false
-		AudioManager.play_main_music()
-		return get_tree().change_scene_to_file("res://Scenes/Level 8.tscn")
+		return get_tree().change_scene_to_file("res://Scenes/ProceduralLevel.tscn")
 	elif (rooms_cleared + 1) % 10 == 0:
+		is_treasure_room = false
 		is_boss_room = true
 		AudioManager.play_boss_music()
 		return get_tree().change_scene_to_file("res://Scenes/ProceduralLevel.tscn")
 	else:
+		is_treasure_room = false
 		is_boss_room = false
 		AudioManager.play_main_music()
 		return get_tree().change_scene_to_file("res://Scenes/ProceduralLevel.tscn")

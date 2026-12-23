@@ -890,6 +890,7 @@ func reset_stats() -> void:
 	fire_rate = BASE_FIRE_RATE
 	boss_health = 200.0
 	boss_max_health = 200.0
+	boss_name = "VOID TITAN"
 	dash_ratio = 1.0
 	parry_ratio = 1.0
 	minerals = 0

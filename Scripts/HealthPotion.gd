@@ -1,7 +1,13 @@
 extends Area2D
 
+var _used: bool = false
+
+
 func _on_body_entered(body: Node) -> void:
-	if body.is_in_group("player"):
+	if _used or SceneTransition.is_transitioning:
+		return
+	if body.is_in_group("player") and not ("_is_dead" in body and body._is_dead):
+		_used = true
 		var max_hp := GlobalScript.get_max_health()
 		GlobalScript.set_player_health(max_hp)
 		if "health_component" in body and body.health_component:

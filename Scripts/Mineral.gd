@@ -1,13 +1,14 @@
 extends Area2D
 
 @export var value: int = 1
-@export var magnet_radius: float = 54.0
+@export var magnet_radius: float = 0.0
 
 var pop_velocity: Vector2 = Vector2.ZERO
 var _collected: bool = false
 var _time: float = 0.0
 var _base_y: float = 0.0
 var _settled: bool = true
+var _magnetizing: bool = false
 var _player: Node2D = null
 var _spin_phase: float = 0.0
 
@@ -45,14 +46,23 @@ func _ready() -> void:
 
 
 func _deferred_snap() -> void:
+	if not is_inside_tree():
+		return
 	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
 	await get_tree().physics_frame
-	if is_instance_valid(self) and _settled and not _collected:
+	if is_instance_valid(self) and is_inside_tree() and _settled and not _collected:
 		_snap_to_floor()
 
 
 func _snap_to_floor() -> void:
-	var space := get_world_2d().direct_space_state
+	if not is_inside_tree():
+		return
+	var w2d := get_world_2d()
+	if not w2d:
+		return
+	var space := w2d.direct_space_state
 	if not space:
 		return
 	var q := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -4), global_position + Vector2(0, 72), 12)
@@ -73,6 +83,30 @@ func _physics_process(delta: float) -> void:
 	var spr := get_node_or_null("Sprite2D") as Sprite2D
 	if spr and spr.hframes > 1:
 		spr.frame = int((_time * 7.5 + _spin_phase)) % spr.hframes
+
+	if not _settled and global_position.y > 1600.0:
+		queue_free()
+		return
+
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node2D
+	var effective_radius := maxf(magnet_radius, GlobalScript.get_magnet_radius())
+	if _player and is_instance_valid(_player) and not ("_is_dead" in _player and _player._is_dead) and not SceneTransition.is_transitioning:
+		var dist := global_position.distance_to(_player.global_position)
+		if dist <= effective_radius:
+			_magnetizing = true
+			pop_velocity = Vector2.ZERO
+			global_position = global_position.move_toward(_player.global_position, 220.0 * delta)
+			_base_y = position.y
+			if dist <= 12.0:
+				_collect()
+			return
+		elif _magnetizing:
+			_magnetizing = false
+			_settled = false
+	elif _magnetizing:
+		_magnetizing = false
+		_settled = false
 
 	if not _settled:
 		pop_velocity.y += 420.0 * delta
@@ -111,17 +145,6 @@ func _physics_process(delta: float) -> void:
 		_base_y = position.y
 	else:
 		position.y = _base_y + sin(_time * 4.2 + global_position.x * 0.1) * 1.5
-
-	if not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Node2D
-	if _player and is_instance_valid(_player) and not ("_is_dead" in _player and _player._is_dead) and not SceneTransition.is_transitioning:
-		var dist := global_position.distance_to(_player.global_position)
-		if dist <= GlobalScript.get_magnet_radius():
-			_settled = true
-			global_position = global_position.move_toward(_player.global_position, 220.0 * delta)
-			_base_y = position.y
-			if dist <= 12.0:
-				_collect()
 
 
 func _on_body_entered(body: Node) -> void:

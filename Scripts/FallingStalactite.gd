@@ -45,36 +45,49 @@ func _physics_process(delta: float) -> void:
 		return
 	_vy = minf(540.0, _vy + GRAVITY * delta)
 	var next_y := global_position.y + _vy * delta
-	var space := get_world_2d().direct_space_state
+	var w2d := get_world_2d()
+	var space := w2d.direct_space_state if w2d else null
 	if space:
-		# Check for Player or Enemy HitboxComponents directly below
-		var tip := global_position + Vector2(0, 18.0)
-		var next_tip := Vector2(global_position.x, next_y + 18.0)
-		var aq := PhysicsRayQueryParameters2D.create(tip, next_tip)
-		aq.collide_with_areas = true
-		aq.collide_with_bodies = false
-		var ahit := space.intersect_ray(aq)
-		if not ahit.is_empty() and ahit["collider"] is HitboxComponent:
-			var hb := ahit["collider"] as HitboxComponent
-			var oid := hb.get_instance_id()
-			if not _hit_ids.has(oid) and hb.get_parent() != self:
-				_hit_ids[oid] = true
-				var atk := Attack.new()
-				atk.attack_damage = CRUSH_DAMAGE
-				atk.is_aoe = true
-				atk.attack_position = global_position
-				hb.damage(atk)
-				global_position.y = next_y
-				_shatter()
-				return
+		var tip_off_y := 20.0 * scale.y
+		# Check for Player or Enemy HitboxComponents directly below (3 rays past non-hitbox areas)
+		for x_off in [-4.0 * scale.x, 0.0, 4.0 * scale.x]:
+			var r_from := global_position + Vector2(x_off, tip_off_y)
+			var r_to := Vector2(global_position.x + x_off, next_y + tip_off_y)
+			var excludes: Array[RID] = []
+			for _iter in range(6):
+				var aq := PhysicsRayQueryParameters2D.create(r_from, r_to, 3)
+				aq.collide_with_areas = true
+				aq.collide_with_bodies = false
+				aq.hit_from_inside = true
+				aq.exclude = excludes
+				var ahit := space.intersect_ray(aq)
+				if ahit.is_empty():
+					break
+				var collider: Object = ahit["collider"]
+				if collider is HitboxComponent:
+					var hb := collider as HitboxComponent
+					var oid := hb.get_instance_id()
+					if not _hit_ids.has(oid) and hb.get_parent() != self:
+						_hit_ids[oid] = true
+						var atk := Attack.new()
+						atk.attack_damage = CRUSH_DAMAGE
+						atk.is_aoe = true
+						atk.attack_position = global_position
+						hb.damage(atk)
+						global_position.y = next_y
+						_shatter()
+						return
+				excludes.append(ahit["rid"])
 
 		# Check for solid floor / platform impact
+		var tip := global_position + Vector2(0, tip_off_y)
+		var next_tip := Vector2(global_position.x, next_y + tip_off_y)
 		var wq := PhysicsRayQueryParameters2D.create(tip, next_tip, 12)
 		wq.collide_with_areas = false
 		wq.collide_with_bodies = true
 		var whit := space.intersect_ray(wq)
 		if not whit.is_empty():
-			global_position.y = (whit["position"] as Vector2).y - 16.0
+			global_position.y = (whit["position"] as Vector2).y - 16.0 * scale.y
 			_shatter()
 			return
 
@@ -95,6 +108,13 @@ func _shatter() -> void:
 		Juice.dust_puff(world, global_position + Vector2(0, 14), Color(0.55, 0.56, 0.62, 0.85), Vector2.UP, 8)
 		_spawn_rock_shards(world, global_position + Vector2(0, 12))
 	queue_free()
+
+
+func _add_child_if_valid(world: Variant, child: Node) -> void:
+	if is_instance_valid(world) and world is Node and (world as Node).is_inside_tree():
+		(world as Node).add_child(child)
+	elif is_instance_valid(child):
+		child.free()
 
 
 func _spawn_rock_shards(world: Node, origin: Vector2) -> void:
@@ -127,4 +147,4 @@ func _spawn_rock_shards(world: Node, origin: Vector2) -> void:
 			tw.tween_property(rb, "modulate:a", 0.0, 0.3)
 			tw.tween_callback(rb.queue_free)
 		)
-		world.call_deferred("add_child", rb)
+		call_deferred("_add_child_if_valid", world, rb)

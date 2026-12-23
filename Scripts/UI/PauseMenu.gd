@@ -54,6 +54,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if GlobalScript.modal_ui_open:
 		return
+	if SceneTransition.is_transitioning:
+		return
 	var cs := get_tree().current_scene
 	if not is_instance_valid(cs):
 		return
@@ -119,6 +121,7 @@ func _on_restart_pressed() -> void:
 	close_pause()
 	Engine.time_scale = 1.0
 	Juice.camera_override = false
+	Juice.zoom_override = false
 	GlobalScript.modal_ui_open = false
 	SceneTransition.switch()
 	await get_tree().create_timer(0.35).timeout
@@ -163,6 +166,7 @@ func _on_confirm_reset_yes() -> void:
 	close_pause()
 	Engine.time_scale = 1.0
 	Juice.camera_override = false
+	Juice.zoom_override = false
 	GlobalScript.modal_ui_open = false
 	get_tree().change_scene_to_file("res://Scenes/Hub.tscn")
 
@@ -173,6 +177,7 @@ func _on_quit_menu_pressed() -> void:
 	close_pause()
 	Engine.time_scale = 1.0
 	Juice.camera_override = false
+	Juice.zoom_override = false
 	GlobalScript.modal_ui_open = false
 	AudioManager.stop_all_music()
 	GlobalScript.reset_stats()

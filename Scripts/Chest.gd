@@ -19,7 +19,7 @@ func _ready() -> void:
 
 
 func _on_body_entered(body) -> void:
-	if _opened or not body.is_in_group("player"):
+	if _opened or SceneTransition.is_transitioning or not body.is_in_group("player") or ("_is_dead" in body and body._is_dead):
 		return
 	_opened = true
 	if chest:
@@ -53,7 +53,7 @@ func _pop_potion(spr: AnimatedSprite2D, col: CollisionShape2D) -> void:
 	tw.tween_property(spr, "position", base_pos + Vector2(0, -6), 0.18).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
 		if is_instance_valid(col):
-			col.disabled = false
+			col.set_deferred("disabled", false)
 		if is_instance_valid(spr):
 			var bob := spr.create_tween().set_loops()
 			bob.tween_property(spr, "position:y", base_pos.y - 9.0, 0.7).set_trans(Tween.TRANS_SINE)

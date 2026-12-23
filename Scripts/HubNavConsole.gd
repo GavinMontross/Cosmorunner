@@ -28,6 +28,7 @@ var _prompt: Label
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	collision_layer = 0
 	collision_mask = 1
 	monitoring = true
@@ -165,7 +166,7 @@ func _refresh_holo_colors() -> void:
 
 func _process(delta: float) -> void:
 	_holo_t += delta
-	if _holo_root:
+	if not get_tree().paused and _holo_root:
 		_holo_root.position.y = -32.0 + sin(_holo_t * 2.4) * 1.8
 		if _holo_ring1:
 			_holo_ring1.rotation = -0.25 + sin(_holo_t * 1.2) * 0.12
@@ -401,7 +402,7 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 		var ease_k := k * k * (3.0 - 2.0 * k)
 		if cam:
 			cam.zoom = prev_zoom.lerp(Vector2(0.56, 0.56), ease_k)
-			cam.offset = prev_offset.lerp(target_offset, ease_k)
+			cam.offset = prev_offset.lerp(target_offset, ease_k) + Juice.get_shake_offset()
 		if sb and sb.has_method("set_hyperdrive_intensity"):
 			sb.set_hyperdrive_intensity(ease_k * 0.55)
 		await get_tree().process_frame
@@ -482,6 +483,8 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 		# Forward horizontal lunge on the hull
 		if is_instance_valid(ship_root):
 			ship_root.position.x = orig_ship_x + sin(k * PI) * 16.0
+		if cam:
+			cam.offset = target_offset + Juice.get_shake_offset()
 		# Slide old planet rapidly left, swap at t = 0.60
 		if not swapped:
 			if is_instance_valid(orbit_planet):
@@ -529,7 +532,7 @@ func _play_hyperspace_jump(target_planet: String) -> void:
 			l.points = PackedVector2Array([Vector2(nx, float(s["y"])), Vector2(nx + slen_out * float(s["len_mult"]), float(s["y"]))])
 		if cam:
 			cam.zoom = Vector2(0.56, 0.56).lerp(prev_zoom, ease_out)
-			cam.offset = target_offset.lerp(prev_offset, ease_out)
+			cam.offset = target_offset.lerp(prev_offset, ease_out) + Juice.get_shake_offset()
 		await get_tree().process_frame
 
 	if is_instance_valid(bg_streaks_root):

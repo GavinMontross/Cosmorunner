@@ -68,6 +68,9 @@ animations = [{
 blend_mode = 1
 
 [node name="bullet" type="Area2D" groups=["bullet"]]
+collision_layer = 16
+collision_mask = 3
+monitorable = false
 script = ExtResource("1_k2ijg")
 speed = 320.0
 attackDamage = -1

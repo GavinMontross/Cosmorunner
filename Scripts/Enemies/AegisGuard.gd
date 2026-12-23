@@ -88,10 +88,8 @@ func _physics_process(delta: float) -> void:
 		if _sprite:
 			_sprite.modulate = _base_modulate if _stun_timer <= 0.0 else (Color(1.4, 1.35, 0.85) if int(_stun_timer * 14.0) % 2 == 0 else _base_modulate)
 		move_and_slide()
-		if _stun_timer > 0.0:
-			_was_stunned = true
-			return
-		_was_stunned = false
+		_was_stunned = _stun_timer > 0.0
+		return
 	elif _was_stunned:
 		_was_stunned = false
 		if _sprite:
@@ -105,6 +103,9 @@ func _physics_process(delta: float) -> void:
 			if _turn_timer <= 0.0 or _pending_dir != desired_dir:
 				_pending_dir = desired_dir
 				_turn_timer = turn_delay
+		elif desired_dir == facing_dir:
+			_turn_timer = 0.0
+			_pending_dir = facing_dir
 		if _turn_timer > 0.0:
 			_turn_timer -= delta
 			velocity.x = move_toward(velocity.x, 0.0, ACCEL * delta)
@@ -168,7 +169,8 @@ func filter_incoming_attack(attack: Attack) -> Attack:
 		reduced.attack_damage = maxf(1.0, roundf(attack.attack_damage * 0.25))
 		reduced.knockback_force = attack.knockback_force
 		reduced.attack_position = attack.attack_position
-		velocity.x += facing_dir * 65.0
+		reduced.is_crit = attack.is_crit
+		velocity.x -= facing_dir * 65.0
 		var world := get_tree().current_scene
 		if world:
 			var shield_pos := global_position + Vector2(facing_dir * 14.0, 0.0)
@@ -185,6 +187,7 @@ func _on_hitbox_component_area_entered(area: Area2D) -> void:
 	if area is HitboxComponent and area.name == "PlayerHitboxComponent":
 		var atk := Attack.new()
 		atk.attack_damage = runIntoDamage
+		atk.attack_position = global_position
 		(area as HitboxComponent).damage(atk)
 
 

@@ -8,6 +8,7 @@
 size = Vector2(28, 28)
 
 [node name="ShipTerminal" type="Area2D"]
+process_mode = 3
 collision_layer = 0
 script = ExtResource("1_ht")
 
@@ -157,6 +158,6 @@ theme_override_constants/separation = 5
 
 [node name="CloseBtn" type="Button" parent="ShopLayer/Root/Center/Panel/Col"]
 layout_mode = 2
-text = "CLOSE"
+text = "CLOSE [ESC]"
 
 [connection signal="pressed" from="ShopLayer/Root/Center/Panel/Col/CloseBtn" to="." method="close_shop"]

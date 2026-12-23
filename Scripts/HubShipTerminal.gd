@@ -17,6 +17,7 @@ var _active_tab: String = "SHIP"
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	if _glow:
 		_glow.texture = Juice.get_glow_tex()
 		_glow.material = Juice.get_add_mat()

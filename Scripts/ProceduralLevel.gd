@@ -12,6 +12,7 @@ const BOSS_SCN_VOID_TITAN := preload("res://Scenes/Enemies/boss.tscn")
 const BOSS_SCN_VARIANT := preload("res://Scenes/Enemies/BossVariant.tscn")
 const BOSS_SCN_SPIRIT_BOXER := preload("res://Scenes/Enemies/SpiritBoxerBoss.tscn")
 const SCN_STALACTITE := preload("res://Scenes/FallingStalactite.tscn")
+const SCN_HEAL_PAD := preload("res://Scenes/HealPad.tscn")
 const BOSS_VARIANT_TYPES: Array[String] = ["cryo", "solaris", "matriarch", "juggernaut"]
 
 const TILESET_DEFS := {
@@ -178,6 +179,15 @@ func _pick_biome_and_archetype() -> void:
 		Randomizer.last_biome = biome_key
 		return
 
+	if Randomizer.is_treasure_room:
+		var t_pool := planet_biomes.filter(func(b: String) -> bool: return b != Randomizer.last_biome)
+		if t_pool.is_empty():
+			t_pool = planet_biomes
+		biome_key = String(t_pool.pick_random())
+		Randomizer.last_biome = biome_key
+		room_archetype = "treasure_sanctuary"
+		return
+
 	var b_pool := planet_biomes.filter(func(b: String) -> bool: return b != Randomizer.last_biome)
 	if b_pool.is_empty():
 		b_pool = planet_biomes
@@ -204,6 +214,16 @@ func _generate_room() -> void:
 	var mineral_spots: Array[Vector3] = []
 
 	match room_archetype:
+		"treasure_sanctuary":
+			w = 26
+			h = 16
+			_init_shell(w, h)
+			_oneway(4, 8, h - 6)
+			_oneway(w - 9, w - 5, h - 6)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 4, h - 2)
+			_place_lanterns(w, [6, 13, 20])
+
 		"bowl":
 			w = randi_range(34, 40)
 			h = randi_range(18, 20)
@@ -381,8 +401,9 @@ func _generate_room() -> void:
 					mineral_spots.append(Vector3(6, y, 1))
 					enemy_spots.append(Vector3(8, y - 2, 2 if y < h - 8 else 0))
 				else:
-					_oneway(mid + 3, w - 5, y)
-					enemy_spots.append(Vector3(w - 8, y - 2, 0 if y > 12 else 1))
+					var rx_end := (w - 9) if y <= 10 else (w - 5)
+					_oneway(mid + 3, rx_end, y)
+					enemy_spots.append(Vector3(mid + 4 if y <= 10 else w - 8, y - 2, 0 if y > 12 else 1))
 				left_side = not left_side
 				y -= 4
 			player_tile = Vector2(4, h - 2)
@@ -545,11 +566,11 @@ func _generate_room() -> void:
 			_fill_rect(mid - 3, h - 12, mid + 3, h - 10)
 			_oneway(4, 9, h - 6)
 			_oneway(w - 10, w - 5, h - 6)
-			_oneway(mid - 6, mid + 6, h - 5)
+			_oneway(16, w - 17, h - 5)
 			player_tile = Vector2(4, h - 2)
 			exit_tile = Vector2(w - 5, h - 2)
 			_place_lanterns(w, [7, mid, w - 8])
-			mineral_spots.append(Vector3(mid, h - 13, 2))
+			mineral_spots.append(Vector3(mid, h - 12, 2))
 			enemy_spots.append(Vector3(12, h - 9, 0))
 			enemy_spots.append(Vector3(w - 13, h - 9, 0))
 			enemy_spots.append(Vector3(mid, h - 3, 0))
@@ -611,6 +632,11 @@ func _generate_room() -> void:
 		set_meta("boss_portal_left", Vector2(cx - 64.0, fy))
 		set_meta("boss_portal_right", Vector2(cx + 64.0, fy))
 		_finalize_boss_room(w, h, player_tile, boss_tile)
+		return
+
+	if Randomizer.is_treasure_room:
+		_spawn_biome_decor(w, h, false)
+		_finalize_treasure_room(w, h, player_tile, exit_tile)
 		return
 
 	for ms in mineral_spots:
@@ -714,6 +740,8 @@ func _oneway(x0: int, x1: int, y: int) -> void:
 	if x1 < x0:
 		return
 	for x in range(x0, x1 + 1):
+		if y >= 0 and y < _solid_grid.size() and x >= 0 and x < _solid_grid[y].size() and bool(_solid_grid[y][x]):
+			continue
 		_tm.set_cell(0, Vector2i(x, y), 0, _t_oneway if x % 2 == 0 else _t_oneway_alt)
 
 
@@ -725,6 +753,22 @@ func _is_clear_floor_spot(tx: int, floor_y: int) -> bool:
 		return false
 	for ox in _occupied_x:
 		if absf(float(tx) - ox) < 2.2:
+			return false
+	return true
+
+
+func _is_clear_saw_span(tx: int, floor_y: int) -> bool:
+	for x in range(tx - 2, tx + 3):
+		if floor_y < 0 or floor_y >= _solid_grid.size() or floor_y - 1 < 0:
+			return false
+		if x < 0 or x >= _solid_grid[floor_y].size():
+			return false
+		if not bool(_solid_grid[floor_y][x]) or bool(_solid_grid[floor_y - 1][x]):
+			return false
+		var td_floor := _tm.get_cell_tile_data(0, Vector2i(x, floor_y))
+		if td_floor == null or td_floor.get_collision_polygons_count(0) <= 0:
+			return false
+		if _tm.get_cell_source_id(0, Vector2i(x, floor_y - 1)) != -1:
 			return false
 	return true
 
@@ -748,7 +792,7 @@ func _spawn_lanterns(w: int) -> void:
 		_lantern_idx += 1
 		if biome_key in ["foozle_lab", "foozle_reactor"]:
 			var fixture := Node2D.new()
-			fixture.name = "Lantern" if _lantern_idx == 1 else "Lantern%d" % _lantern_idx
+			fixture.name = "LabFixture" if _lantern_idx == 1 else "LabFixture%d" % _lantern_idx
 			fixture.position = Vector2(lx * 16 + 8, ceil_bottom_y * 16)
 			add_child(fixture)
 
@@ -868,7 +912,7 @@ func _spawn_room_relics(w: int, h: int) -> void:
 	else:
 		should_spawn = randf() < 0.20
 
-	Randomizer.last_room_had_chest = should_spawn
+	Randomizer.last_room_had_chest = false
 	if not should_spawn:
 		return
 
@@ -886,6 +930,7 @@ func _spawn_room_relics(w: int, h: int) -> void:
 		chest.set("relic_id", keys[0])
 		chest.set("gold_cost", 12 + Randomizer.get_loop() * 4)
 		add_child(chest)
+		Randomizer.last_room_had_chest = true
 		break
 
 
@@ -1011,10 +1056,17 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 				for tx in range(10, w - 8, 9):
 					if traps >= 2 or not _is_clear_floor_spot(tx, floor_y):
 						continue
-					_occupied_x.append(float(tx))
+					var htype := "spikes"
+					if traps == 1 and _is_clear_saw_span(tx, floor_y):
+						htype = "saw"
+					if htype == "saw":
+						for sx in range(tx - 2, tx + 3):
+							_occupied_x.append(float(sx))
+					else:
+						_occupied_x.append(float(tx))
 					var haz := Area2D.new()
 					haz.set_script(haz_scr)
-					haz.set("hazard_type", "spikes" if traps == 0 else "saw")
+					haz.set("hazard_type", htype)
 					haz.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
 					add_child(haz)
 					traps += 1
@@ -1063,11 +1115,78 @@ func _finalize_room(w: int, h: int, player_tile: Vector2, exit_tile: Vector2) ->
 	lp.enabled = false
 	lp.color = Color(0.25, 1.0, 0.65)
 	lp.energy = 0.85
+	lp.texture = Juice.get_glow_tex()
+	lp.texture_scale = 1.35
 	lp.script = load("res://Scripts/LevelPass.gd")
 	add_child(lp)
 
 	ec.connect("enemies_gone", Callable(nl, "_on_enemy_checker_enemies_gone"))
 	ec.connect("enemies_gone", Callable(lp, "_on_enemy_checker_enemies_gone"))
+
+
+func _finalize_treasure_room(w: int, h: int, player_tile: Vector2, exit_tile: Vector2) -> void:
+	var player := _scn_player.instantiate() as Node2D
+	player.name = "Player"
+	player.position = Vector2(player_tile.x * 16 + 8, player_tile.y * 16 - 10)
+	add_child(player)
+
+	var cam := Camera2D.new()
+	cam.name = "Camera2D"
+	cam.zoom = Vector2.ONE
+	cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
+	cam.limit_left = 12
+	cam.limit_top = 12
+	cam.limit_right = w * 16 - 12
+	cam.limit_bottom = h * 16 - 12
+	cam.limit_smoothed = false
+	cam.position_smoothing_enabled = true
+	player.add_child(cam)
+	cam.reset_smoothing()
+
+	var floor_y := float(h - 2) * 16.0
+
+	var hp := SCN_HEAL_PAD.instantiate() as Node2D
+	hp.name = "HealPad"
+	hp.position = Vector2(7.0 * 16.0 + 8.0, floor_y)
+	add_child(hp)
+
+	for i in 2:
+		var cx := 11 if i == 0 else 15
+		var c := _scn_chest.instantiate() as Area2D
+		c.name = "UpgradeChest_Choice%d" % (i + 1)
+		c.position = Vector2(float(cx) * 16.0 + 8.0, floor_y)
+		c.set("gold_cost", 0)
+		c.set("choice_group", "milestone_choice")
+		c.set("show_relic_in_prompt", true)
+		c.set("prioritize_impactful", true)
+		add_child(c)
+
+	var bonus := _scn_chest.instantiate() as Area2D
+	bonus.name = "UpgradeChest_Bonus"
+	bonus.position = Vector2(19.0 * 16.0 + 8.0, floor_y)
+	var base_cost := 18 if (Randomizer.rooms_cleared % 10) == 3 else 24
+	bonus.set("gold_cost", base_cost + Randomizer.get_loop() * 6)
+	bonus.set("show_relic_in_prompt", false)
+	bonus.set("prioritize_impactful", true)
+	add_child(bonus)
+
+	var nl := _scn_next_level.instantiate() as Area2D
+	nl.name = "NextLevel"
+	nl.position = Vector2(exit_tile.x * 16 + 8, exit_tile.y * 16)
+	add_child(nl)
+
+	var lp := PointLight2D.new()
+	lp.name = "LevelPass"
+	lp.position = Vector2(exit_tile.x * 16 + 8, exit_tile.y * 16 - 16)
+	lp.enabled = true
+	lp.color = Color(0.25, 1.0, 0.65)
+	lp.energy = 0.85
+	lp.texture = Juice.get_glow_tex()
+	lp.texture_scale = 1.35
+	lp.script = load("res://Scripts/LevelPass.gd")
+	add_child(lp)
+
+	nl.unlock_portal(true)
 
 
 func _finalize_boss_room(w: int, h: int, player_tile: Vector2, boss_tile: Vector2) -> void:
@@ -1092,12 +1211,13 @@ func _finalize_boss_room(w: int, h: int, player_tile: Vector2, boss_tile: Vector
 	var pool := [0, 1, 2, 3, 4, 5].filter(func(i: int) -> bool: return i != Randomizer.last_boss_idx)
 	var pick: int = pool.pick_random()
 	Randomizer.last_boss_idx = pick
+	var floor_y := float(h - 2) * 16.0
 	var boss_world := Vector2(boss_tile.x * 16.0 + 8.0, boss_tile.y * 16.0)
 
 	if pick == 0:
 		var b := BOSS_SCN_VOID_TITAN.instantiate() as Node2D
 		b.name = "boss"
-		b.position = boss_world
+		b.position = Vector2(boss_world.x, floor_y - 66.0)
 		add_child(b)
 		var hc := b.get_node_or_null("HealthComponent")
 		if hc:
@@ -1105,12 +1225,17 @@ func _finalize_boss_room(w: int, h: int, player_tile: Vector2, boss_tile: Vector
 	elif pick == 5:
 		var sb := BOSS_SCN_SPIRIT_BOXER.instantiate() as Node2D
 		sb.name = "boss"
-		sb.position = boss_world
+		sb.position = Vector2(boss_world.x, floor_y - 32.0)
 		add_child(sb)
 	else:
 		var vtype: String = BOSS_VARIANT_TYPES[pick - 1]
 		var bv := BOSS_SCN_VARIANT.instantiate() as Node2D
 		bv.name = "boss"
 		bv.set("boss_type", vtype)
-		bv.position = boss_world + (Vector2(0, -32) if vtype in ["cryo", "matriarch"] else Vector2.ZERO)
+		if vtype in ["cryo", "matriarch"]:
+			bv.position = Vector2(boss_world.x, floor_y - 64.0)
+		elif vtype == "solaris":
+			bv.position = Vector2(boss_world.x, floor_y - 37.0)
+		else:
+			bv.position = Vector2(boss_world.x, floor_y - 32.0)
 		add_child(bv)

@@ -41,6 +41,24 @@ func _process(_delta: float) -> void:
 func shoot() -> void:
 	var muzzle_pos: Vector2 = $muzzle.global_position
 	var aim_dir := Vector2.RIGHT.rotated(global_rotation)
+	var spawn_pos: Vector2 = muzzle_pos
+	var space := get_world_2d().direct_space_state
+	if space:
+		var wall_q := PhysicsRayQueryParameters2D.create(global_position, muzzle_pos, 4)
+		wall_q.collide_with_areas = false
+		wall_q.collide_with_bodies = true
+		wall_q.hit_from_inside = true
+		var whit := space.intersect_ray(wall_q)
+		if not whit.is_empty():
+			spawn_pos = Vector2(whit["position"]) - aim_dir * 2.0
+		else:
+			var hb_q := PhysicsRayQueryParameters2D.create(global_position, muzzle_pos, 2)
+			hb_q.collide_with_areas = true
+			hb_q.collide_with_bodies = false
+			hb_q.hit_from_inside = true
+			var hhit := space.intersect_ray(hb_q)
+			if not hhit.is_empty() and hhit["collider"] is HitboxComponent and hhit["collider"].name != "PlayerHitboxComponent":
+				spawn_pos = global_position
 
 	var wdef := GlobalScript.get_weapon_def()
 	var cdef: Dictionary = GlobalScript.COSMETIC_DEFS.get(GlobalScript.equipped_cosmetic, GlobalScript.COSMETIC_DEFS["eva_standard"])
@@ -66,7 +84,7 @@ func shoot() -> void:
 
 		var b := bullet.instantiate()
 		b.rotation = global_rotation + offset_ang
-		b.global_position = muzzle_pos
+		b.global_position = spawn_pos
 		b.speed = b_speed
 		b.attackDamage = base_dmg
 		b.bonus_pierce = b_pierce
@@ -84,7 +102,7 @@ func shoot() -> void:
 			for sign_v in [-1.0, 1.0]:
 				var sb = bullet.instantiate()
 				sb.rotation = global_rotation + ang * sign_v
-				sb.global_position = muzzle_pos
+				sb.global_position = spawn_pos
 				sb.speed = b_speed
 				sb.scale = Vector2(0.88, 0.88)
 				sb.attackDamage = extra_dmg
@@ -94,7 +112,7 @@ func shoot() -> void:
 		if spread_stacks % 2 == 0:
 			var extra_b = bullet.instantiate()
 			extra_b.rotation = global_rotation + deg_to_rad(randf_range(-6.0, 6.0))
-			extra_b.global_position = muzzle_pos
+			extra_b.global_position = spawn_pos
 			extra_b.speed = b_speed
 			extra_b.scale = Vector2(0.88, 0.88)
 			extra_b.attackDamage = extra_dmg
@@ -106,14 +124,15 @@ func shoot() -> void:
 	if GlobalScript.has_synergy("swarm_matrix"):
 		var m := bullet.instantiate()
 		m.rotation = global_rotation + deg_to_rad(randf_range(-16.0, 16.0))
-		m.global_position = muzzle_pos
+		m.global_position = spawn_pos
 		m.speed = b_speed * 0.92
 		m.scale = Vector2(0.82, 0.82)
 		m.attackDamage = maxi(1, int(round(float(base_dmg) * 0.65)))
+		m.bonus_pierce = b_pierce
 		m.modulate = Color(1.0, 0.68, 0.35)
 		target_parent.add_child(m)
 
-	_spawn_muzzle_flash(muzzle_pos, aim_dir)
+	_spawn_muzzle_flash(spawn_pos, aim_dir)
 	_play_recoil()
 
 	var kick_amt := 2.6 if GlobalScript.equipped_weapon in ["scatter_cannon", "rail_lance"] else 1.5

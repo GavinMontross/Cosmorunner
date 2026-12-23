@@ -20,6 +20,8 @@ func _ready() -> void:
 func _is_owner_incapacitated(owner_enemy: Node) -> bool:
 	if not owner_enemy or not owner_enemy.visible:
 		return true
+	if owner_enemy.has_meta("spawning_in") or not owner_enemy.is_physics_processing():
+		return true
 	if ("isDead" in owner_enemy and owner_enemy.isDead) or ("isDying" in owner_enemy and owner_enemy.isDying):
 		return true
 	if "_stun_timer" in owner_enemy and float(owner_enemy._stun_timer) > 0.0:

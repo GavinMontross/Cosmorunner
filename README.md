@@ -15,6 +15,28 @@
 
 ---
 
+## Download
+
+Grab the latest standalone build from [GitHub Releases](https://github.com/GavinMontross/Cosmorunner/releases/latest):
+
+| Platform | Architecture | Download |
+| :--- | :--- | :--- |
+| **Windows** | x86_64 | [**CosmoRunner-Windows.exe**](https://github.com/GavinMontross/Cosmorunner/releases/latest/download/CosmoRunner-Windows.exe) |
+| **macOS** | Universal (Apple Silicon & Intel) | [**CosmoRunner-macOS.dmg**](https://github.com/GavinMontross/Cosmorunner/releases/latest/download/CosmoRunner-macOS.dmg) |
+
+<details>
+<summary>First-launch notes (Windows SmartScreen &amp; macOS Gatekeeper)</summary>
+
+Because these standalone indie builds are not signed with a paid Microsoft Authenticode or Apple Developer ID certificate, your OS may prompt you on first launch:
+
+- **Windows:** Double-click `CosmoRunner-Windows.exe`. If Windows Defender SmartScreen appears, click **More info** → **Run anyway**.
+- **macOS:** Open `CosmoRunner-macOS.dmg` and drag `CosmoRunner.app` into **Applications**. On first launch, right-click `CosmoRunner.app` → **Open** (or allow it under **System Settings → Privacy & Security → Open Anyway**). If macOS still reports the app as damaged due to quarantine flags, run:
+  ```bash
+  xattr -cr /Applications/CosmoRunner.app
+  ```
+
+</details>
+
 ## Overview
 
 Drop from your starship onto hostile alien worlds, fight through procedurally generated sectors, stack game-changing relics, and deflect incoming fire with your Energy Parry. Defeat each planet's boss to make the call: **extract with your gold** to upgrade your ship, arsenal, and suits—or **push deeper** into escalating endless loops for higher multipliers and bigger bounties.

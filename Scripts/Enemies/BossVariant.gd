@@ -57,8 +57,10 @@ var _spiral_angle: float = 0.0
 var _rush_timer: float = 0.0
 var _rush_dir: float = 1.0
 var _was_in_air: bool = false
+var _solaris_leaping: bool = false
 var _player: Node2D = null
 var _accent: Color = Color.CYAN
+var _base_modulate: Color = Color.WHITE
 var _base_scale: Vector2 = Vector2.ONE
 var _is_flying: bool = false
 var _base_speed: float = 100.0
@@ -91,6 +93,7 @@ func _ready() -> void:
 		_spr.frame = 0
 		_spr.offset = cfg.get("offset", Vector2.ZERO)
 		_spr.modulate = _accent.lerp(Color.WHITE, 0.32)
+		_base_modulate = _spr.modulate
 		var sc := float(cfg["scale"])
 		_spr.scale = Vector2(sc, sc)
 		_base_scale = _spr.scale
@@ -282,6 +285,18 @@ func _process_grounded(delta: float, enraged: bool) -> void:
 		velocity.y = -345.0
 
 	move_and_slide()
+	if boss_type == "solaris":
+		if not is_on_floor():
+			_was_in_air = true
+		elif _solaris_leaping and _was_in_air:
+			_solaris_leaping = false
+			_was_in_air = false
+			Juice.shake(0.2)
+			Juice.play_fx(get_tree().current_scene, "fire_sparks", global_position + Vector2(0, 10), {"scale": 0.55, "color": _accent})
+			_fire_bullet(0.0, 155.0, _accent)
+			_fire_bullet(PI, 155.0, _accent)
+		else:
+			_was_in_air = false
 
 
 func _try_drop_through_platform() -> void:
@@ -292,26 +307,20 @@ func _try_drop_through_platform() -> void:
 	var space := get_world_2d().direct_space_state
 	if not space:
 		return
-	var q_solid := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0, 28), 4)
+	var foot_y := float(BOSS_CONFIG.get(boss_type, {}).get("body_h", 46.0)) * 0.5
+	var ray_from := global_position + Vector2(0, maxf(0.0, foot_y - 6.0))
+	var ray_to := global_position + Vector2(0, foot_y + 14.0)
+	var q_solid := PhysicsRayQueryParameters2D.create(ray_from, ray_to, 4)
 	q_solid.collide_with_areas = false
 	if not space.intersect_ray(q_solid).is_empty():
 		return
-	var q_plat := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0, 28), 8)
+	var q_plat := PhysicsRayQueryParameters2D.create(ray_from, ray_to, 8)
 	q_plat.collide_with_areas = false
 	if not space.intersect_ray(q_plat).is_empty():
 		_drop_through_timer = 0.24
 		set_collision_mask_value(4, false)
 		position.y += 2.0
 		velocity.y = maxf(velocity.y, 70.0)
-
-	if boss_type == "solaris" and is_on_floor() and _was_in_air:
-		_was_in_air = false
-		Juice.shake(0.2)
-		Juice.play_fx(get_tree().current_scene, "fire_sparks", global_position + Vector2(0, 10), {"scale": 0.55, "color": _accent})
-		_fire_bullet(0.0, 155.0, _accent)
-		_fire_bullet(PI, 155.0, _accent)
-	else:
-		_was_in_air = not is_on_floor()
 
 
 func _perform_attack(enraged: bool) -> void:
@@ -336,7 +345,8 @@ func _perform_attack(enraged: bool) -> void:
 				velocity.y = -350.0
 				if _player:
 					velocity.x = signf(_player.global_position.x - global_position.x) * 180.0
-				_was_in_air = true
+				_solaris_leaping = true
+				_was_in_air = false
 			else:
 				var count := 7 if enraged else 5
 				for i in count:
@@ -407,28 +417,33 @@ func _on_hitbox_component_area_entered(area: Area2D) -> void:
 	if area is HitboxComponent and area.name == "PlayerHitboxComponent":
 		var atk := Attack.new()
 		atk.attack_damage = 3.0
+		atk.attack_position = global_position
 		(area as HitboxComponent).damage(atk)
 
 
 func apply_parry_stun(from_pos: Vector2, duration: float = 0.35) -> void:
 	_stun_timer = maxf(_stun_timer, minf(duration, 0.35))
 	_rush_timer = 0.0
+	_solaris_leaping = false
 	var away := signf(global_position.x - from_pos.x)
 	if away == 0.0:
 		away = 1.0
 	velocity = Vector2(away * 140.0, -70.0 if not _is_flying else 0.0)
 	if _spr:
-		Juice.flash(_spr, Color(1.6, 1.45, 0.85, 1.0), 0.16)
+		Juice.flash(_spr, Color(1.6, 1.45, 0.85, 1.0), 0.16, _base_modulate)
 
 
 func _on_boss_die() -> void:
 	isDying = true
 	isDead = true
+	remove_from_group("Enemies")
+	collision_layer = 0
 	if has_node("HitboxComponent"):
 		$HitboxComponent.set_deferred("monitorable", false)
 		$HitboxComponent.set_deferred("monitoring", false)
 	AudioManager.play_sfx("golem_attack")
 	if _spr and is_instance_valid(_spr):
+		Juice.stop_pop(_spr)
 		var tw := _spr.create_tween()
 		tw.set_parallel(true)
 		tw.tween_property(_spr, "modulate:a", 0.0, 0.32)

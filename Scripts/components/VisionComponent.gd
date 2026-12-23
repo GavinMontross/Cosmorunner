@@ -8,6 +8,12 @@ var playerDetected: bool = false
 var _memory_timer: float = 0.0
 
 
+func _ready() -> void:
+	collision_layer = 0
+	collision_mask = 1
+	monitorable = false
+
+
 func _process(delta: float) -> void:
 	if isOverlapping():
 		playerDetected = true

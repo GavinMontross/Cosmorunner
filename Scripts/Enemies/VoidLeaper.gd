@@ -72,10 +72,8 @@ func _physics_process(delta: float) -> void:
 		if _sprite:
 			_sprite.modulate = _base_modulate if _stun_timer <= 0.0 else (Color(1.4, 1.35, 0.85) if int(_stun_timer * 14.0) % 2 == 0 else _base_modulate)
 		move_and_slide()
-		if _stun_timer > 0.0:
-			_was_stunned = true
-			return
-		_was_stunned = false
+		_was_stunned = _stun_timer > 0.0
+		return
 	elif _was_stunned:
 		_was_stunned = false
 		if _sprite:
@@ -159,10 +157,12 @@ func _start_pounce(player: Node2D) -> void:
 		Juice.squash(_sprite, Vector2.ONE, 0.20, 0.32)
 
 	await get_tree().create_timer(0.38).timeout
+	if not is_inside_tree() or seq != _pounce_seq:
+		return
 	_is_telegraphing = false
-	if _telegraph_line:
+	if is_instance_valid(_telegraph_line):
 		_telegraph_line.visible = false
-	if seq != _pounce_seq or isDead or _stun_timer > 0.0 or not is_inside_tree():
+	if isDead or _stun_timer > 0.0:
 		return
 
 	var p := pathfinding_component.get_player() if pathfinding_component else null
@@ -203,6 +203,7 @@ func _on_hitbox_component_area_entered(area: Area2D) -> void:
 	if area is HitboxComponent and area.name == "PlayerHitboxComponent":
 		var atk := Attack.new()
 		atk.attack_damage = runIntoDamage
+		atk.attack_position = global_position
 		(area as HitboxComponent).damage(atk)
 
 

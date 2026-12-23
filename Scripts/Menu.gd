@@ -23,6 +23,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	GlobalScript.modal_ui_open = false
 	Juice.camera_override = false
+	Juice.zoom_override = false
 	SceneTransition.is_transitioning = false
 	AudioManager.stop_all_music()
 
@@ -43,6 +44,8 @@ func _ready() -> void:
 
 	_load_settings()
 	if _audio:
+		if _audio.stream is AudioStreamMP3:
+			(_audio.stream as AudioStreamMP3).loop = true
 		_audio.play()
 
 

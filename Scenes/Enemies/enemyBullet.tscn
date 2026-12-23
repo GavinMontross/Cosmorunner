@@ -83,7 +83,10 @@ animations = [{
 "speed": 10.0
 }]
 
-[node name="bullet" type="Area2D" groups=["bullet"]]
+[node name="bullet" type="Area2D"]
+collision_layer = 32
+collision_mask = 1
+monitorable = false
 script = ExtResource("1_q0s0x")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]

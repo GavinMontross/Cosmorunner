@@ -51,8 +51,10 @@ func damage(attack: Attack):
 			playerhitflash.play("hitflash")
 	elif parent_node.is_in_group("breakable"):
 		var spr := parent_node.get_node_or_null("Sprite2D") as CanvasItem
-		if spr:
+		if spr and spr.visible:
 			Juice.pop(spr, 1.18, 0.1)
+		elif "_custom_root" in parent_node and is_instance_valid(parent_node._custom_root):
+			Juice.pop(parent_node._custom_root, 1.18, 0.1)
 	else:
 		# Enemy hit splash, flash, pop, hitstop, and floating damage number
 		AtmosphereManager.wake_enemy(parent_node)
@@ -62,12 +64,13 @@ func damage(attack: Attack):
 		var spr := parent_node.get_node_or_null("Sprite") as CanvasItem
 		if spr == null:
 			spr = parent_node.get_node_or_null("Sprite2D") as CanvasItem
+		var rest_col = parent_node.get("_base_modulate") if "_base_modulate" in parent_node else null
 		if spr:
-			Juice.flash(spr, Color(2.5, 2.5, 2.5, 1.0), 0.08)
+			Juice.flash(spr, Color(2.5, 2.5, 2.5, 1.0), 0.08, rest_col)
 			Juice.pop(spr, 1.12, 0.10)
 		if attack.is_crit:
 			if spr:
-				Juice.flash(spr, Color(3.0, 2.3, 0.65, 1.0), 0.09)
+				Juice.flash(spr, Color(3.0, 2.3, 0.65, 1.0), 0.09, rest_col)
 			Juice.ring(get_tree().current_scene, parent_node.global_position, Color(1.0, 0.88, 0.22, 0.85), 11.0, 0.16, 1.4)
 			AudioManager.play_sfx("crit_hit", 0.05)
 			Juice.hitstop(0.022)
@@ -118,6 +121,12 @@ func die():
 		SceneTransition.end()
 	elif get_parent().is_in_group("boss"):
 		emit_signal("bossDie")
+		var bworld := get_tree().current_scene
+		for m in get_tree().get_nodes_in_group("Enemies"):
+			if is_instance_valid(m) and m != get_parent() and not m.is_in_group("boss"):
+				if bworld and m is Node2D:
+					Juice.play_fx(bworld, "death_burst", (m as Node2D).global_position, {"scale": 0.45})
+				m.queue_free()
 		GlobalScript.run_kills += 1
 		GlobalScript.add_combo(3)
 		GlobalScript.trigger_frenzy()
@@ -148,6 +157,8 @@ func die():
 		if get_parent().has_method("trigger_fall"):
 			return
 		await get_tree().create_timer(0.35).timeout
+		if not is_inside_tree():
+			return
 		if is_instance_valid(get_parent()):
 			get_parent().queue_free()
 	else:
@@ -160,6 +171,8 @@ func die():
 		_drop_minerals(get_parent().global_position)
 		_try_lifesteal()
 		await get_tree().create_timer(0.85).timeout
+		if not is_inside_tree():
+			return
 		if is_instance_valid(get_parent()):
 			get_parent().queue_free()
 

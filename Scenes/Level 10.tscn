@@ -1,4 +1,4 @@
-[gd_scene load_steps=22 format=3 uid="uid://bhnfmhxvl2bax"]
+[gd_scene load_steps=21 format=3 uid="uid://bhnfmhxvl2bax"]
 
 [ext_resource type="Texture2D" uid="uid://bych5ukuaatj7" path="res://Assets/CaveBackgrounds & Stuff/awesomeCavePixelArt.png" id="1_1eda7"]
 [ext_resource type="PackedScene" path="res://Scenes/Player/Astronaut.tscn" id="2_pl8pi"]
@@ -7,7 +7,6 @@
 [ext_resource type="TileSet" uid="uid://c2idcledugybt" path="res://Tilesets/Crystals.tres" id="5_o6sg2"]
 [ext_resource type="Script" path="res://Scripts/Enemies/EnemyChecker.gd" id="6_tevrj"]
 [ext_resource type="Script" path="res://Scripts/BossArenaSpawner.gd" id="10_spn"]
-[ext_resource type="PackedScene" uid="uid://cfmwn1icgxwja" path="res://Scenes/Enemies/boss.tscn" id="7_qh358"]
 
 [sub_resource type="Gradient" id="Gradient_wq5tv"]
 offsets = PackedFloat32Array(0.185629, 0.667665)
@@ -148,9 +147,6 @@ shape = SubResource("RectangleShape2D_idwv5")
 [node name="CollisionShape2D4" type="CollisionShape2D" parent="wall"]
 position = Vector2(-4.3125, 261)
 shape = SubResource("RectangleShape2D_0tsau")
-
-[node name="boss" parent="." instance=ExtResource("7_qh358")]
-position = Vector2(62, 188)
 
 [node name="Lantern" type="Sprite2D" parent="."]
 position = Vector2(-215, 40)

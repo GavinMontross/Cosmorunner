@@ -425,6 +425,7 @@ func _setup_lighting_and_shadows(scene: Node, biome: Dictionary) -> void:
 		pl.shadow_enabled = false
 		var parent := pl.get_parent()
 		var is_lantern := parent != null and parent.name.begins_with("Lantern")
+		var is_lab_fixture := parent != null and parent.name.begins_with("LabFixture")
 		if is_lantern:
 			pl.position = Vector2(0, 2)
 			pl.scale = Vector2.ONE
@@ -434,6 +435,13 @@ func _setup_lighting_and_shadows(scene: Node, biome: Dictionary) -> void:
 			pl.color = Color(1.0, 0.74, 0.44, 1.0)
 			pl.energy = 0.95
 			_add_volumetric_halo(parent, Vector2(0, 2), Color(1.0, 0.68, 0.30, 0.34), 0.78)
+		elif is_lab_fixture:
+			pl.texture = glow_tex
+			pl.texture_scale = 1.25
+			pl.blend_mode = Light2D.BLEND_MODE_ADD
+			pl.color = Color(0.58, 0.94, 1.0)
+			pl.energy = minf(pl.energy, 0.85)
+			_add_volumetric_halo(parent, Vector2(0, 6), Color(0.38, 0.92, 1.0, 0.26), 0.65)
 		else:
 			if pl.texture == null:
 				pl.texture = glow_tex
@@ -504,6 +512,7 @@ func _setup_proximity_spawns(scene: Node) -> void:
 		if player and enemy.global_position.distance_to(player.global_position) <= SPAWN_RADIUS:
 			continue
 		enemy.visible = false
+		enemy.set_meta("spawning_in", true)
 		enemy.set_physics_process(false)
 		enemy.set_process(false)
 		for col in enemy.find_children("*", "CollisionShape2D", true, false):
@@ -585,12 +594,14 @@ func _activate_enemy(enemy: Node2D) -> void:
 	var tw := enemy.create_tween()
 	tw.tween_property(enemy, "scale", target_scale, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(0.32).timeout
-	if not is_instance_valid(enemy) or ("isDead" in enemy and enemy.isDead):
+	if not is_instance_valid(enemy) or not enemy.is_inside_tree() or ("isDead" in enemy and enemy.isDead):
 		return
 	for col in enemy.find_children("*", "CollisionShape2D", true, false):
 		(col as CollisionShape2D).disabled = false
 	enemy.set_physics_process(true)
 	enemy.set_process(true)
+	if enemy.has_meta("spawning_in"):
+		enemy.remove_meta("spawning_in")
 
 
 func _add_volumetric_halo(parent: Node, pos: Vector2, col: Color, scl: float) -> void:
@@ -761,6 +772,12 @@ func _build_merged_tilemap_occluders(tm: TileMap) -> void:
 	for r in active_spans.values():
 		finished_rects.append(r)
 
+	finished_rects.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var area_a: int = (int(a["x1"]) - int(a["x0"]) + 1) * (int(a["y1"]) - int(a["y0"]) + 1)
+		var area_b: int = (int(b["x1"]) - int(b["x0"]) + 1) * (int(b["y1"]) - int(b["y0"]) + 1)
+		return area_a > area_b
+	)
+
 	var occ_holder := Node2D.new()
 	occ_holder.name = "TileLightOccluders"
 	tm.add_child(occ_holder)
@@ -788,5 +805,5 @@ func _build_merged_tilemap_occluders(tm: TileMap) -> void:
 		lo.position = tm.map_to_local(Vector2i(x0, y0)) + Vector2(float(cols - 1) * tile_size.x * 0.5, float(rows_cnt - 1) * tile_size.y * 0.5)
 		occ_holder.add_child(lo)
 		occ_count += 1
-		if occ_count >= 40:
+		if occ_count >= 128:
 			return

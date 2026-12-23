@@ -42,6 +42,8 @@ var _cone_tex: ImageTexture
 var _add_mat: CanvasItemMaterial
 var _hitstop_token: int = 0
 var camera_override: bool = false
+var zoom_override: bool = false
+var _current_shake_offset: Vector2 = Vector2.ZERO
 var _flashes: Dictionary = {}
 var _pops: Dictionary = {}
 var _dmg_pool: Array[Node] = []
@@ -242,6 +244,16 @@ func zoom_punch(amount: float = 0.025) -> void:
 	_zoom_punch = maxf(_zoom_punch, amount)
 
 
+func get_shake_offset() -> Vector2:
+	return _current_shake_offset
+
+
+func _prune_dict(d: Dictionary) -> void:
+	for k in d.keys():
+		if not is_instance_valid(k):
+			d.erase(k)
+
+
 func _process(delta: float) -> void:
 	var cur := get_tree().current_scene
 	if cur != _last_scene:
@@ -252,7 +264,23 @@ func _process(delta: float) -> void:
 		_trauma = 0.0
 		_kick = Vector2.ZERO
 		_zoom_punch = 0.0
+		_current_shake_offset = Vector2.ZERO
 		camera_override = false
+		zoom_override = false
+
+	_kick = _kick.move_toward(Vector2.ZERO, _kick.length() * 14.0 * delta + 2.0 * delta)
+	_zoom_punch = maxf(_zoom_punch - 8.0 * _zoom_punch * delta - 0.02 * delta, 0.0)
+
+	_time += delta
+	_trauma = maxf(_trauma - 2.6 * delta, 0.0)
+	var shake_amt := _trauma * _trauma
+	var raw_offset := _kick
+	if shake_amt > 0.0:
+		var nx := sin(_time * 32.0 + 1.0) * cos(_time * 22.0 + 2.0)
+		var ny := sin(_time * 32.0 + 13.0) * cos(_time * 22.0 + 26.0)
+		raw_offset += Vector2(MAX_SHAKE_PX * shake_amt * nx, MAX_SHAKE_PX * 0.75 * shake_amt * ny)
+	var max_mag: float = MAX_SHAKE_PX + MAX_KICK_PX
+	_current_shake_offset = Vector2(clampf(raw_offset.x, -max_mag, max_mag), clampf(raw_offset.y, -max_mag, max_mag))
 
 	var cam := get_viewport().get_camera_2d()
 	if cam == null or not is_instance_valid(cam):
@@ -269,21 +297,11 @@ func _process(delta: float) -> void:
 		cam.reset_smoothing()
 		cam.force_update_scroll()
 
-	_kick = _kick.move_toward(Vector2.ZERO, _kick.length() * 14.0 * delta + 2.0 * delta)
-	_zoom_punch = maxf(_zoom_punch - 8.0 * _zoom_punch * delta - 0.02 * delta, 0.0)
-	cam.zoom = _base_zoom * (1.0 + _zoom_punch)
-
-	_time += delta
-	_trauma = maxf(_trauma - 2.6 * delta, 0.0)
-	var shake_amt := _trauma * _trauma
-	var raw_offset := _kick
-	if shake_amt > 0.0:
-		var nx := sin(_time * 32.0 + 1.0) * cos(_time * 22.0 + 2.0)
-		var ny := sin(_time * 32.0 + 13.0) * cos(_time * 22.0 + 26.0)
-		raw_offset += Vector2(MAX_SHAKE_PX * shake_amt * nx, MAX_SHAKE_PX * 0.75 * shake_amt * ny)
+	if not zoom_override:
+		cam.zoom = _base_zoom * (1.0 + _zoom_punch)
 
 	# Clamp camera offset so shake never peeks past room limits
-	cam.offset = _clamp_cam_offset(cam, raw_offset)
+	cam.offset = _clamp_cam_offset(cam, _current_shake_offset)
 	cam.rotation_degrees = 0.0
 
 
@@ -317,10 +335,16 @@ func cancel_hitstop() -> void:
 
 
 func hitstop(duration: float = 0.05, time_scale: float = 0.05) -> void:
+	var plr := get_tree().get_first_node_in_group("player")
+	if plr and "_is_dead" in plr and plr._is_dead:
+		return
 	_hitstop_token += 1
 	var token := _hitstop_token
 	Engine.time_scale = time_scale
 	await get_tree().create_timer(duration, true, false, true).timeout
+	plr = get_tree().get_first_node_in_group("player")
+	if plr and "_is_dead" in plr and plr._is_dead:
+		return
 	if token == _hitstop_token:
 		Engine.time_scale = 1.0
 
@@ -328,6 +352,7 @@ func hitstop(duration: float = 0.05, time_scale: float = 0.05) -> void:
 func flash(target: CanvasItem, color: Color = Color(3.0, 3.0, 3.0, 1.0), duration: float = 0.12, back_to: Variant = null) -> void:
 	if target == null or not is_instance_valid(target):
 		return
+	_prune_dict(_flashes)
 	var rest: Color
 	if _flashes.has(target):
 		var e: Dictionary = _flashes[target]
@@ -349,9 +374,18 @@ func flash(target: CanvasItem, color: Color = Color(3.0, 3.0, 3.0, 1.0), duratio
 		_flashes.erase(target))
 
 
+func stop_pop(node: Node) -> void:
+	if _pops.has(node):
+		var old: Tween = _pops[node].get("tween")
+		if old != null and old.is_valid():
+			old.kill()
+		_pops.erase(node)
+
+
 func pop(node: Node, scale_mult: float = 1.25, duration: float = 0.18) -> void:
 	if node == null or not is_instance_valid(node) or not ("scale" in node):
 		return
+	_prune_dict(_pops)
 	var base: Vector2
 	if _pops.has(node):
 		var e: Dictionary = _pops[node]
@@ -374,6 +408,7 @@ func pop(node: Node, scale_mult: float = 1.25, duration: float = 0.18) -> void:
 func squash(node: Node2D, base_scale: Vector2, amount: float = 0.22, duration: float = 0.18) -> void:
 	if node == null or not is_instance_valid(node):
 		return
+	_prune_dict(_pops)
 	if _pops.has(node):
 		var old: Tween = _pops[node]["tween"]
 		if old != null and old.is_valid():
@@ -699,6 +734,13 @@ func play_enemy_death(enemy: Node2D) -> void:
 		blood_burst(world, pos, Color(0.68, 0.06, 0.10), Vector2.UP, 14, true)
 
 
+func _add_child_if_valid(world: Variant, child: Node) -> void:
+	if is_instance_valid(world) and world is Node and (world as Node).is_inside_tree():
+		(world as Node).add_child(child)
+	elif is_instance_valid(child):
+		child.free()
+
+
 func _spawn_skull_bone_shards(world: Node, pos: Vector2) -> void:
 	var pmat := PhysicsMaterial.new()
 	pmat.bounce = 0.36
@@ -734,7 +776,7 @@ func _spawn_skull_bone_shards(world: Node, pos: Vector2) -> void:
 			tw.tween_property(rb, "modulate:a", 0.0, 0.55)
 			tw.tween_callback(rb.queue_free)
 		)
-		world.call_deferred("add_child", rb)
+		call_deferred("_add_child_if_valid", world, rb)
 
 
 func _spawn_golem_rock_ragdoll(world: Node, enemy: Node2D, pos: Vector2) -> void:
@@ -806,7 +848,7 @@ func _spawn_golem_rock_ragdoll(world: Node, enemy: Node2D, pos: Vector2) -> void
 			tw.tween_property(rb, "modulate:a", 0.0, 0.65)
 			tw.tween_callback(rb.queue_free)
 		)
-		world.call_deferred("add_child", rb)
+		call_deferred("_add_child_if_valid", world, rb)
 
 
 func play_fx(world: Node, fx_id: String, pos: Vector2, options: Dictionary = {}) -> void:

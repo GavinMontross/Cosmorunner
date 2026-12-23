@@ -68,11 +68,18 @@ func _build_custom_prop_visual() -> void:
 
 
 func _deferred_snap() -> void:
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	if not is_instance_valid(self) or _broken:
+	if not is_inside_tree():
 		return
-	var space := get_world_2d().direct_space_state
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	await get_tree().physics_frame
+	if not is_instance_valid(self) or not is_inside_tree() or _broken:
+		return
+	var w2d := get_world_2d()
+	if not w2d:
+		return
+	var space := w2d.direct_space_state
 	if not space:
 		return
 	var q := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -6), global_position + Vector2(0, 64), 12)

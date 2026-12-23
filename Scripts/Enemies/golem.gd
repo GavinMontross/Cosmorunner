@@ -21,6 +21,7 @@ var _stuck_timer: float = 0.0
 var _stun_timer: float = 0.0
 var _was_stunned: bool = false
 var _base_modulate: Color = Color.WHITE
+var _atk_seq: int = 0
 
 
 func _ready() -> void:
@@ -127,10 +128,14 @@ func _try_drop_through_platform() -> void:
 
 
 func _on_burst_weapon_weapon_shot() -> void:
+	if isDead:
+		return
 	AudioManager.play_sfx("golem_attack")
+	_atk_seq += 1
+	var seq := _atk_seq
 	isAttacking = true
 	await get_tree().create_timer(0.55).timeout
-	if not is_inside_tree():
+	if not is_inside_tree() or seq != _atk_seq:
 		return
 	isAttacking = false
 
@@ -141,11 +146,13 @@ func _on_hitbox_component_area_entered(area) -> void:
 	if area is HitboxComponent and area.name == "PlayerHitboxComponent":
 		var attack := Attack.new()
 		attack.attack_damage = runIntoDamage
+		attack.attack_position = global_position
 		(area as HitboxComponent).damage(attack)
 
 
 func apply_parry_stun(from_pos: Vector2, duration: float = 1.1) -> void:
 	_stun_timer = maxf(_stun_timer, duration)
+	_atk_seq += 1
 	isAttacking = false
 	var away := signf(global_position.x - from_pos.x)
 	if away == 0.0:

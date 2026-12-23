@@ -57,6 +57,7 @@ var _radar_led: Polygon2D
 var _speed_spark_t: float = 0.0
 var _drones: Array[Node2D] = []
 var _drone_fire_t: float = 0.0
+var _drone_shot_idx: int = 0
 var _overhead_hud: Node2D
 var _dash_ratio_vis: float = 1.0
 var _parry_ratio_vis: float = 1.0
@@ -313,7 +314,14 @@ func _update_orbital_drones(delta: float) -> void:
 		return
 	var world := get_tree().current_scene
 	if world and PARRY_BULLET_SCN:
-		var origin: Vector2 = _drones[0].global_position if is_instance_valid(_drones[0]) else (global_position + Vector2(0, -14))
+		var valid_drones: Array[Node2D] = []
+		for dr in _drones:
+			if is_instance_valid(dr):
+				valid_drones.append(dr)
+		var origin := global_position + Vector2(0, -14)
+		if not valid_drones.is_empty():
+			origin = valid_drones[_drone_shot_idx % valid_drones.size()].global_position
+			_drone_shot_idx = (_drone_shot_idx + 1) % valid_drones.size()
 		var b := PARRY_BULLET_SCN.instantiate() as Node2D
 		b.global_position = origin
 		b.rotation = (best.global_position - origin).angle()
@@ -464,18 +472,16 @@ func _on_health_component_take_damage() -> void:
 	if _is_dead:
 		return
 	global_script.set_player_health(health_component.health)
-	_hurt_invuln_timer = 0.85
+	_hurt_invuln_timer = maxf(_hurt_invuln_timer, 0.85)
 	_hurt_pose_timer = 0.18
 	var col := $PlayerHitboxComponent/CollisionShape2D
-	col.set_deferred("disabled", true)
+	if is_instance_valid(col):
+		col.set_deferred("disabled", true)
 	Juice.shake(0.28)
 	Juice.zoom_punch(0.025)
 	if health_component and health_component.health > 0.0:
 		Juice.hitstop(0.045)
 	Juice.pop($Sprite, 1.22, 0.18)
-	await get_tree().create_timer(0.85).timeout
-	if is_instance_valid(col) and not isDashing and not _is_dead:
-		col.disabled = false
 
 
 func _trigger_parry() -> void:
@@ -528,41 +534,55 @@ func _clear_parry_visuals() -> void:
 	_parry_glow = null
 
 
+func parry_reflect_bullet(bn: Node2D, call_success: bool = true) -> bool:
+	if not is_instance_valid(bn) or bool(bn.get("_has_hit")):
+		return false
+	bn.set("_has_hit", true)
+	bn.remove_from_group("EnemyBullets")
+	var world := get_tree().current_scene
+	var aim_to := (get_global_mouse_position() - bn.global_position).normalized()
+	if aim_to == Vector2.ZERO:
+		aim_to = _parry_aim_dir
+	if world and PARRY_BULLET_SCN:
+		var rb := PARRY_BULLET_SCN.instantiate() as Node2D
+		rb.global_position = bn.global_position
+		rb.rotation = aim_to.angle()
+		var spd_val = bn.get("speed")
+		rb.set("speed", maxf(float(spd_val if spd_val != null else 180.0) * 2.2, 420.0))
+		rb.set("attackDamage", maxi(8, GlobalScript.attack_damage * 2))
+		rb.set("bypass_shield", true)
+		rb.set("bonus_pierce", 1)
+		rb.modulate = Color(1.0, 0.92, 0.38)
+		rb.scale = Vector2(1.25, 1.25)
+		world.add_child(rb)
+	var hit_pos := bn.global_position
+	bn.queue_free()
+	if call_success:
+		_on_parry_success(hit_pos)
+	return true
+
+
 func _check_parry_projectiles() -> void:
 	var arc_center := global_position + _parry_aim_dir * 14.0
-	var world := get_tree().current_scene
 	var reflected_any := false
 	var first_hit_pos := global_position
 	for b in get_tree().get_nodes_in_group("EnemyBullets"):
 		if not is_instance_valid(b) or not (b is Node2D):
 			continue
+		if bool(b.get("_has_hit")):
+			continue
 		var bn := b as Node2D
 		if bn.global_position.distance_to(arc_center) <= 32.0 or bn.global_position.distance_to(global_position) <= 28.0:
-			var aim_to := (get_global_mouse_position() - bn.global_position).normalized()
-			if aim_to == Vector2.ZERO:
-				aim_to = _parry_aim_dir
-			if world and PARRY_BULLET_SCN:
-				var rb := PARRY_BULLET_SCN.instantiate() as Node2D
-				rb.global_position = bn.global_position
-				rb.rotation = aim_to.angle()
-				var spd_val = bn.get("speed")
-				rb.set("speed", maxf(float(spd_val if spd_val != null else 180.0) * 2.2, 420.0))
-				rb.set("attackDamage", maxi(8, GlobalScript.attack_damage * 2))
-				rb.set("bypass_shield", true)
-				rb.set("bonus_pierce", 1)
-				rb.modulate = Color(1.0, 0.92, 0.38)
-				rb.scale = Vector2(1.25, 1.25)
-				world.add_child(rb)
-			if not reflected_any:
-				first_hit_pos = bn.global_position
+			var hit_pos := bn.global_position
+			if parry_reflect_bullet(bn, false) and not reflected_any:
+				first_hit_pos = hit_pos
 				reflected_any = true
-			bn.queue_free()
 	if reflected_any:
 		_on_parry_success(first_hit_pos)
 
 
 func filter_incoming_attack(attack: Attack) -> Attack:
-	if _spawn_grace_timer > 0.0:
+	if _is_dead:
 		return null
 	if _parry_active_timer > 0.0 or _parry_invuln > 0.0:
 		if _parry_active_timer > 0.0:
@@ -571,19 +591,30 @@ func filter_incoming_attack(attack: Attack) -> Attack:
 			for e in get_tree().get_nodes_in_group("Enemies"):
 				if is_instance_valid(e) and e is Node2D:
 					var en := e as Node2D
-					if en.global_position.distance_to(global_position) <= 56.0:
+					var target_pos := en.global_position
+					var hb_node := en.get_node_or_null("HitboxComponent/HitBox")
+					if hb_node is Node2D:
+						target_pos = (hb_node as Node2D).global_position
+					else:
+						var hc_node := en.get_node_or_null("HitboxComponent")
+						if hc_node is Node2D:
+							target_pos = (hc_node as Node2D).global_position
+					if target_pos.distance_to(global_position) <= 64.0:
 						if en.has_method("apply_parry_stun"):
 							en.apply_parry_stun(global_position, 1.1)
+		return null
+	if _spawn_grace_timer > 0.0 or _hurt_invuln_timer > 0.0 or isDashing:
 		return null
 	return attack
 
 
 func _on_parry_success(hit_pos: Vector2) -> void:
 	_parry_active_timer = 0.0
-	_parry_cd = 0.15
+	var eff_cd := PARRY_COOLDOWN * GlobalScript.get_cooldown_mult()
+	_parry_cd = minf(0.15, eff_cd)
 	_parry_invuln = 0.25
 	_clear_parry_visuals()
-	GlobalScript.set_parry_ratio(1.0 - _parry_cd / PARRY_COOLDOWN)
+	GlobalScript.set_parry_ratio(1.0 - _parry_cd / maxf(0.01, eff_cd))
 	GlobalScript.run_parries += 1
 	var combo_gain := 2 if GlobalScript.has_synergy("immortal_vanguard") else 1
 	GlobalScript.add_combo(combo_gain)
@@ -612,7 +643,7 @@ func _on_parry_success(hit_pos: Vector2) -> void:
 		if world:
 			Juice.ring(world, global_position, Color(1.0, 0.42, 0.85, 0.92), 72.0, 0.32, 2.4)
 		for e in get_tree().get_nodes_in_group("Enemies"):
-			if not is_instance_valid(e) or not (e is Node2D):
+			if not (is_instance_valid(e) and e is Node2D and e.visible and not ("isDead" in e and e.isDead) and not ("isDying" in e and e.isDying)):
 				continue
 			var en := e as Node2D
 			if en.global_position.distance_to(global_position) <= 72.0:
@@ -623,11 +654,37 @@ func _on_parry_success(hit_pos: Vector2) -> void:
 					satk.is_aoe = true
 					ehb.damage(satk)
 
+	if GlobalScript.get_relic("kinetic_capacitor") > 0:
+		var max_hp := float(GlobalScript.get_max_health())
+		if health_component and health_component.health < max_hp:
+			health_component.health = minf(max_hp, health_component.health + 1.0)
+			GlobalScript.set_player_health(health_component.health)
+			if world:
+				Juice.damage_number(world, global_position + Vector2(0, -30), "+1 HP", {"color": Color(0.35, 1.0, 0.65)})
+		var zapped := 0
+		for e in get_tree().get_nodes_in_group("Enemies"):
+			if zapped >= 2:
+				break
+			if not (is_instance_valid(e) and e is Node2D and e.visible and not ("isDead" in e and e.isDead) and not ("isDying" in e and e.isDying)):
+				continue
+			var en := e as Node2D
+			if en.global_position.distance_to(global_position) <= 145.0:
+				var ehb := en.get_node_or_null("HitboxComponent") as HitboxComponent
+				if ehb:
+					var latk := Attack.new()
+					latk.attack_damage = float(maxi(6, GlobalScript.attack_damage * 2))
+					latk.is_aoe = true
+					latk.attack_position = global_position
+					ehb.damage(latk)
+					zapped += 1
+					if world:
+						Juice.lightning_arc(world, global_position, en.global_position, Color(0.45, 0.96, 1.0))
+
 
 func trigger_second_wind_revive(new_hp: float) -> void:
 	GlobalScript.second_wind_ready = false
 	GlobalScript.set_player_health(int(new_hp))
-	_hurt_invuln_timer = 1.6
+	_hurt_invuln_timer = maxf(_hurt_invuln_timer, 1.6)
 	var col := $PlayerHitboxComponent/CollisionShape2D
 	if is_instance_valid(col):
 		col.set_deferred("disabled", true)
@@ -644,35 +701,6 @@ func trigger_second_wind_revive(new_hp: float) -> void:
 		if is_instance_valid(e) and e is Node2D and (e as Node2D).global_position.distance_to(global_position) <= 95.0:
 			if e.has_method("apply_parry_stun"):
 				e.apply_parry_stun(global_position, 1.4)
-	await get_tree().create_timer(1.6).timeout
-	if is_instance_valid(col) and not isDashing and not _is_dead:
-		col.disabled = false
-
-	if GlobalScript.get_relic("kinetic_capacitor") > 0:
-		var max_hp := float(GlobalScript.get_max_health())
-		if health_component and health_component.health < max_hp:
-			health_component.health = minf(max_hp, health_component.health + 1.0)
-			GlobalScript.set_player_health(health_component.health)
-			if world:
-				Juice.damage_number(world, global_position + Vector2(0, -30), "+1 HP", {"color": Color(0.35, 1.0, 0.65)})
-		var zapped := 0
-		for e in get_tree().get_nodes_in_group("Enemies"):
-			if zapped >= 2:
-				break
-			if not is_instance_valid(e) or not (e is Node2D):
-				continue
-			var en := e as Node2D
-			if en.global_position.distance_to(global_position) <= 145.0:
-				var ehb := en.get_node_or_null("HitboxComponent") as HitboxComponent
-				if ehb:
-					var latk := Attack.new()
-					latk.attack_damage = float(maxi(6, GlobalScript.attack_damage * 2))
-					latk.is_aoe = true
-					latk.attack_position = global_position
-					ehb.damage(latk)
-					zapped += 1
-					if world:
-						Juice.lightning_arc(world, global_position, en.global_position, Color(0.45, 0.96, 1.0))
 
 
 func trigger_ragdoll_death() -> void:
@@ -684,7 +712,7 @@ func trigger_ragdoll_death() -> void:
 	_clear_parry_visuals()
 	var gold_info: Dictionary = GlobalScript.lose_run_gold()
 	Juice.cancel_hitstop()
-	Juice.camera_override = true
+	Juice.zoom_override = true
 	Engine.time_scale = 0.22
 
 	$Sprite.visible = false
@@ -923,10 +951,13 @@ func _show_you_died_overlay(world: Node, gold_info: Dictionary = {"lost": 0, "sa
 
 	var retry_btn := _make_death_btn("RETRY RUN", Color(0.22, 0.75, 0.95))
 	var hub_btn := _make_death_btn("RETURN TO HUB", Color(0.85, 0.88, 0.96))
+	retry_btn.disabled = true
+	hub_btn.disabled = true
 	retry_btn.pressed.connect(func():
 		retry_btn.disabled = true
 		hub_btn.disabled = true
 		Engine.time_scale = 1.0
+		Juice.zoom_override = false
 		Juice.camera_override = false
 		GlobalScript.modal_ui_open = false
 		GlobalScript.reset_stats()
@@ -938,6 +969,7 @@ func _show_you_died_overlay(world: Node, gold_info: Dictionary = {"lost": 0, "sa
 		retry_btn.disabled = true
 		hub_btn.disabled = true
 		Engine.time_scale = 1.0
+		Juice.zoom_override = false
 		Juice.camera_override = false
 		GlobalScript.modal_ui_open = false
 		GlobalScript.reset_stats()
@@ -953,6 +985,12 @@ func _show_you_died_overlay(world: Node, gold_info: Dictionary = {"lost": 0, "sa
 	var btw := btn_row.create_tween()
 	btw.set_ignore_time_scale(true)
 	btw.tween_interval(1.1)
+	btw.tween_callback(func():
+		if is_instance_valid(retry_btn):
+			retry_btn.disabled = false
+		if is_instance_valid(hub_btn):
+			hub_btn.disabled = false
+	)
 	btw.tween_property(btn_row, "modulate:a", 1.0, 0.35)
 
 
@@ -986,7 +1024,7 @@ func _on_dashDurationTimer_timeout() -> void:
 	if _wall_slide_fx:
 		_wall_slide_fx.emitting = false
 	Juice.squash($Sprite, _base_sprite_scale, 0.16, 0.16)
-	if is_instance_valid($PlayerHitboxComponent/CollisionShape2D) and _hurt_invuln_timer <= 0.0:
+	if is_instance_valid($PlayerHitboxComponent/CollisionShape2D) and not _is_dead and _hurt_invuln_timer <= 0.0:
 		$PlayerHitboxComponent/CollisionShape2D.disabled = false
 
 
@@ -1003,6 +1041,9 @@ func _process(_delta: float) -> void:
 	mouseRight = mx >= $Sprite.global_position.x
 	if has_node("weapon"):
 		$weapon.flip_v = not mouseRight
+		var wv := $weapon.get_node_or_null("WeaponRelicVisuals") as Node2D
+		if wv:
+			wv.scale.y = -1.0 if $weapon.flip_v else 1.0
 	_update_visual_state()
 
 
@@ -1013,7 +1054,8 @@ func _update_visual_state() -> void:
 
 	var input_dir: float = xinput()
 	if is_wall_sliding:
-		$Sprite.flip_h = input_dir < 0.0 if input_dir != 0.0 else (not mouseRight)
+		var wn := get_wall_normal().x
+		$Sprite.flip_h = wn > 0.0 if absf(wn) > 0.05 else (not mouseRight)
 	else:
 		$Sprite.flip_h = not mouseRight
 	var rv := $Sprite.get_node_or_null("RelicVisuals") as Node2D
@@ -1054,7 +1096,13 @@ func _physics_process(delta: float) -> void:
 		return
 	if GlobalScript.modal_ui_open or SceneTransition.is_transitioning:
 		isDashing = false
+		dashDurationTimer.stop()
+		$Sprite.modulate = _rest_suit_color
 		is_wall_sliding = false
+		_wants_platform_drop = false
+		if _drop_through_timer > 0.0:
+			_drop_through_timer = 0.0
+			set_collision_mask_value(4, true)
 		_parry_active_timer = 0.0
 		_clear_parry_visuals()
 		if _jetpack_fx:
@@ -1080,6 +1128,11 @@ func _physics_process(delta: float) -> void:
 		$Sprite.visible = int(_hurt_invuln_timer * 18.0) % 2 == 0
 	else:
 		$Sprite.visible = true
+	var hcol := get_node_or_null("PlayerHitboxComponent/CollisionShape2D") as CollisionShape2D
+	if hcol:
+		var should_disable := _hurt_invuln_timer > 0.0 or isDashing or _is_dead
+		if hcol.disabled != should_disable:
+			hcol.disabled = should_disable
 
 	if _parry_invuln > 0.0:
 		_parry_invuln = maxf(0.0, _parry_invuln - delta)
@@ -1128,8 +1181,14 @@ func _physics_process(delta: float) -> void:
 
 	var input_dir: float = xinput()
 	dashAttack()
+	if _wants_platform_drop:
+		_wants_platform_drop = false
+		if is_on_floor() and not isDashing:
+			_trigger_platform_drop()
 	if isDashing:
 		velocity.y = 0.0
+		if not is_on_floor():
+			_coyote_timer = maxf(0.0, _coyote_timer - delta)
 	else:
 		xaccelerate(input_dir, delta)
 		jump(delta)
@@ -1181,9 +1240,8 @@ func _physics_process(delta: float) -> void:
 
 	if _wall_slide_fx:
 		if is_wall_sliding:
-			var wall_sign := signf(input_dir)
-			if wall_sign == 0.0:
-				wall_sign = 1.0 if mouseRight else -1.0
+			var wn := get_wall_normal().x
+			var wall_sign := -signf(wn) if absf(wn) > 0.05 else (1.0 if mouseRight else -1.0)
 			_wall_slide_fx.position = Vector2(wall_sign * 6.0, 0.0)
 			_wall_slide_fx.direction = Vector2(-wall_sign * 0.75, -0.85)
 			_wall_slide_fx.emitting = true
@@ -1195,6 +1253,7 @@ func dashAttack() -> void:
 	if Input.is_action_just_pressed("dash") and canDash and not isDashing:
 		AudioManager.play_sfx("jetpack_dash")
 		isDashing = true
+		is_wall_sliding = false
 		_dash_img_timer = 0.0
 		$Sprite.modulate = Color(0.55, 0.94, 1.0)
 		Juice.stretch($Sprite, _base_sprite_scale, 0.22, 0.16)
@@ -1230,7 +1289,7 @@ func _try_dash_nova() -> void:
 	for e in get_tree().get_nodes_in_group("Enemies"):
 		if not (e is Node2D) or not e.visible:
 			continue
-		if "isDead" in e and e.isDead:
+		if ("isDead" in e and e.isDead) or ("isDying" in e and e.isDying):
 			continue
 		if global_position.distance_to((e as Node2D).global_position) <= radius:
 			var hb := e.get_node_or_null("HitboxComponent") as HitboxComponent
@@ -1298,13 +1357,15 @@ func jump(delta: float) -> void:
 			isFalling = false
 			_air_jumps_left = 1 + GlobalScript.get_bonus_air_jumps()
 			velocity.y = JUMP_VELOCITY
-		elif is_on_wall() and (Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right")):
+		elif is_on_wall() and not is_on_floor() and (Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right")):
 			_jump_buffer_timer = 0.0
 			AudioManager.play_sfx("jump")
 			isJumping = true
 			isDoubleJump = false
+			is_wall_sliding = false
 			velocity.y = JUMP_VELOCITY
-			velocity.x = WALL_JUMP_PUSH if Input.is_action_pressed("move_left") else -WALL_JUMP_PUSH
+			var wn := get_wall_normal().x
+			velocity.x = (signf(wn) if absf(wn) > 0.05 else (-1.0 if mouseRight else 1.0)) * WALL_JUMP_PUSH
 		elif _air_jumps_left > 0:
 			_jump_buffer_timer = 0.0
 			AudioManager.play_sfx("jetpack")
@@ -1319,7 +1380,9 @@ func jump(delta: float) -> void:
 
 
 func wall_slide(delta: float) -> void:
-	if is_on_wall() and not is_on_floor() and (Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right")):
+	var wn := get_wall_normal().x
+	var pushing_wall := (wn > 0.1 and Input.is_action_pressed("move_left")) or (wn < -0.1 and Input.is_action_pressed("move_right"))
+	if is_on_wall() and not is_on_floor() and velocity.y >= 0.0 and pushing_wall:
 		is_wall_sliding = true
 		isFalling = false
 		isDoubleJump = false
@@ -1330,25 +1393,33 @@ func wall_slide(delta: float) -> void:
 
 
 var _drop_through_timer: float = 0.0
+var _wants_platform_drop: bool = false
 
 func _input(event: InputEvent) -> void:
 	if _is_dead or GlobalScript.modal_ui_open or SceneTransition.is_transitioning:
 		return
-	if event.is_action_pressed("down") and is_on_floor():
-		_trigger_platform_drop()
+	if event.is_action_pressed("down"):
+		_wants_platform_drop = true
 
 
 func _trigger_platform_drop() -> void:
 	var space := get_world_2d().direct_space_state
-	if space:
-		var q_solid := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0, 20), 4)
+	if not space:
+		return
+	var hit_one_way := false
+	for x_off in [-5.0, 0.0, 5.0]:
+		var from_p := global_position + Vector2(x_off, 4.0)
+		var to_p := global_position + Vector2(x_off, 14.0)
+		var q_solid := PhysicsRayQueryParameters2D.create(from_p, to_p, 4)
 		q_solid.collide_with_areas = false
 		if not space.intersect_ray(q_solid).is_empty():
 			return
-		var q_plat := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0, 20), 8)
+		var q_plat := PhysicsRayQueryParameters2D.create(from_p, to_p, 8)
 		q_plat.collide_with_areas = false
-		if space.intersect_ray(q_plat).is_empty():
-			return
+		if not space.intersect_ray(q_plat).is_empty():
+			hit_one_way = true
+	if not hit_one_way:
+		return
 	_drop_through_timer = 0.22
 	set_collision_mask_value(4, false)
 	position.y += 2.0

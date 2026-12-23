@@ -32,6 +32,7 @@ var _dash_img_t: float = 0.0
 var _stun_timer: float = 0.0
 var _stuck_timer: float = 0.0
 var _drop_through_timer: float = 0.0
+var _base_modulate: Color = Color.WHITE
 
 @onready var _spr: Sprite2D = $Sprite
 
@@ -43,6 +44,7 @@ func _ready() -> void:
 		add_to_group("boss")
 
 	if _spr:
+		_base_modulate = _spr.modulate
 		_spr.texture = TEX_IDLE
 		_spr.hframes = 1
 		_spr.vframes = 4
@@ -223,18 +225,22 @@ func _on_hitbox_component_area_entered(area: Area2D) -> void:
 	if area is HitboxComponent and area.name == "PlayerHitboxComponent":
 		var atk := Attack.new()
 		atk.attack_damage = 3.0
+		atk.attack_position = global_position
 		(area as HitboxComponent).damage(atk)
 
 
 func apply_parry_stun(from_pos: Vector2, duration: float = 0.35) -> void:
 	_stun_timer = maxf(_stun_timer, minf(duration, 0.35))
 	_state = "chase"
+	_atk_cd = maxf(_atk_cd, 0.55)
+	_was_in_air = false
+	_slam_fired = false
 	var away := signf(global_position.x - from_pos.x)
 	if away == 0.0:
 		away = 1.0
 	velocity = Vector2(away * 140.0, -70.0)
 	if _spr:
-		Juice.flash(_spr, Color(1.6, 1.45, 0.85, 1.0), 0.16)
+		Juice.flash(_spr, Color(1.6, 1.45, 0.85, 1.0), 0.16, _base_modulate)
 
 
 func _try_drop_through_platform() -> void:
@@ -267,6 +273,8 @@ func _sync_sprite_facing() -> void:
 func _on_boss_die() -> void:
 	isDying = true
 	isDead = true
+	remove_from_group("Enemies")
+	collision_layer = 0
 	if has_node("HitboxComponent"):
 		$HitboxComponent.set_deferred("monitorable", false)
 		$HitboxComponent.set_deferred("monitoring", false)

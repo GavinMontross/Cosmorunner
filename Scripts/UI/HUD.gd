@@ -276,7 +276,7 @@ func _refresh_scene_context() -> void:
 			var ex := Randomizer.last_extracted_gold
 			Randomizer.last_extracted_gold = 0
 			_show_toast("+%dG" % ex, Color(1.0, 0.88, 0.3), TEX_VAULT_BANK)
-	elif sname == "Level 4" or sname == "Level4" or sname == "Level 8" or sname == "Level8":
+	elif Randomizer.is_treasure_room or sname == "Level 4" or sname == "Level4" or sname == "Level 8" or sname == "Level8":
 		sector_icon.texture = TEX_SECTOR_CHEST
 		sector_label.text = _format_sector_code()
 		gem_icon.texture = TEX_GOLD_COIN

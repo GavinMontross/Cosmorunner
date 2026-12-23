@@ -18,6 +18,7 @@ var _list_col: VBoxContainer
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	collision_layer = 0
 	collision_mask = 1
 	monitoring = true

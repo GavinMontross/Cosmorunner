@@ -8,7 +8,7 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_bp"]
 size = Vector2(16, 16)
 
-[node name="BreakableProp" type="Node2D"]
+[node name="BreakableProp" type="Node2D" groups=["breakable"]]
 script = ExtResource("1_bp")
 
 [node name="Glow" type="Sprite2D" parent="."]

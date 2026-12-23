@@ -24,6 +24,8 @@ func _ready() -> void:
 	add_to_group("upgrade_chest")
 	if choice_group != "":
 		add_to_group(choice_group)
+	if gold_cost > 0 and get_parent() and str(get_parent().name) in ["Level 4", "Level4", "Level 8", "Level8"]:
+		gold_cost += Randomizer.get_loop() * 6
 
 	_assign_unique_relic()
 
@@ -69,11 +71,18 @@ func _assign_unique_relic() -> void:
 
 
 func _deferred_snap() -> void:
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	if not is_instance_valid(self) or _opened:
+	if not is_inside_tree():
 		return
-	var space := get_world_2d().direct_space_state
+	await get_tree().physics_frame
+	if not is_inside_tree():
+		return
+	await get_tree().physics_frame
+	if not is_instance_valid(self) or not is_inside_tree() or _opened:
+		return
+	var w2d := get_world_2d()
+	if not w2d:
+		return
+	var space := w2d.direct_space_state
 	if not space:
 		return
 	var q := PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -6), global_position + Vector2(0, 64), 12)

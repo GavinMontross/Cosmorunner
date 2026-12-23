@@ -134,8 +134,12 @@ func _try_telegraph_dash(dir_to_player: float) -> void:
 	Juice.stretch($Sprite, Vector2.ONE, 0.25, 0.2)
 	Juice.ring(get_tree().current_scene, global_position, Color(1.0, 0.65, 0.2, 0.8), 14.0, 0.22, 1.2)
 	await get_tree().create_timer(0.22).timeout
+	if not is_inside_tree() or seq != _telegraph_seq:
+		return
 	_is_telegraphing = false
-	if seq != _telegraph_seq or isDead or _stun_timer > 0.0 or not is_inside_tree():
+	if isDead or _stun_timer > 0.0:
+		if not isDead and not canDash and _cooldown_timer.is_stopped():
+			_cooldown_timer.start(dashCooldown)
 		return
 	AudioManager.play_sfx("slime_attack")
 	isDashing = true
@@ -166,6 +170,7 @@ func _on_hitbox_component_area_entered(area) -> void:
 	if area is HitboxComponent and area.name == "PlayerHitboxComponent":
 		var attack := Attack.new()
 		attack.attack_damage = runIntoDamage
+		attack.attack_position = global_position
 		(area as HitboxComponent).damage(attack)
 
 
@@ -196,6 +201,11 @@ func apply_parry_stun(from_pos: Vector2, duration: float = 1.1) -> void:
 	_telegraph_seq += 1
 	_is_telegraphing = false
 	isDashing = false
+	_dash_timer.stop()
+	if has_node("Sprite"):
+		$Sprite.modulate = _base_modulate
+	if not canDash and _cooldown_timer.is_stopped():
+		_cooldown_timer.start(dashCooldown)
 	var away := signf(global_position.x - from_pos.x)
 	if away == 0.0:
 		away = 1.0

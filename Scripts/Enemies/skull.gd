@@ -39,6 +39,7 @@ func _physics_process(delta: float) -> void:
 	if isDead:
 		velocity = Vector2.ZERO
 		$HitboxComponent.monitorable = false
+		$HitboxComponent.monitoring = false
 		return
 
 	if _stun_timer > 0.0:
@@ -116,6 +117,7 @@ func _on_hitbox_component_area_entered(area) -> void:
 	if area is HitboxComponent and area.name == "PlayerHitboxComponent":
 		var attack := Attack.new()
 		attack.attack_damage = runIntoDamage
+		attack.attack_position = global_position
 		(area as HitboxComponent).damage(attack)
 
 
