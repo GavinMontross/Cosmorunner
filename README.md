@@ -24,6 +24,8 @@ Grab the latest standalone build from [GitHub Releases](https://github.com/Gavin
 | **Windows** | x86_64 | [**CosmoRunner-Windows.exe**](https://github.com/GavinMontross/Cosmorunner/releases/latest/download/CosmoRunner-Windows.exe) |
 | **macOS** | Universal (Apple Silicon & Intel) | [**CosmoRunner-macOS.dmg**](https://github.com/GavinMontross/Cosmorunner/releases/latest/download/CosmoRunner-macOS.dmg) |
 
+> **Auto-Update:** Starting from `v1.1.0`, you can check for and install future releases directly from the main menu.
+
 <details>
 <summary>First-launch notes (Windows SmartScreen &amp; macOS Gatekeeper)</summary>
 

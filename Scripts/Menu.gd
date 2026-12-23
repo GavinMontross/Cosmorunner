@@ -14,8 +14,19 @@ extends Control
 @onready var _confirm_box: VBoxContainer = $Center/SettingsPanel/Col/ConfirmResetBox
 @onready var _confirm_yes: Button = $Center/SettingsPanel/Col/ConfirmResetBox/Row/YesBtn
 @onready var _confirm_no: Button = $Center/SettingsPanel/Col/ConfirmResetBox/Row/NoBtn
+@onready var _update_btn: Button = $Center/MainPanel/BtnBox/UpdateBtn
+@onready var _update_panel: PanelContainer = $Center/UpdatePanel
+@onready var _upd_ver_diff: Label = $Center/UpdatePanel/Col/VersionDiff
+@onready var _upd_status_lbl: Label = $Center/UpdatePanel/Col/StatusLbl
+@onready var _upd_progress: ProgressBar = $Center/UpdatePanel/Col/ProgressBar
+@onready var _upd_cancel_btn: Button = $Center/UpdatePanel/Col/BtnRow/CancelBtn
+@onready var _upd_github_btn: Button = $Center/UpdatePanel/Col/BtnRow/GithubBtn
+@onready var _ver_lbl: Label = $UpdateBar/VersionLbl
+@onready var _ver_status_lbl: Label = $UpdateBar/StatusLbl
+@onready var _check_btn: Button = $UpdateBar/CheckBtn
 
 var _starting: bool = false
+var _updater: UpdateManager
 
 
 func _ready() -> void:
@@ -41,12 +52,33 @@ func _ready() -> void:
 		_confirm_yes.pressed.connect(_on_confirm_reset_yes)
 	if not _confirm_no.pressed.is_connected(_on_confirm_reset_no):
 		_confirm_no.pressed.connect(_on_confirm_reset_no)
+	if not _update_btn.pressed.is_connected(_on_update_pressed):
+		_update_btn.pressed.connect(_on_update_pressed)
+	if not _check_btn.pressed.is_connected(_on_check_pressed):
+		_check_btn.pressed.connect(_on_check_pressed)
+	if not _upd_cancel_btn.pressed.is_connected(_on_update_cancel):
+		_upd_cancel_btn.pressed.connect(_on_update_cancel)
+	if not _upd_github_btn.pressed.is_connected(_on_open_github_pressed):
+		_upd_github_btn.pressed.connect(_on_open_github_pressed)
+
+	_ver_lbl.text = "v" + UpdateManager.get_current_version() + (" (DEV)" if OS.has_feature("editor") else "")
+	_updater = UpdateManager.new()
+	_updater.name = "UpdateManager"
+	_updater.check_started.connect(_on_check_started)
+	_updater.check_finished.connect(_on_check_finished)
+	_updater.download_progress.connect(_on_download_progress)
+	_updater.update_status.connect(_on_update_status)
+	_updater.update_failed.connect(_on_update_failed)
+	_updater.update_handed_off.connect(_on_update_handed_off)
+	add_child(_updater)
 
 	_load_settings()
 	if _audio:
 		if _audio.stream is AudioStreamMP3:
 			(_audio.stream as AudioStreamMP3).loop = true
 		_audio.play()
+
+	_updater.check_for_updates(false)
 
 
 func _exit_tree() -> void:
@@ -63,9 +95,13 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _settings_box.visible and (event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")):
-		get_viewport().set_input_as_handled()
-		_close_settings()
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		if _settings_box.visible:
+			get_viewport().set_input_as_handled()
+			_close_settings()
+		elif _update_panel.visible and (_updater == null or not _updater.is_applying()):
+			get_viewport().set_input_as_handled()
+			_on_update_cancel()
 
 
 func _open_settings() -> void:
@@ -138,6 +174,104 @@ func _load_settings() -> void:
 
 func _save_settings() -> void:
 	GlobalScript.save_settings(_vol_slider.value, _fs_check.button_pressed, _shake_check.button_pressed, _res_opt.selected)
+
+
+func _on_check_pressed() -> void:
+	if is_instance_valid(_updater):
+		_updater.check_for_updates(true)
+
+
+func _on_check_started() -> void:
+	_ver_status_lbl.text = "CHECKING..."
+	_ver_status_lbl.add_theme_color_override("font_color", Color(0.48, 0.72, 0.86, 0.82))
+	_check_btn.visible = false
+
+
+func _on_check_finished(has_update: bool, latest_version: String, status_text: String, ok: bool) -> void:
+	_ver_status_lbl.text = status_text
+	if has_update:
+		_ver_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.34, 0.96))
+		_check_btn.visible = false
+		_update_btn.text = "UPDATE TO v%s" % latest_version
+		_update_btn.visible = true
+		Juice.pop(_update_btn, 1.08, 0.22)
+	elif ok:
+		_ver_status_lbl.add_theme_color_override("font_color", Color(0.38, 0.95, 0.62, 0.9))
+		_check_btn.text = "CHECK"
+		_check_btn.visible = true
+		_update_btn.visible = false
+	else:
+		_ver_status_lbl.add_theme_color_override("font_color", Color(0.62, 0.70, 0.80, 0.75))
+		_check_btn.text = "RETRY"
+		_check_btn.visible = true
+		_update_btn.visible = false
+
+
+func _on_update_pressed() -> void:
+	if not is_instance_valid(_updater):
+		return
+	var latest := _updater.get_cached_latest_version()
+	if latest.is_empty():
+		latest = UpdateManager._cache_latest_version
+	_main_panel.visible = false
+	_settings_box.visible = false
+	_update_panel.visible = true
+	_upd_ver_diff.text = "v%s  ->  v%s" % [UpdateManager.get_current_version(), latest]
+	_upd_status_lbl.text = "Preparing download..."
+	_upd_progress.value = 0.0
+	_upd_cancel_btn.text = "CANCEL"
+	_upd_cancel_btn.disabled = false
+	_upd_github_btn.visible = false
+	_updater.start_update()
+
+
+func _on_download_progress(downloaded_bytes: int, total_bytes: int) -> void:
+	if total_bytes > 0:
+		var pct := clampf(float(downloaded_bytes) / float(total_bytes) * 100.0, 0.0, 100.0)
+		_upd_progress.value = pct
+		_upd_status_lbl.text = "Downloading... %.1f / %.1f MB (%d%%)" % [
+			float(downloaded_bytes) / 1048576.0,
+			float(total_bytes) / 1048576.0,
+			int(round(pct)),
+		]
+	else:
+		_upd_status_lbl.text = "Downloading... %.1f MB" % (float(downloaded_bytes) / 1048576.0)
+
+
+func _on_update_status(message: String) -> void:
+	_upd_status_lbl.text = message
+	if "Verifying" in message or "Installing" in message:
+		_upd_progress.value = 100.0
+	if "Installing" in message:
+		_upd_cancel_btn.disabled = true
+
+
+func _on_update_failed(reason: String) -> void:
+	_upd_status_lbl.text = reason
+	_upd_cancel_btn.text = "CLOSE"
+	_upd_cancel_btn.disabled = false
+	_upd_github_btn.visible = true
+
+
+func _on_update_handed_off(message: String) -> void:
+	_upd_status_lbl.text = message
+	_upd_progress.value = 100.0
+	_upd_cancel_btn.text = "CLOSE"
+	_upd_cancel_btn.disabled = false
+
+
+func _on_update_cancel() -> void:
+	if is_instance_valid(_updater) and _updater.is_applying():
+		return
+	if is_instance_valid(_updater):
+		_updater.cancel_download()
+	_update_panel.visible = false
+	_main_panel.visible = true
+
+
+func _on_open_github_pressed() -> void:
+	if is_instance_valid(_updater):
+		_updater.open_release_page()
 
 
 func _on_start_pressed() -> void:

@@ -103,9 +103,67 @@ text = "START GAME"
 layout_mode = 2
 text = "SETTINGS"
 
+[node name="UpdateBtn" type="Button" parent="Center/MainPanel/BtnBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.32, 1)
+text = "UPDATE AVAILABLE"
+
 [node name="ExitBtn" type="Button" parent="Center/MainPanel/BtnBox"]
 layout_mode = 2
 text = "EXIT GAME"
+
+[node name="UpdatePanel" type="PanelContainer" parent="Center"]
+visible = false
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+
+[node name="Col" type="VBoxContainer" parent="Center/UpdatePanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="Header" type="Label" parent="Center/UpdatePanel/Col"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.94, 1, 1)
+theme_override_fonts/font = ExtResource("6_disp")
+theme_override_font_sizes/font_size = 10
+text = "UPDATING COSMORUNNER"
+horizontal_alignment = 1
+
+[node name="VersionDiff" type="Label" parent="Center/UpdatePanel/Col"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.34, 1)
+theme_override_font_sizes/font_size = 7
+text = "v1.1.0 -> v1.2.0"
+horizontal_alignment = 1
+
+[node name="StatusLbl" type="Label" parent="Center/UpdatePanel/Col"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.92, 1, 1)
+theme_override_font_sizes/font_size = 7
+text = "Preparing download..."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ProgressBar" type="ProgressBar" parent="Center/UpdatePanel/Col"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+show_percentage = false
+
+[node name="BtnRow" type="HBoxContainer" parent="Center/UpdatePanel/Col"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="CancelBtn" type="Button" parent="Center/UpdatePanel/Col/BtnRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "CANCEL"
+
+[node name="GithubBtn" type="Button" parent="Center/UpdatePanel/Col/BtnRow"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+text = "OPEN GITHUB"
 
 [node name="SettingsPanel" type="PanelContainer" parent="Center"]
 visible = false
@@ -212,6 +270,38 @@ text = "CANCEL"
 [node name="BackBtn" type="Button" parent="Center/SettingsPanel/Col"]
 layout_mode = 2
 text = "BACK"
+
+[node name="UpdateBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -22.0
+offset_right = 260.0
+offset_bottom = -6.0
+grow_vertical = 0
+theme_override_constants/separation = 6
+
+[node name="VersionLbl" type="Label" parent="UpdateBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.78, 0.94, 0.9)
+theme_override_font_sizes/font_size = 7
+text = "v1.1.0"
+
+[node name="StatusLbl" type="Label" parent="UpdateBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.48, 0.72, 0.86, 0.82)
+theme_override_font_sizes/font_size = 7
+text = "CHECKING..."
+
+[node name="CheckBtn" type="Button" parent="UpdateBar"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.94, 1, 0.9)
+theme_override_font_sizes/font_size = 6
+text = "CHECK"
+flat = true
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("5_aud")

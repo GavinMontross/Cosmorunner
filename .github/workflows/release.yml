@@ -26,6 +26,40 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Stamp release version into project files
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ inputs.tag }}"
+          fi
+          VER="${TAG#v}"
+          VER="${VER#V}"
+          python3 - "$VER" <<'PY'
+          import pathlib, re, sys
+          ver = sys.argv[1].strip()
+          nums = (re.findall(r"\d+", ver) + ["0", "0", "0", "0"])[:4]
+          v3 = ".".join(nums[:3])
+          v4 = ".".join(nums[:4])
+
+          pg = pathlib.Path("project.godot")
+          txt = pg.read_text()
+          if re.search(r'^config/version=.*$', txt, flags=re.M):
+              txt = re.sub(r'^config/version=.*$', f'config/version="{ver}"', txt, count=1, flags=re.M)
+          else:
+              txt = re.sub(r'^(config/name=.*)$', rf'\1\nconfig/version="{ver}"', txt, count=1, flags=re.M)
+          pg.write_text(txt)
+
+          ep = pathlib.Path("export_presets.cfg")
+          etxt = ep.read_text()
+          etxt = re.sub(r'^application/file_version=.*$', f'application/file_version="{v4}"', etxt, flags=re.M)
+          etxt = re.sub(r'^application/product_version=.*$', f'application/product_version="{v4}"', etxt, flags=re.M)
+          etxt = re.sub(r'^application/short_version=.*$', f'application/short_version="{v3}"', etxt, flags=re.M)
+          etxt = re.sub(r'^application/version=.*$', f'application/version="{v3}"', etxt, flags=re.M)
+          ep.write_text(etxt)
+          print(f"Stamped version={ver} (short={v3}, file={v4})")
+          PY
+
       - name: Install Godot 4.7.2 & Windows export templates
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,6 +96,40 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Stamp release version into project files
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ inputs.tag }}"
+          fi
+          VER="${TAG#v}"
+          VER="${VER#V}"
+          python3 - "$VER" <<'PY'
+          import pathlib, re, sys
+          ver = sys.argv[1].strip()
+          nums = (re.findall(r"\d+", ver) + ["0", "0", "0", "0"])[:4]
+          v3 = ".".join(nums[:3])
+          v4 = ".".join(nums[:4])
+
+          pg = pathlib.Path("project.godot")
+          txt = pg.read_text()
+          if re.search(r'^config/version=.*$', txt, flags=re.M):
+              txt = re.sub(r'^config/version=.*$', f'config/version="{ver}"', txt, count=1, flags=re.M)
+          else:
+              txt = re.sub(r'^(config/name=.*)$', rf'\1\nconfig/version="{ver}"', txt, count=1, flags=re.M)
+          pg.write_text(txt)
+
+          ep = pathlib.Path("export_presets.cfg")
+          etxt = ep.read_text()
+          etxt = re.sub(r'^application/file_version=.*$', f'application/file_version="{v4}"', etxt, flags=re.M)
+          etxt = re.sub(r'^application/product_version=.*$', f'application/product_version="{v4}"', etxt, flags=re.M)
+          etxt = re.sub(r'^application/short_version=.*$', f'application/short_version="{v3}"', etxt, flags=re.M)
+          etxt = re.sub(r'^application/version=.*$', f'application/version="{v3}"', etxt, flags=re.M)
+          ep.write_text(etxt)
+          print(f"Stamped version={ver} (short={v3}, file={v4})")
+          PY
 
       - name: Install Godot 4.7.2 & macOS export templates
         env:
