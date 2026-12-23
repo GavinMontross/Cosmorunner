@@ -1,0 +1,159 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2-stable"
+  GODOT_TEMPLATE_DIR: "4.7.2.stable"
+
+jobs:
+  build-windows:
+    name: Export Windows (.exe)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2 & Windows export templates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/godot "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          gh release download "${GODOT_VERSION}" -R godotengine/godot \
+            -p "Godot_v${GODOT_VERSION}_linux.x86_64.zip" \
+            -p "Godot_v${GODOT_VERSION}_export_templates.tpz" \
+            --dir /tmp/godot --clobber
+          unzip -q "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -d /tmp/godot
+          chmod +x "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64"
+          unzip -j -o -q "/tmp/godot/Godot_v${GODOT_VERSION}_export_templates.tpz" \
+            "templates/version.txt" "templates/icudt_godot.dat" "templates/windows_*" \
+            -d "$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}"
+
+      - name: Import project & export Windows executable
+        run: |
+          mkdir -p dist
+          "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path . --import || true
+          "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path . --import
+          "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" --headless --path . --export-release "CosmoRunner" dist/CosmoRunner-Windows.exe
+          ls -lh dist/CosmoRunner-Windows.exe
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CosmoRunner-Windows
+          path: dist/CosmoRunner-Windows.exe
+          if-no-files-found: error
+
+  build-macos:
+    name: Export macOS (.dmg)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.7.2 & macOS export templates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/godot "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+          gh release download "${GODOT_VERSION}" -R godotengine/godot \
+            -p "Godot_v${GODOT_VERSION}_macos.universal.zip" \
+            -p "Godot_v${GODOT_VERSION}_export_templates.tpz" \
+            --dir /tmp/godot --clobber
+          unzip -q "/tmp/godot/Godot_v${GODOT_VERSION}_macos.universal.zip" -d /tmp/godot
+          unzip -j -o -q "/tmp/godot/Godot_v${GODOT_VERSION}_export_templates.tpz" \
+            "templates/version.txt" "templates/icudt_godot.dat" "templates/macos.zip" \
+            -d "$HOME/Library/Application Support/Godot/export_templates/${GODOT_TEMPLATE_DIR}"
+
+      - name: Import project, export macOS app, and build .dmg
+        run: |
+          mkdir -p dist /tmp/dmg_stage
+          GODOT_BIN="/tmp/godot/Godot.app/Contents/MacOS/Godot"
+          "$GODOT_BIN" --headless --path . --import || true
+          "$GODOT_BIN" --headless --path . --import
+          "$GODOT_BIN" --headless --path . --export-release "macOS" /tmp/CosmoRunner-macOS.zip
+          unzip -q /tmp/CosmoRunner-macOS.zip -d /tmp/dmg_stage
+          codesign --force --deep --sign - /tmp/dmg_stage/CosmoRunner.app
+          ln -sfn /Applications /tmp/dmg_stage/Applications
+          hdiutil create \
+            -volname "CosmoRunner" \
+            -srcfolder /tmp/dmg_stage \
+            -ov \
+            -format UDZO \
+            dist/CosmoRunner-macOS.dmg
+          ls -lh dist/CosmoRunner-macOS.dmg
+
+      - name: Upload macOS build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CosmoRunner-macOS
+          path: dist/CosmoRunner-macOS.dmg
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="${{ inputs.tag }}"
+          fi
+
+          WIN_SHA=$(sha256sum dist/CosmoRunner-Windows.exe | awk '{print $1}')
+          MAC_SHA=$(sha256sum dist/CosmoRunner-macOS.dmg | awk '{print $1}')
+
+          sed 's/^          //' <<EOF > release_notes.md
+          ## Downloads
+
+          - **Windows (x86_64):** \`CosmoRunner-Windows.exe\` (standalone executable)
+          - **macOS (Universal — Apple Silicon & Intel):** \`CosmoRunner-macOS.dmg\` (drag \`CosmoRunner.app\` into \`Applications\`)
+
+          ## First-Launch Notes
+          - **Windows:** If Windows Defender SmartScreen appears on first run, click **More info** → **Run anyway**.
+          - **macOS:** Open \`CosmoRunner-macOS.dmg\`, drag \`CosmoRunner.app\` into **Applications**, then right-click → **Open** (or allow under **System Settings → Privacy & Security → Open Anyway**). If macOS quarantine flags block launch, run \`xattr -cr /Applications/CosmoRunner.app\`.
+
+          ## SHA-256 Checksums
+          \`\`\`
+          ${WIN_SHA}  CosmoRunner-Windows.exe
+          ${MAC_SHA}  CosmoRunner-macOS.dmg
+          \`\`\`
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/CosmoRunner-Windows.exe dist/CosmoRunner-macOS.dmg --clobber
+            gh release edit "$TAG" --title "CosmoRunner ${TAG}" --notes-file release_notes.md
+          else
+            gh release create "$TAG" \
+              dist/CosmoRunner-Windows.exe \
+              dist/CosmoRunner-macOS.dmg \
+              --target "${GITHUB_SHA}" \
+              --title "CosmoRunner ${TAG}" \
+              --notes-file release_notes.md
+          fi
