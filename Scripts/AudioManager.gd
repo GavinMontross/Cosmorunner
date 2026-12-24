@@ -313,9 +313,9 @@ func set_planet_ambience(biome_key: String) -> void:
 		cat = ""
 	elif biome_key == "hub_space":
 		cat = "hub"
-	elif biome_key in ["verdant_plains", "verdant_twilight"]:
+	elif biome_key in ["verdant_plains", "verdant_twilight", "jungle_canopy", "cursed_swamp", "desert_dunes"]:
 		cat = "forest"
-	elif biome_key in ["foozle_lab", "foozle_reactor"]:
+	elif biome_key in ["foozle_lab", "foozle_reactor", "central_city"]:
 		cat = "lab"
 	else:
 		cat = "cavern"

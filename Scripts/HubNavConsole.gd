@@ -205,7 +205,7 @@ func _build_nav_ui() -> void:
 	root_ctrl.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(360, 195)
+	panel.custom_minimum_size = Vector2(384, 214)
 	center.add_child(panel)
 
 	var margin := MarginContainer.new()
@@ -236,16 +236,22 @@ func _build_nav_ui() -> void:
 	close_btn.pressed.connect(close_nav)
 	hdr.add_child(close_btn)
 
-	# Split: Left Planet List | Right Live Hologram Preview
+	# Split: Left Scrollable Planet List | Right Live Hologram Preview
 	var split := HBoxContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	split.add_theme_constant_override("separation", 10)
 	col.add_child(split)
 
+	var list_scroll := ScrollContainer.new()
+	list_scroll.custom_minimum_size = Vector2(162, 152)
+	list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	split.add_child(list_scroll)
+
 	_planet_list = VBoxContainer.new()
-	_planet_list.custom_minimum_size = Vector2(145, 0)
-	_planet_list.add_theme_constant_override("separation", 5)
-	split.add_child(_planet_list)
+	_planet_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_planet_list.add_theme_constant_override("separation", 3)
+	list_scroll.add_child(_planet_list)
 
 	var right_box := VBoxContainer.new()
 	right_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -328,7 +334,7 @@ func _rebuild_nav_ui() -> void:
 	for pid in GlobalScript.PLANET_DEFS.keys():
 		var pdef: Dictionary = GlobalScript.PLANET_DEFS[pid]
 		var btn := Button.new()
-		btn.add_theme_font_size_override("font_size", 8)
+		btn.add_theme_font_size_override("font_size", 7)
 		var is_cur: bool = GlobalScript.selected_planet == pid
 		var is_sel: bool = _preview_planet == pid
 		btn.text = ("%s *" % pdef["name"]) if is_cur else str(pdef["name"])

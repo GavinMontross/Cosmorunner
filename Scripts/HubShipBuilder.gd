@@ -247,6 +247,121 @@ func _draw_orbit_planet() -> void:
 
 		# 7. Crisp Fresnel horizon rim
 		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(0.58, 0.94, 1.0, 0.62), 2.8)
+	elif pid == "desert_dunes":
+		# Sunscorch Dunes: golden sandstone desert world with sweeping dust bands & blazing rim
+		for spec in [[22.0, 14.0, Color(1.0, 0.68, 0.24, 0.08)], [13.0, 10.0, Color(1.0, 0.78, 0.34, 0.14)], [6.0, 7.0, Color(1.0, 0.86, 0.48, 0.22)], [2.0, 4.0, Color(1.0, 0.94, 0.68, 0.30)]]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r + float(spec[0]), atm_start, atm_end, 96, spec[2], float(spec[1]))
+		_orbit_planet.draw_colored_polygon(_planet_cap_poly(r, a_start, a_end, 96), Color(0.36, 0.20, 0.10, 1.0))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 64.0, lit_start, lit_end, 72, Color(0.68, 0.42, 0.18, 0.45), 120.0)
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 24.0, lit_start, lit_end, 72, Color(0.90, 0.62, 0.28, 0.30), 44.0)
+		for feat in [
+			[-0.28, 40.0, 34.0, Color(0.76, 0.48, 0.22, 0.62)],
+			[-0.12, 36.0, 30.0, Color(0.84, 0.56, 0.26, 0.58)],
+			[0.06, 44.0, 36.0, Color(0.72, 0.44, 0.20, 0.60)],
+			[0.22, 38.0, 28.0, Color(0.86, 0.58, 0.28, 0.56)],
+			[-0.18, 155.0, 56.0, Color(0.66, 0.38, 0.16, 0.62)],
+			[0.04, 172.0, 62.0, Color(0.78, 0.50, 0.22, 0.60)],
+			[0.24, 168.0, 52.0, Color(0.64, 0.36, 0.16, 0.55)],
+		]:
+			_draw_planet_blob(r, float(feat[0]), float(feat[1]), float(feat[2]), feat[3])
+		for cband in [
+			[22.0, -0.34 + drift, 0.18 + drift, 6.0, 0.26],
+			[68.0, -0.26 - drift * 0.7, 0.30 - drift * 0.7, 9.0, 0.20],
+			[138.0, -0.32 + drift * 0.5, 0.28 + drift * 0.5, 12.0, 0.18],
+		]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r - float(cband[0]), -PI * 0.5 + float(cband[1]), -PI * 0.5 + float(cband[2]), 64, Color(1.0, 0.88, 0.62, float(cband[4])), float(cband[3]))
+		var m_ang := -PI * 0.5 - 0.16 + sin(_planet_t * 0.08) * 0.03
+		var m_pos := Vector2(cos(m_ang) * (r + 36.0), sin(m_ang) * (r + 36.0))
+		_orbit_planet.draw_circle(m_pos, 9.0, Color(0.92, 0.78, 0.56, 0.95))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(1.0, 0.86, 0.50, 0.66), 3.0)
+	elif pid == "central_city":
+		# Neon Central City: deep violet-obsidian ecumenopolis with glowing magenta & cyan city webs
+		for spec in [[22.0, 14.0, Color(0.76, 0.28, 1.0, 0.09)], [13.0, 10.0, Color(0.86, 0.42, 1.0, 0.15)], [6.0, 7.0, Color(0.45, 0.90, 1.0, 0.22)], [2.0, 4.0, Color(0.94, 0.72, 1.0, 0.30)]]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r + float(spec[0]), atm_start, atm_end, 96, spec[2], float(spec[1]))
+		_orbit_planet.draw_colored_polygon(_planet_cap_poly(r, a_start, a_end, 96), Color(0.08, 0.04, 0.16, 1.0))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 56.0, lit_start, lit_end, 72, Color(0.24, 0.10, 0.42, 0.44), 108.0)
+		for d in [22.0, 56.0, 100.0, 152.0, 210.0]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r - float(d), a_start + 0.04, a_end - 0.04, 80, Color(0.84, 0.40, 1.0, 0.20), 1.4)
+		for mo in [-0.34, -0.24, -0.14, -0.04, 0.06, 0.16, 0.26, 0.36]:
+			var ma := -PI * 0.5 + float(mo)
+			_orbit_planet.draw_line(Vector2(cos(ma) * (r - 260.0), sin(ma) * (r - 260.0)), Vector2(cos(ma) * (r - 2.0), sin(ma) * (r - 2.0)), Color(0.40, 0.92, 1.0, 0.16), 1.2)
+		for lp in [
+			[-0.30, 32.0, 2.8, true], [-0.22, 26.0, 2.2, false], [-0.12, 34.0, 3.0, true],
+			[-0.02, 28.0, 2.5, false], [0.09, 36.0, 2.8, true], [0.19, 30.0, 2.4, false],
+			[0.29, 38.0, 2.6, true], [-0.20, 146.0, 3.6, false], [-0.04, 156.0, 3.4, true],
+			[0.14, 168.0, 3.8, false], [0.26, 150.0, 3.0, true],
+		]:
+			var la := -PI * 0.5 + float(lp[0])
+			var ld := r - float(lp[1])
+			var pos := Vector2(cos(la) * ld, sin(la) * ld)
+			var col := Color(0.94, 0.36, 1.0, 0.88) if bool(lp[3]) else Color(0.36, 0.96, 1.0, 0.84)
+			_orbit_planet.draw_circle(pos, float(lp[2]) * 2.4, Color(col.r, col.g, col.b, 0.18))
+			_orbit_planet.draw_circle(pos, float(lp[2]), col)
+		var ring_r := r + 20.0
+		_orbit_planet.draw_arc(Vector2.ZERO, ring_r, -PI * 0.78, -PI * 0.22, 96, Color(0.86, 0.40, 1.0, 0.52), 5.0)
+		_orbit_planet.draw_arc(Vector2.ZERO, ring_r, -PI * 0.78, -PI * 0.22, 96, Color(0.45, 0.96, 1.0, 0.75), 1.4)
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(0.88, 0.48, 1.0, 0.68), 3.0)
+	elif pid == "volcanic_core":
+		# Magma Forge: charred obsidian world veined with glowing molten magma rivers
+		for spec in [[22.0, 14.0, Color(1.0, 0.26, 0.12, 0.09)], [13.0, 10.0, Color(1.0, 0.38, 0.16, 0.16)], [6.0, 7.0, Color(1.0, 0.56, 0.20, 0.24)], [2.0, 4.0, Color(1.0, 0.78, 0.36, 0.32)]]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r + float(spec[0]), atm_start, atm_end, 96, spec[2], float(spec[1]))
+		_orbit_planet.draw_colored_polygon(_planet_cap_poly(r, a_start, a_end, 96), Color(0.14, 0.05, 0.05, 1.0))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 56.0, lit_start, lit_end, 72, Color(0.36, 0.10, 0.06, 0.45), 110.0)
+		for feat in [
+			[-0.29, 36.0, 18.0, Color(1.0, 0.34, 0.12, 0.58)],
+			[-0.14, 42.0, 24.0, Color(1.0, 0.48, 0.14, 0.55)],
+			[0.04, 34.0, 20.0, Color(1.0, 0.28, 0.10, 0.60)],
+			[0.20, 40.0, 22.0, Color(1.0, 0.44, 0.12, 0.54)],
+			[-0.20, 160.0, 42.0, Color(0.95, 0.28, 0.10, 0.46)],
+			[0.08, 178.0, 48.0, Color(1.0, 0.42, 0.14, 0.44)],
+			[0.26, 152.0, 36.0, Color(0.92, 0.24, 0.08, 0.42)],
+		]:
+			_draw_planet_blob(r, float(feat[0]), float(feat[1]), float(feat[2]), feat[3])
+		for cband in [
+			[20.0, -0.35 + drift, 0.20 + drift, 5.5, 0.24],
+			[84.0, -0.28 - drift * 0.8, 0.32 - drift * 0.8, 8.0, 0.20],
+			[168.0, -0.32 + drift * 0.5, 0.24 + drift * 0.5, 11.0, 0.16],
+		]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r - float(cband[0]), -PI * 0.5 + float(cband[1]), -PI * 0.5 + float(cband[2]), 64, Color(1.0, 0.54, 0.22, float(cband[4])), float(cband[3]))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(1.0, 0.52, 0.22, 0.70), 3.0)
+	elif pid == "cryo_glacier":
+		# Cryo Spire: glacial sapphire ice world with frosted continents & crystalline ring
+		for spec in [[22.0, 14.0, Color(0.40, 0.84, 1.0, 0.09)], [13.0, 10.0, Color(0.56, 0.92, 1.0, 0.15)], [6.0, 7.0, Color(0.74, 0.96, 1.0, 0.24)], [2.0, 4.0, Color(0.92, 0.99, 1.0, 0.34)]]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r + float(spec[0]), atm_start, atm_end, 96, spec[2], float(spec[1]))
+		_orbit_planet.draw_colored_polygon(_planet_cap_poly(r, a_start, a_end, 96), Color(0.10, 0.26, 0.42, 1.0))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 64.0, lit_start, lit_end, 72, Color(0.28, 0.56, 0.78, 0.45), 120.0)
+		for feat in [
+			[-0.30, 40.0, 32.0, Color(0.76, 0.94, 1.0, 0.62)],
+			[-0.12, 36.0, 28.0, Color(0.84, 0.97, 1.0, 0.68)],
+			[0.08, 44.0, 36.0, Color(0.70, 0.92, 1.0, 0.60)],
+			[0.24, 38.0, 28.0, Color(0.86, 0.97, 1.0, 0.64)],
+			[-0.18, 160.0, 56.0, Color(0.68, 0.90, 1.0, 0.58)],
+			[0.10, 174.0, 62.0, Color(0.82, 0.96, 1.0, 0.60)],
+		]:
+			_draw_planet_blob(r, float(feat[0]), float(feat[1]), float(feat[2]), feat[3])
+		_orbit_planet.draw_arc(Vector2.ZERO, r + 16.0, -PI * 0.76, -PI * 0.24, 96, Color(0.78, 0.96, 1.0, 0.34), 6.5)
+		_orbit_planet.draw_arc(Vector2.ZERO, r + 16.0, -PI * 0.76, -PI * 0.24, 96, Color(0.95, 1.0, 1.0, 0.68), 1.6)
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(0.82, 0.98, 1.0, 0.72), 3.0)
+	elif pid == "dark_citadel":
+		# Shadow Citadel: gothic plum-obsidian world with cursed emerald mist & crimson moon
+		for spec in [[22.0, 14.0, Color(0.56, 0.24, 0.82, 0.08)], [13.0, 10.0, Color(0.72, 0.34, 0.96, 0.14)], [6.0, 7.0, Color(0.84, 0.48, 1.0, 0.22)], [2.0, 4.0, Color(0.92, 0.72, 1.0, 0.28)]]:
+			_orbit_planet.draw_arc(Vector2.ZERO, r + float(spec[0]), atm_start, atm_end, 96, spec[2], float(spec[1]))
+		_orbit_planet.draw_colored_polygon(_planet_cap_poly(r, a_start, a_end, 96), Color(0.08, 0.05, 0.14, 1.0))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 60.0, lit_start, lit_end, 72, Color(0.22, 0.12, 0.34, 0.42), 116.0)
+		for feat in [
+			[-0.28, 38.0, 26.0, Color(0.16, 0.42, 0.30, 0.48)],
+			[-0.08, 42.0, 30.0, Color(0.38, 0.18, 0.52, 0.56)],
+			[0.14, 36.0, 24.0, Color(0.18, 0.46, 0.34, 0.46)],
+			[0.28, 44.0, 28.0, Color(0.34, 0.14, 0.46, 0.52)],
+			[-0.14, 166.0, 50.0, Color(0.24, 0.12, 0.36, 0.54)],
+			[0.12, 180.0, 48.0, Color(0.16, 0.40, 0.28, 0.42)],
+		]:
+			_draw_planet_blob(r, float(feat[0]), float(feat[1]), float(feat[2]), feat[3])
+		var m_ang := -PI * 0.5 + 0.14 + sin(_planet_t * 0.10) * 0.04
+		var m_pos := Vector2(cos(m_ang) * (r + 36.0), sin(m_ang) * (r + 36.0))
+		_orbit_planet.draw_circle(m_pos, 10.0, Color(0.86, 0.24, 0.34, 0.95))
+		_orbit_planet.draw_circle(m_pos + Vector2(-2.2, -2.0), 7.2, Color(1.0, 0.54, 0.60, 0.72))
+		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(0.76, 0.48, 0.96, 0.62), 3.0)
 	else:
 		# Aether Caverns (cavern_prime): deep midnight-indigo crystal world with luminous cyan-violet nebula bands & sweeping ring
 		for spec in [[22.0, 14.0, Color(0.28, 0.68, 1.0, 0.08)], [13.0, 10.0, Color(0.38, 0.82, 1.0, 0.14)], [6.0, 7.0, Color(0.50, 0.90, 1.0, 0.22)], [2.0, 4.0, Color(0.76, 0.96, 1.0, 0.30)]]:

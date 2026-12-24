@@ -7,10 +7,19 @@ const BOSS_ARENAS_BY_PLANET := {
 	"cavern_prime": ["boss_cavern_colosseum", "boss_cavern_chasm", "boss_cavern_spire"],
 	"verdant_wilds": ["boss_verdant_grove", "boss_verdant_quarry", "boss_verdant_hollow"],
 	"foozle_lab": ["boss_lab_reactor", "boss_lab_hangar", "boss_lab_cryovault"],
+	"desert_dunes": ["boss_desert_colosseum", "boss_cavern_colosseum"],
+	"central_city": ["boss_city_rooftop", "boss_lab_hangar"],
+	"volcanic_core": ["boss_volcanic_caldera", "boss_cavern_chasm"],
+	"cryo_glacier": ["boss_cryo_glacier", "boss_cavern_spire"],
+	"dark_citadel": ["boss_citadel_throne", "boss_verdant_hollow"],
 }
 const BOSS_SCN_VOID_TITAN := preload("res://Scenes/Enemies/boss.tscn")
 const BOSS_SCN_VARIANT := preload("res://Scenes/Enemies/BossVariant.tscn")
 const BOSS_SCN_SPIRIT_BOXER := preload("res://Scenes/Enemies/SpiritBoxerBoss.tscn")
+const BOSS_SCN_MECHA := preload("res://Scenes/Enemies/MechaStoneBoss.tscn")
+const BOSS_SCN_ARMORED_GOLEM := preload("res://Scenes/Enemies/ArmoredGolemBoss.tscn")
+const BOSS_SCN_INFERNAL_DEMON := preload("res://Scenes/Enemies/InfernalDemonBoss.tscn")
+const SCN_EXPANSION_MOB := preload("res://Scenes/Enemies/ExpansionMob.tscn")
 const SCN_STALACTITE := preload("res://Scenes/FallingStalactite.tscn")
 const HOT_SPRING_SCRIPT := preload("res://Scripts/HotSpringPool.gd")
 const BOSS_VARIANT_TYPES: Array[String] = ["cryo", "solaris", "matriarch", "juggernaut"]
@@ -58,6 +67,55 @@ const TILESET_DEFS := {
 		"bot_left": Vector2i(0, 3), "bot_mid": Vector2i(2, 3), "bot_right": Vector2i(4, 3),
 		"oneway": Vector2i(8, 1), "oneway_alt": Vector2i(10, 1),
 	},
+	"desert_dunes": {
+		"path": "res://Tilesets/DesertTileset.tres",
+		"top_left": Vector2i(1, 0), "top_mid": Vector2i(2, 0), "top_mid_alt": Vector2i(2, 0), "top_right": Vector2i(3, 0),
+		"mid_left": Vector2i(3, 2), "center": Vector2i(4, 2), "mid_right": Vector2i(4, 2),
+		"bot_left": Vector2i(5, 3), "bot_mid": Vector2i(6, 3), "bot_right": Vector2i(8, 3),
+		"oneway": Vector2i(15, 1), "oneway_alt": Vector2i(15, 1),
+	},
+	"central_city": {
+		"path": "res://Tilesets/CentralCityTileset.tres",
+		"top_left": Vector2i(2, 4), "top_mid": Vector2i(3, 4), "top_mid_alt": Vector2i(3, 4), "top_right": Vector2i(4, 4),
+		"mid_left": Vector2i(2, 5), "center": Vector2i(3, 5), "mid_right": Vector2i(4, 5),
+		"bot_left": Vector2i(2, 6), "bot_mid": Vector2i(3, 6), "bot_right": Vector2i(4, 6),
+		"oneway": Vector2i(1, 0), "oneway_alt": Vector2i(2, 0),
+	},
+	"jungle_canopy": {
+		"path": "res://Tilesets/JungleTileset.tres",
+		"top_left": Vector2i(4, 2), "top_mid": Vector2i(5, 2), "top_mid_alt": Vector2i(6, 2), "top_right": Vector2i(8, 2),
+		"mid_left": Vector2i(4, 4), "center": Vector2i(2, 15), "mid_right": Vector2i(8, 4),
+		"bot_left": Vector2i(4, 6), "bot_mid": Vector2i(5, 6), "bot_right": Vector2i(8, 6),
+		"oneway": Vector2i(2, 14), "oneway_alt": Vector2i(3, 14),
+	},
+	"volcanic_core": {
+		"path": "res://Tilesets/FireTileset.tres",
+		"top_left": Vector2i(0, 0), "top_mid": Vector2i(0, 0), "top_mid_alt": Vector2i(0, 2), "top_right": Vector2i(0, 0),
+		"mid_left": Vector2i(3, 0), "center": Vector2i(1, 1), "mid_right": Vector2i(4, 0),
+		"bot_left": Vector2i(2, 2), "bot_mid": Vector2i(1, 2), "bot_right": Vector2i(2, 2),
+		"oneway": Vector2i(3, 1), "oneway_alt": Vector2i(4, 1),
+	},
+	"cryo_glacier": {
+		"path": "res://Tilesets/IceTileset.tres",
+		"top_left": Vector2i(0, 1), "top_mid": Vector2i(1, 1), "top_mid_alt": Vector2i(2, 1), "top_right": Vector2i(3, 1),
+		"mid_left": Vector2i(0, 2), "center": Vector2i(1, 2), "mid_right": Vector2i(2, 2),
+		"bot_left": Vector2i(0, 4), "bot_mid": Vector2i(2, 4), "bot_right": Vector2i(0, 4),
+		"oneway": Vector2i(0, 0), "oneway_alt": Vector2i(1, 0),
+	},
+	"dark_castle": {
+		"path": "res://Tilesets/DarkCastleTileset.tres",
+		"top_left": Vector2i(0, 0), "top_mid": Vector2i(4, 4), "top_mid_alt": Vector2i(1, 0), "top_right": Vector2i(0, 0),
+		"mid_left": Vector2i(0, 0), "center": Vector2i(0, 4), "mid_right": Vector2i(1, 0),
+		"bot_left": Vector2i(0, 4), "bot_mid": Vector2i(1, 4), "bot_right": Vector2i(0, 4),
+		"oneway": Vector2i(4, 3), "oneway_alt": Vector2i(2, 4),
+	},
+	"cursed_swamp": {
+		"path": "res://Tilesets/SwampTileset.tres",
+		"top_left": Vector2i(0, 4), "top_mid": Vector2i(1, 4), "top_mid_alt": Vector2i(2, 4), "top_right": Vector2i(0, 4),
+		"mid_left": Vector2i(3, 4), "center": Vector2i(3, 4), "mid_right": Vector2i(3, 4),
+		"bot_left": Vector2i(0, 0), "bot_mid": Vector2i(1, 0), "bot_right": Vector2i(2, 0),
+		"oneway": Vector2i(3, 1), "oneway_alt": Vector2i(4, 1),
+	},
 }
 
 var _tile_def: Dictionary = TILESET_DEFS["default"]
@@ -76,11 +134,19 @@ const BIOME_KEYS: Array[String] = [
 	"nebula_toxic",
 	"nebula_astral",
 	"deep_ruins",
+	"abyssal_grotto",
 	"verdant_plains",
 	"verdant_caverns",
 	"verdant_twilight",
+	"jungle_canopy",
 	"foozle_lab",
 	"foozle_reactor",
+	"desert_dunes",
+	"central_city",
+	"volcanic_core",
+	"cryo_glacier",
+	"dark_castle",
+	"cursed_swamp",
 ]
 
 var biome_key: String = "crystal_indigo"
@@ -103,6 +169,7 @@ var _scn_leaper: PackedScene
 var _scn_boar: PackedScene
 var _scn_bee: PackedScene
 var _scn_snail: PackedScene
+var _scn_expansion_mob: PackedScene
 
 var _tm: TileMap
 var _lantern_idx: int = 0
@@ -144,6 +211,7 @@ func _load_resources() -> void:
 	_scn_boar = load("res://Scenes/Enemies/Forest/forestBoar.tscn")
 	_scn_bee = load("res://Scenes/Enemies/Forest/forestBee.tscn")
 	_scn_snail = load("res://Scenes/Enemies/Forest/forestSnail.tscn")
+	_scn_expansion_mob = SCN_EXPANSION_MOB
 
 
 func _pick_biome_and_archetype() -> void:
@@ -161,19 +229,38 @@ func _pick_biome_and_archetype() -> void:
 
 		match room_archetype:
 			"boss_verdant_grove", "boss_verdant_hollow":
-				biome_key = "verdant_plains"
+				biome_key = "jungle_canopy" if randf() < 0.45 else "verdant_plains"
 			"boss_verdant_quarry":
 				biome_key = "verdant_caverns"
 			"boss_lab_reactor":
 				biome_key = "foozle_reactor"
 			"boss_lab_hangar", "boss_lab_cryovault":
-				biome_key = "foozle_lab"
+				biome_key = "central_city" if planet_key == "central_city" else "foozle_lab"
 			"boss_cavern_colosseum":
-				biome_key = "crystal_crimson" if randf() < 0.5 else "crystal_amethyst"
+				if planet_key == "desert_dunes":
+					biome_key = "desert_dunes"
+				else:
+					biome_key = "crystal_crimson" if randf() < 0.5 else "crystal_amethyst"
 			"boss_cavern_chasm":
-				biome_key = "water_cave" if randf() < 0.5 else "nebula_void"
+				if planet_key == "volcanic_core":
+					biome_key = "volcanic_core"
+				else:
+					biome_key = "abyssal_grotto" if randf() < 0.4 else ("water_cave" if randf() < 0.5 else "nebula_void")
 			"boss_cavern_spire":
-				biome_key = "nebula_astral" if randf() < 0.5 else "crystal_indigo"
+				if planet_key == "cryo_glacier":
+					biome_key = "cryo_glacier"
+				else:
+					biome_key = "nebula_astral" if randf() < 0.5 else "crystal_indigo"
+			"boss_desert_colosseum":
+				biome_key = "desert_dunes"
+			"boss_city_rooftop":
+				biome_key = "central_city"
+			"boss_volcanic_caldera":
+				biome_key = "volcanic_core"
+			"boss_cryo_glacier":
+				biome_key = "cryo_glacier"
+			"boss_citadel_throne":
+				biome_key = "dark_castle" if randf() < 0.6 else "cursed_swamp"
 			_:
 				biome_key = String(planet_biomes.pick_random())
 		Randomizer.last_biome = biome_key
@@ -191,9 +278,19 @@ func _pick_biome_and_archetype() -> void:
 	if Randomizer.is_hot_spring_room:
 		match planet_key:
 			"verdant_wilds":
-				biome_key = "verdant_caverns"
+				biome_key = "jungle_canopy" if randf() < 0.4 else "verdant_caverns"
 			"foozle_lab":
 				biome_key = "foozle_lab"
+			"desert_dunes":
+				biome_key = "desert_dunes"
+			"central_city":
+				biome_key = "central_city"
+			"volcanic_core":
+				biome_key = "volcanic_core"
+			"cryo_glacier":
+				biome_key = "cryo_glacier"
+			"dark_citadel":
+				biome_key = "cursed_swamp"
 			_:
 				biome_key = "water_cave"
 		Randomizer.last_biome = biome_key
@@ -410,6 +507,77 @@ func _generate_room() -> void:
 			player_tile = Vector2(4, h - 2)
 			boss_tile = Vector2(mid + 4, h - 4)
 			_place_lanterns(w, [6, mid, w - 7])
+
+		"boss_desert_colosseum":
+			w = 44
+			h = 20
+			_init_shell(w, h)
+			var mid := w / 2
+			_oneway(5, 12, h - 6)
+			_oneway(w - 13, w - 6, h - 6)
+			_oneway(mid - 6, mid + 6, h - 6)
+			_oneway(mid - 5, mid + 5, h - 11)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(w - 9, h - 4)
+			_place_lanterns(w, [8, mid, w - 9])
+
+		"boss_city_rooftop":
+			w = 46
+			h = 20
+			_init_shell(w, h)
+			var mid := w / 2
+			_oneway(4, 11, h - 6)
+			_oneway(w - 12, w - 5, h - 6)
+			_oneway(mid - 7, mid + 7, h - 7)
+			_oneway(9, 15, h - 11)
+			_oneway(w - 16, w - 10, h - 11)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(w - 9, h - 4)
+			_place_lanterns(w, [7, 15, mid, w - 16, w - 8])
+
+		"boss_volcanic_caldera":
+			w = 44
+			h = 22
+			_init_shell(w, h)
+			var mid := w / 2
+			_fill_rect(mid - 3, h - 5, mid + 3, h - 3)
+			_oneway(4, 11, h - 6)
+			_oneway(w - 12, w - 5, h - 6)
+			_oneway(10, 17, h - 10)
+			_oneway(w - 18, w - 11, h - 10)
+			_oneway(mid - 6, mid + 6, h - 13)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(w - 8, h - 4)
+			_place_lanterns(w, [6, 14, mid, w - 15, w - 7])
+
+		"boss_cryo_glacier":
+			w = 42
+			h = 22
+			_init_shell(w, h)
+			var mid := w / 2
+			_oneway(4, 11, h - 6)
+			_oneway(w - 12, w - 5, h - 6)
+			_oneway(mid - 5, mid + 5, h - 8)
+			_oneway(8, 14, h - 12)
+			_oneway(w - 15, w - 9, h - 12)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(w - 8, h - 4)
+			_place_lanterns(w, [6, mid, w - 7])
+
+		"boss_citadel_throne":
+			w = 44
+			h = 22
+			_init_shell(w, h)
+			var mid := w / 2
+			_fill_rect(10, 4, 11, h - 11)
+			_fill_rect(w - 12, 4, w - 11, h - 11)
+			_oneway(4, 11, h - 6)
+			_oneway(w - 12, w - 5, h - 6)
+			_oneway(mid - 6, mid + 6, h - 6)
+			_oneway(13, w - 14, h - 10)
+			player_tile = Vector2(4, h - 2)
+			boss_tile = Vector2(w - 9, h - 4)
+			_place_lanterns(w, [6, 14, mid, w - 15, w - 7])
 
 		"shaft":
 			w = randi_range(28, 32)
@@ -823,7 +991,7 @@ func _spawn_lanterns(w: int) -> void:
 		if _tm.get_cell_source_id(0, Vector2i(lx, ceil_bottom_y)) != -1:
 			continue
 		_lantern_idx += 1
-		if biome_key in ["foozle_lab", "foozle_reactor"]:
+		if biome_key in ["foozle_lab", "foozle_reactor", "central_city"]:
 			var fixture := Node2D.new()
 			fixture.name = "LabFixture" if _lantern_idx == 1 else "LabFixture%d" % _lantern_idx
 			fixture.position = Vector2(lx * 16 + 8, ceil_bottom_y * 16)
@@ -835,16 +1003,17 @@ func _spawn_lanterns(w: int) -> void:
 			housing.color = Color(0.16, 0.22, 0.30)
 			fixture.add_child(housing)
 
+			var is_city := biome_key == "central_city"
 			var led := ColorRect.new()
 			led.position = Vector2(-8, 3)
 			led.size = Vector2(16, 2)
-			led.color = Color(0.55, 0.96, 1.0)
+			led.color = Color(0.96, 0.36, 1.0) if is_city else Color(0.55, 0.96, 1.0)
 			fixture.add_child(led)
 
 			var pl := PointLight2D.new()
 			pl.name = "PointLight2D"
 			pl.position = Vector2(0, 10)
-			pl.color = Color(0.58, 0.94, 1.0)
+			pl.color = Color(0.92, 0.42, 1.0) if is_city else Color(0.58, 0.94, 1.0)
 			pl.energy = 0.78
 			fixture.add_child(pl)
 		else:
@@ -859,7 +1028,16 @@ func _spawn_lanterns(w: int) -> void:
 			var pl := PointLight2D.new()
 			pl.name = "PointLight2D"
 			pl.position = Vector2(0, 14)
-			pl.color = Color(1.0, 0.74, 0.45)
+			if biome_key == "cryo_glacier":
+				pl.color = Color(0.56, 0.92, 1.0)
+			elif biome_key == "volcanic_core":
+				pl.color = Color(1.0, 0.46, 0.20)
+			elif biome_key == "dark_castle":
+				pl.color = Color(0.84, 0.46, 1.0)
+			elif biome_key == "cursed_swamp":
+				pl.color = Color(0.50, 1.0, 0.62)
+			else:
+				pl.color = Color(1.0, 0.74, 0.45)
 			pl.energy = 0.85
 			l.add_child(pl)
 
@@ -874,7 +1052,7 @@ func _spawn_mineral(tx: float, ty: float, val: int) -> void:
 
 
 func _spawn_ceiling_stalactites(w: int, h: int, player_tile: Vector2) -> void:
-	if not SCN_STALACTITE or biome_key in ["foozle_lab", "foozle_reactor", "verdant_plains", "verdant_twilight"]:
+	if not SCN_STALACTITE or biome_key in ["foozle_lab", "foozle_reactor", "verdant_plains", "verdant_twilight", "desert_dunes", "central_city", "jungle_canopy", "dark_castle"]:
 		return
 	var candidates: Array[Vector2i] = []
 	for tx in range(7, w - 7, 2):
@@ -1048,43 +1226,161 @@ func _apply_elite_variant(e: Node2D) -> void:
 func _spawn_enemy_by_kind(tx: float, ty: float, kind: int) -> void:
 	_enemy_idx += 1
 	var scn := _scn_slime
+	var exp_mob_type := ""
+	var exp_tint := Color.WHITE
 	var loop_idx := Randomizer.get_loop()
 	var deep := Randomizer.rooms_cleared >= 4 or loop_idx >= 1
-	if biome_key in ["verdant_plains", "verdant_caverns", "verdant_twilight"]:
-		if kind == 0:
-			var vr := randf()
-			if loop_idx >= 1 and _scn_aegis and vr < 0.22:
-				scn = _scn_aegis
-			elif vr < 0.62:
-				scn = _scn_boar
+
+	match biome_key:
+		"desert_dunes":
+			if kind == 0:
+				var r := randf()
+				if r < 0.36:
+					exp_mob_type = "crab"
+				elif r < 0.70:
+					exp_mob_type = "pebble"
+				else:
+					exp_mob_type = "rat"
 			else:
-				scn = _scn_snail
-		else:
-			if loop_idx >= 1 and _scn_skull and randf() < 0.28:
+				exp_mob_type = "bone_skull" if randf() < 0.65 else "dusk_bat"
+		"central_city":
+			if kind == 0:
+				var r := randf()
+				if r < 0.38:
+					exp_mob_type = "rat"
+				elif r < 0.70 and _scn_aegis:
+					scn = _scn_aegis
+				elif _scn_leaper:
+					scn = _scn_leaper
+				else:
+					exp_mob_type = "rat"
+			else:
+				exp_mob_type = "bone_skull"
+				exp_tint = Color(0.72, 0.96, 1.0)
+		"volcanic_core":
+			if kind == 0:
+				var r := randf()
+				if r < 0.28:
+					exp_mob_type = "demon_imp"
+				elif r < 0.56:
+					exp_mob_type = "blood_fiend"
+				elif r < 0.78:
+					exp_mob_type = "pebble"
+					exp_tint = Color(1.0, 0.66, 0.46)
+				else:
+					exp_mob_type = "spiked_slime"
+					exp_tint = Color(1.0, 0.52, 0.32)
+			else:
+				exp_mob_type = "bone_skull"
+				exp_tint = Color(1.0, 0.74, 0.54)
+		"cryo_glacier":
+			if kind == 0:
+				var r := randf()
+				if r < 0.38:
+					exp_mob_type = "spiked_slime"
+					exp_tint = Color(0.66, 0.92, 1.0)
+				elif r < 0.74:
+					exp_mob_type = "pebble"
+					exp_tint = Color(0.74, 0.94, 1.0)
+				elif _scn_aegis:
+					scn = _scn_aegis
+				else:
+					exp_mob_type = "pebble"
+			else:
+				exp_mob_type = "dusk_bat"
+				exp_tint = Color(0.72, 0.94, 1.0)
+		"dark_castle":
+			if kind == 0:
+				var r := randf()
+				if r < 0.34:
+					exp_mob_type = "blood_fiend"
+				elif r < 0.68:
+					exp_mob_type = "demon_imp"
+				else:
+					exp_mob_type = "rat"
+			else:
+				exp_mob_type = "bone_skull" if randf() < 0.52 else "dusk_bat"
+		"cursed_swamp":
+			if kind == 0:
+				var r := randf()
+				if r < 0.36:
+					exp_mob_type = "crab"
+					exp_tint = Color(0.78, 1.0, 0.78)
+				elif r < 0.70:
+					exp_mob_type = "spiked_slime"
+					exp_tint = Color(0.74, 0.96, 0.70)
+				else:
+					exp_mob_type = "blood_fiend"
+			else:
+				exp_mob_type = "dusk_bat" if randf() < 0.65 else "bone_skull"
+		"jungle_canopy":
+			if kind == 0:
+				var r := randf()
+				if r < 0.34:
+					exp_mob_type = "spiked_slime"
+				elif r < 0.64:
+					exp_mob_type = "crab"
+				else:
+					scn = _scn_boar
+			else:
+				if randf() < 0.50:
+					exp_mob_type = "dusk_bat"
+				else:
+					scn = _scn_bee
+		"verdant_plains", "verdant_caverns", "verdant_twilight":
+			if kind == 0:
+				var vr := randf()
+				if loop_idx >= 1 and _scn_aegis and vr < 0.22:
+					scn = _scn_aegis
+				elif vr < 0.48:
+					scn = _scn_boar
+				elif vr < 0.78:
+					scn = _scn_snail
+				else:
+					exp_mob_type = "spiked_slime"
+			else:
+				if loop_idx >= 1 and _scn_skull and randf() < 0.28:
+					scn = _scn_skull
+				else:
+					scn = _scn_bee if randf() < 0.65 else _scn_bat
+		"abyssal_grotto":
+			if kind == 0:
+				var r := randf()
+				if r < 0.36:
+					exp_mob_type = "pebble"
+				elif r < 0.66:
+					scn = _scn_golem
+				elif _scn_leaper:
+					scn = _scn_leaper
+				else:
+					scn = _scn_slime
+			else:
+				exp_mob_type = "dusk_bat" if randf() < 0.60 else "bone_skull"
+		_:
+			if kind == 0:
+				var tactical_bonus := room_archetype in ["vault", "bridges", "gauntlet"] or Randomizer.rooms_cleared >= 1
+				var r := randf()
+				if deep and _scn_aegis and r < 0.30:
+					scn = _scn_aegis
+				elif deep and _scn_leaper and r < 0.60:
+					scn = _scn_leaper
+				elif deep and r < 0.88:
+					scn = _scn_golem
+				elif tactical_bonus and _scn_aegis and r < 0.24:
+					scn = _scn_aegis
+				elif tactical_bonus and _scn_leaper and r < 0.48:
+					scn = _scn_leaper
+				elif r < 0.68:
+					scn = _scn_golem
+				elif r < 0.84:
+					exp_mob_type = "pebble"
+				else:
+					scn = _scn_slime
+			elif kind == 1:
+				scn = _scn_bat
+			else:
 				scn = _scn_skull
-			else:
-				scn = _scn_bee if randf() < 0.65 else _scn_bat
-	elif kind == 0:
-		var tactical_bonus := room_archetype in ["vault", "bridges", "gauntlet"] or Randomizer.rooms_cleared >= 1
-		var r := randf()
-		if deep and _scn_aegis and r < 0.30:
-			scn = _scn_aegis
-		elif deep and _scn_leaper and r < 0.60:
-			scn = _scn_leaper
-		elif deep and r < 0.88:
-			scn = _scn_golem
-		elif tactical_bonus and _scn_aegis and r < 0.24:
-			scn = _scn_aegis
-		elif tactical_bonus and _scn_leaper and r < 0.48:
-			scn = _scn_leaper
-		elif r < 0.72:
-			scn = _scn_golem
-		else:
-			scn = _scn_slime
-	elif kind == 1:
-		scn = _scn_bat
-	else:
-		scn = _scn_skull
+
 	var sx := int(round(tx))
 	var sy := int(round(ty))
 	var h_rows := _solid_grid.size()
@@ -1106,7 +1402,13 @@ func _spawn_enemy_by_kind(tx: float, ty: float, kind: int) -> void:
 					break
 			if found:
 				break
-	var e := scn.instantiate() as Node2D
+	var e: Node2D
+	if exp_mob_type != "" and _scn_expansion_mob:
+		e = _scn_expansion_mob.instantiate() as Node2D
+		e.set("mob_type", exp_mob_type)
+		e.set("tint_color", exp_tint)
+	else:
+		e = scn.instantiate() as Node2D
 	e.name = "Enemy_%d" % _enemy_idx
 	e.position = Vector2(float(sx) * 16.0 + 8.0, float(sy) * 16.0)
 	e.add_to_group("Enemies", true)
@@ -1116,23 +1418,50 @@ func _spawn_enemy_by_kind(tx: float, ty: float, kind: int) -> void:
 	AtmosphereManager.prepare_enemy_dormant(e)
 
 
+func _spawn_swaying_veg(parent: Node, tex_path: String, hframes_cnt: int, pos: Vector2, tint: Color = Color.WHITE, scl: float = 1.0) -> void:
+	var tex := load(tex_path) as Texture2D
+	if not tex:
+		return
+	var spr := Sprite2D.new()
+	spr.texture = tex
+	spr.hframes = hframes_cnt
+	spr.scale = Vector2(scl, scl)
+	spr.offset = Vector2(0, -float(tex.get_height()) * 0.5)
+	spr.position = pos
+	spr.modulate = tint
+	spr.set_script(preload("res://Scripts/SwayingProp.gd"))
+	parent.add_child(spr)
+
+
 func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 	var floor_y := h - 2
-	if biome_key in ["verdant_plains", "verdant_caverns", "verdant_twilight"]:
+	# Container Node2D prevents AtmosphereManager._setup_cave_parallax from hiding direct negative-z Sprite2D children
+	var decor_root := Node2D.new()
+	decor_root.name = "BiomeDecor"
+	decor_root.z_index = -1
+	add_child(decor_root)
+
+	if biome_key in ["verdant_plains", "verdant_caverns", "verdant_twilight", "jungle_canopy"]:
 		var rocks_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Props-Rocks.png") as Texture2D
 		var trees_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Tree-Assets.png") as Texture2D
 		var bldgs_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Buildings.png") as Texture2D
+		var outpost_tex := load("res://Assets/Expansion/StarterTiles/OutdoorHouseSet.png") as Texture2D
 		var placed := 0
 		for tx in range(6, w - 6, 4):
-			if placed >= 5:
+			if placed >= 6:
 				break
 			var td_floor := _tm.get_cell_tile_data(0, Vector2i(tx, floor_y))
 			var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
 			if not td_floor or td_floor.get_collision_polygons_count(0) <= 0 or not above_empty:
 				continue
+			var pos := Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
+			if biome_key == "jungle_canopy" and placed % 2 == 1:
+				var veg_path := "res://Assets/Expansion/Vegetation/veg_group.png" if placed == 1 else "res://Assets/Expansion/Vegetation/veg_grass.png"
+				_spawn_swaying_veg(decor_root, veg_path, 6, pos, Color(0.84, 1.0, 0.86), 0.9)
+				placed += 1
+				continue
 			var spr := Sprite2D.new()
-			spr.z_index = -1
-			if biome_key in ["verdant_plains", "verdant_twilight"] and trees_tex and placed % 2 == 0:
+			if biome_key in ["verdant_plains", "verdant_twilight", "jungle_canopy"] and trees_tex and placed % 2 == 0:
 				spr.texture = trees_tex
 				spr.region_enabled = true
 				spr.region_rect = Rect2(0, 0, 96, 128)
@@ -1140,7 +1469,15 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 				spr.offset = Vector2(0, -64)
 				if biome_key == "verdant_twilight":
 					spr.modulate = Color(1.08, 0.85, 0.72)
-			elif biome_key in ["verdant_plains", "verdant_twilight"] and bldgs_tex and placed == 1:
+				elif biome_key == "jungle_canopy":
+					spr.modulate = Color(0.82, 1.05, 0.90)
+			elif biome_key == "verdant_plains" and outpost_tex and placed == 1:
+				spr.texture = outpost_tex
+				spr.region_enabled = true
+				spr.region_rect = Rect2(0, 0, 32, 32)
+				spr.scale = Vector2(1.25, 1.25)
+				spr.offset = Vector2(0, -16)
+			elif biome_key in ["verdant_plains", "verdant_twilight"] and bldgs_tex and placed == 3:
 				spr.texture = bldgs_tex
 				spr.region_enabled = true
 				spr.region_rect = Rect2(0, 0, 96, 96)
@@ -1152,8 +1489,8 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 				spr.region_rect = Rect2(0, 0, 48, 32)
 				spr.scale = Vector2(0.65, 0.65)
 				spr.offset = Vector2(0, -16)
-			spr.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
-			add_child(spr)
+			spr.position = pos
+			decor_root.add_child(spr)
 			placed += 1
 	elif biome_key in ["foozle_lab", "foozle_reactor"]:
 		var decor_paths := [
@@ -1177,8 +1514,7 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 				spr.scale = Vector2(0.7, 0.7)
 				spr.offset = Vector2(0, -float(tex.get_height()) * 0.5)
 				spr.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
-				spr.z_index = -1
-				add_child(spr)
+				decor_root.add_child(spr)
 				placed_d += 1
 		if allow_hazards:
 			var haz_scr := load("res://Scripts/LabHazard.gd")
@@ -1201,6 +1537,195 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 					haz.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
 					add_child(haz)
 					traps += 1
+	elif biome_key == "desert_dunes":
+		var trees := [
+			"res://Assets/Expansion/Desert/tree01.png",
+			"res://Assets/Expansion/Desert/tree02.png",
+			"res://Assets/Expansion/Desert/tree03.png",
+			"res://Assets/Expansion/Desert/tree04.png",
+		]
+		var rocks := [
+			"res://Assets/Expansion/Desert/rocks1.png",
+			"res://Assets/Expansion/Desert/rocks2.png",
+			"res://Assets/Expansion/Desert/rocks3.png",
+			"res://Assets/Expansion/Desert/rocks4.png",
+			"res://Assets/Expansion/Desert/rocks5.png",
+			"res://Assets/Expansion/Desert/rocks6.png",
+		]
+		var atlas := load("res://Assets/Expansion/Desert/00Atlas.png") as Texture2D
+		var placed := 0
+		for tx in range(5, w - 5, 4):
+			if placed >= 6:
+				break
+			var td_floor := _tm.get_cell_tile_data(0, Vector2i(tx, floor_y))
+			var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
+			if not td_floor or td_floor.get_collision_polygons_count(0) <= 0 or not above_empty:
+				continue
+			var pos := Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
+			var spr := Sprite2D.new()
+			if placed % 3 == 0:
+				var tex := load(trees[placed % trees.size()]) as Texture2D
+				if tex:
+					spr.texture = tex
+					spr.offset = Vector2(0, -float(tex.get_height()) * 0.5)
+			elif placed % 3 == 1 and atlas:
+				spr.texture = atlas
+				spr.region_enabled = true
+				spr.region_rect = Rect2(64, 64, 32, 16)
+				spr.offset = Vector2(0, -8)
+			else:
+				var rtex := load(rocks[placed % rocks.size()]) as Texture2D
+				if rtex:
+					spr.texture = rtex
+					spr.offset = Vector2(0, -float(rtex.get_height()) * 0.5)
+			spr.position = pos
+			decor_root.add_child(spr)
+			placed += 1
+	elif biome_key == "central_city":
+		var b_tex := load("res://Assets/Expansion/City/Buildings.png") as Texture2D
+		var p_tex := load("res://Assets/Expansion/City/Props-01.png") as Texture2D
+		var b_rects: Array[Rect2] = [
+			Rect2(0, 139, 80, 101),
+			Rect2(145, 1, 31, 46),
+			Rect2(227, 67, 42, 42),
+			Rect2(355, 99, 43, 43),
+		]
+		var p_rects: Array[Rect2] = [
+			Rect2(16, 176, 32, 15),
+			Rect2(16, 192, 64, 32),
+			Rect2(82, 179, 44, 29),
+			Rect2(0, 0, 48, 32),
+		]
+		var placed := 0
+		for tx in range(6, w - 6, 5):
+			if placed >= 5:
+				break
+			var td_floor := _tm.get_cell_tile_data(0, Vector2i(tx, floor_y))
+			var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
+			if not td_floor or td_floor.get_collision_polygons_count(0) <= 0 or not above_empty:
+				continue
+			var spr := Sprite2D.new()
+			if placed % 2 == 0 and b_tex:
+				var r := b_rects[placed % b_rects.size()]
+				spr.texture = b_tex
+				spr.region_enabled = true
+				spr.region_rect = r
+				spr.scale = Vector2(0.85, 0.85)
+				spr.offset = Vector2(0, -r.size.y * 0.5)
+				spr.modulate = Color(0.82, 0.78, 0.96, 0.82)
+			elif p_tex:
+				var r := p_rects[placed % p_rects.size()]
+				spr.texture = p_tex
+				spr.region_enabled = true
+				spr.region_rect = r
+				spr.offset = Vector2(0, -r.size.y * 0.5)
+			spr.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
+			decor_root.add_child(spr)
+			placed += 1
+	elif biome_key == "cursed_swamp":
+		var swamp_paths := [
+			"res://Assets/Expansion/Swamp/Tree_1_16x16.png",
+			"res://Assets/Expansion/Swamp/Mushroom_1_16x16.png",
+			"res://Assets/Expansion/Swamp/Cattails_1_16x16.png",
+			"res://Assets/Expansion/Swamp/Tree_2_16x16.png",
+			"res://Assets/Expansion/Swamp/Bush_1_16x16.png",
+			"res://Assets/Expansion/Swamp/Bramble_1_16x16.png",
+		]
+		var placed := 0
+		for tx in range(5, w - 5, 4):
+			if placed >= 7:
+				break
+			var td_floor := _tm.get_cell_tile_data(0, Vector2i(tx, floor_y))
+			var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
+			if not td_floor or td_floor.get_collision_polygons_count(0) <= 0 or not above_empty:
+				continue
+			var pos := Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
+			if placed in [2, 5]:
+				_spawn_swaying_veg(decor_root, "res://Assets/Expansion/Vegetation/veg_small.png", 6, pos, Color(0.66, 0.92, 0.72), 0.95)
+				placed += 1
+				continue
+			var path_s: String = swamp_paths[placed % swamp_paths.size()]
+			var tex := load(path_s) as Texture2D
+			if tex:
+				var spr := Sprite2D.new()
+				spr.texture = tex
+				var sc := 1.4 if "Tree_" in path_s else 1.15
+				spr.scale = Vector2(sc, sc)
+				spr.offset = Vector2(0, -float(tex.get_height()) * 0.5)
+				spr.position = pos
+				decor_root.add_child(spr)
+				if "Mushroom" in path_s:
+					var ml := PointLight2D.new()
+					ml.color = Color(0.76, 0.42, 1.0)
+					ml.energy = 0.55
+					ml.texture_scale = 0.65
+					ml.blend_mode = Light2D.BLEND_MODE_ADD
+					ml.texture = Juice.get_glow_tex()
+					ml.position = Vector2(0, -8)
+					spr.add_child(ml)
+			placed += 1
+	elif biome_key == "dark_castle":
+		var dc_tex := load("res://Assets/Expansion/StarterTiles/DarkCastle.png") as Texture2D
+		if dc_tex:
+			var placed := 0
+			for tx in range(6, w - 6, 5):
+				if placed >= 5:
+					break
+				var spr := Sprite2D.new()
+				spr.texture = dc_tex
+				spr.region_enabled = true
+				var y_pos := float(floor_y - 3) * 16.0
+				if placed % 3 == 0:
+					spr.region_rect = Rect2(48, 0, 16, 32) # crimson dragon banner
+					spr.scale = Vector2(1.15, 1.15)
+				elif placed % 3 == 1:
+					spr.region_rect = Rect2(32, 0, 16, 16) # wall torch
+					var tl := PointLight2D.new()
+					tl.color = Color(1.0, 0.62, 0.28)
+					tl.energy = 0.72
+					tl.texture_scale = 0.85
+					tl.blend_mode = Light2D.BLEND_MODE_ADD
+					tl.texture = Juice.get_glow_tex()
+					spr.add_child(tl)
+				else:
+					spr.region_rect = Rect2(48, 32, 32, 16) # gothic window / gargoyle
+				spr.position = Vector2(float(tx) * 16.0 + 8.0, y_pos)
+				decor_root.add_child(spr)
+				placed += 1
+	elif biome_key in ["abyssal_grotto", "volcanic_core", "cryo_glacier"]:
+		var rock_paths := [
+			"res://Assets/Expansion/CaveMonoliths/monolith_1.png",
+			"res://Assets/Expansion/CaveMonoliths/monolith_2.png",
+			"res://Assets/Expansion/CaveMonoliths/monolith_3.png",
+			"res://Assets/Expansion/CaveMonoliths/monolith_4.png",
+			"res://Assets/Expansion/CaveMonoliths/monolith_5.png",
+			"res://Assets/Expansion/CaveParallax/cave_prop_1.png",
+			"res://Assets/Expansion/CaveParallax/cave_prop_2.png",
+			"res://Assets/Expansion/CaveParallax/cave_prop_3.png",
+			"res://Assets/Expansion/CaveParallax/cave_prop_4.png",
+		]
+		var tint := Color(0.76, 0.84, 0.96, 0.85)
+		if biome_key == "volcanic_core":
+			tint = Color(0.95, 0.56, 0.42, 0.88)
+		elif biome_key == "cryo_glacier":
+			tint = Color(0.72, 0.94, 1.0, 0.88)
+		var placed := 0
+		for tx in range(6, w - 6, 5):
+			if placed >= 5:
+				break
+			var td_floor := _tm.get_cell_tile_data(0, Vector2i(tx, floor_y))
+			var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
+			if not td_floor or td_floor.get_collision_polygons_count(0) <= 0 or not above_empty:
+				continue
+			var tex := load(rock_paths[placed % rock_paths.size()]) as Texture2D
+			if tex:
+				var spr := Sprite2D.new()
+				spr.texture = tex
+				spr.modulate = tint
+				spr.offset = Vector2(0, -float(tex.get_height()) * 0.5)
+				spr.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
+				decor_root.add_child(spr)
+			placed += 1
 
 
 func _finalize_room(w: int, h: int, player_tile: Vector2, exit_tile: Vector2) -> void:
@@ -1380,8 +1905,21 @@ func _finalize_boss_room(w: int, h: int, player_tile: Vector2, boss_tile: Vector
 	player.add_child(cam)
 	cam.reset_smoothing()
 
-	var pool := [0, 1, 2, 3, 4, 5].filter(func(i: int) -> bool: return i != Randomizer.last_boss_idx)
-	var pick: int = pool.pick_random()
+	var boss_pools := {
+		"cavern_prime": [0, 3, 4, 6, 7],
+		"verdant_wilds": [4, 5, 7],
+		"foozle_lab": [5, 6, 7],
+		"desert_dunes": [2, 6, 7],
+		"central_city": [5, 6, 7],
+		"volcanic_core": [2, 7, 8],
+		"cryo_glacier": [1, 6, 7],
+		"dark_citadel": [3, 7, 8],
+	}
+	var raw_pool: Array = boss_pools.get(GlobalScript.selected_planet, [0, 1, 2, 3, 4, 5, 6, 7, 8])
+	var pool := raw_pool.filter(func(i: int) -> bool: return i != Randomizer.last_boss_idx)
+	if pool.is_empty():
+		pool = raw_pool
+	var pick: int = int(pool.pick_random())
 	Randomizer.last_boss_idx = pick
 	var floor_y := float(h - 2) * 16.0
 	var boss_world := Vector2(boss_tile.x * 16.0 + 8.0, boss_tile.y * 16.0)
@@ -1401,6 +1939,24 @@ func _finalize_boss_room(w: int, h: int, player_tile: Vector2, boss_tile: Vector
 		sb.position = Vector2(boss_world.x, floor_y - 32.0)
 		add_child(sb)
 		AtmosphereManager.prepare_enemy_dormant(sb)
+	elif pick == 6:
+		var mb := BOSS_SCN_MECHA.instantiate() as Node2D
+		mb.name = "boss"
+		mb.position = Vector2(boss_world.x, floor_y - 68.0)
+		add_child(mb)
+		AtmosphereManager.prepare_enemy_dormant(mb)
+	elif pick == 7:
+		var gb := BOSS_SCN_ARMORED_GOLEM.instantiate() as Node2D
+		gb.name = "boss"
+		gb.position = Vector2(boss_world.x, floor_y - 34.0)
+		add_child(gb)
+		AtmosphereManager.prepare_enemy_dormant(gb)
+	elif pick == 8:
+		var db := BOSS_SCN_INFERNAL_DEMON.instantiate() as Node2D
+		db.name = "boss"
+		db.position = Vector2(boss_world.x, floor_y - 32.0)
+		add_child(db)
+		AtmosphereManager.prepare_enemy_dormant(db)
 	else:
 		var vtype: String = BOSS_VARIANT_TYPES[pick - 1]
 		var bv := BOSS_SCN_VARIANT.instantiate() as Node2D

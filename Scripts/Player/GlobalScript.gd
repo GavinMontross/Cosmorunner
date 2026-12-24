@@ -41,21 +41,53 @@ const SHIP_MK3_COST: int = 160
 const PLANET_DEFS := {
 	"cavern_prime": {
 		"name": "Aether Caverns",
-		"desc": "Subterranean crystal & nebula sector",
+		"desc": "Subterranean crystal & abyssal grotto sector",
 		"color": Color(0.35, 0.92, 1.0),
-		"biomes": ["water_cave", "crystal_indigo", "crystal_emerald", "crystal_amethyst", "crystal_crimson", "nebula_void", "nebula_toxic", "nebula_astral", "deep_ruins"],
+		"biomes": ["water_cave", "crystal_indigo", "crystal_emerald", "crystal_amethyst", "crystal_crimson", "nebula_void", "nebula_toxic", "nebula_astral", "deep_ruins", "abyssal_grotto"],
 	},
 	"verdant_wilds": {
 		"name": "Verdant Frontier",
-		"desc": "Overgrown forest plains & subterranean mines",
+		"desc": "Overgrown forest plains, jungle canopies & mines",
 		"color": Color(0.42, 1.0, 0.56),
-		"biomes": ["verdant_plains", "verdant_caverns", "verdant_twilight"],
+		"biomes": ["verdant_plains", "verdant_caverns", "verdant_twilight", "jungle_canopy"],
 	},
 	"foozle_lab": {
 		"name": "Helios Sci-Fi Lab",
 		"desc": "Orbital research wings & reactor core",
 		"color": Color(0.45, 0.88, 1.0),
 		"biomes": ["foozle_lab", "foozle_reactor"],
+	},
+	"desert_dunes": {
+		"name": "Sunscorch Dunes",
+		"desc": "Sun-baked sandstone ruins & ancient oasis canyons",
+		"color": Color(1.0, 0.78, 0.36),
+		"biomes": ["desert_dunes"],
+	},
+	"central_city": {
+		"name": "Neon Central City (WIP)",
+		"desc": "[WIP] Cyberpunk megacity skylines & neon alleyways",
+		"color": Color(0.86, 0.42, 1.0),
+		"biomes": ["central_city"],
+		"wip": true,
+	},
+	"volcanic_core": {
+		"name": "Magma Forge",
+		"desc": "Molten basalt caverns & demonic infernal foundries",
+		"color": Color(1.0, 0.38, 0.24),
+		"biomes": ["volcanic_core"],
+	},
+	"cryo_glacier": {
+		"name": "Cryo Spire (WIP)",
+		"desc": "[WIP] Sub-zero crystal glaciers & icicle vaults",
+		"color": Color(0.56, 0.92, 1.0),
+		"biomes": ["cryo_glacier"],
+		"wip": true,
+	},
+	"dark_citadel": {
+		"name": "Shadow Citadel",
+		"desc": "Gothic obsidian battlements & cursed moss swamps",
+		"color": Color(0.76, 0.46, 0.96),
+		"biomes": ["dark_castle", "cursed_swamp"],
 	},
 }
 

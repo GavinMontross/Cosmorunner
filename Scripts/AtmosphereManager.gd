@@ -176,6 +176,118 @@ const BIOMES := {
 		"tile_tint": Color(1.0, 1.0, 1.0, 1.0),
 		"scroll_speed": 18.0,
 	},
+	"abyssal_grotto": {
+		"layers": [
+			"res://Assets/Expansion/CaveParallax/layer_0.png",
+			"res://Assets/Expansion/CaveParallax/layer_1.png",
+			"res://Assets/Expansion/CaveParallax/layer_2.png",
+			"res://Assets/Expansion/CaveParallax/layer_3.png",
+			"res://Assets/Expansion/CaveParallax/layer_4.png",
+			"res://Assets/Expansion/CaveParallax/layer_5.png",
+			"res://Assets/Expansion/CaveParallax/layer_6.png",
+		],
+		"scale": Vector2(1.0, 1.0),
+		"bg_fill": Color(0.03, 0.05, 0.09, 1.0),
+		"ambient": Color(0.62, 0.70, 0.82, 1.0),
+		"tile_tint": Color(0.86, 0.94, 1.02, 1.0),
+		"layer_modulate": Color(0.58, 0.68, 0.82, 1.0),
+	},
+	"jungle_canopy": {
+		"layers": [
+			"res://Assets/Expansion/Jungle/Parallax/plx-1.png",
+			"res://Assets/Expansion/Jungle/Parallax/plx-2.png",
+			"res://Assets/Expansion/Jungle/Parallax/plx-3.png",
+			"res://Assets/Expansion/Jungle/Parallax/plx-4.png",
+			"res://Assets/Expansion/Jungle/Parallax/plx-5.png",
+		],
+		"scale": Vector2(1.4, 1.4),
+		"bg_fill": Color(0.06, 0.16, 0.14, 1.0),
+		"ambient": Color(0.84, 0.94, 0.86, 1.0),
+		"tile_tint": Color(1.0, 1.0, 1.0, 1.0),
+	},
+	"desert_dunes": {
+		"layers": [
+			"res://Assets/Expansion/Desert/Parallax/bg_sky.png",
+			"res://Assets/Expansion/Desert/Parallax/bg_mountains.png",
+			"res://Assets/Expansion/Desert/Parallax/bg_ruins.png",
+		],
+		"scale": Vector2(1.25, 1.25),
+		"bg_fill": Color(0.18, 0.12, 0.16, 1.0),
+		"ambient": Color(0.95, 0.86, 0.76, 1.0),
+		"tile_tint": Color(1.0, 0.98, 0.94, 1.0),
+	},
+	"central_city": {
+		"layers": [
+			"res://Assets/Expansion/City/Parallax/bg_base.png",
+			"res://Assets/Expansion/City/Parallax/bg_props.png",
+			"res://Assets/Expansion/City/Parallax/bg_mid_fog.png",
+			"res://Assets/Expansion/City/Parallax/bg_front_fog.png",
+		],
+		"scale": Vector2(1.0, 1.0),
+		"bg_fill": Color(0.08, 0.03, 0.16, 1.0),
+		"ambient": Color(0.76, 0.68, 0.94, 1.0),
+		"tile_tint": Color(1.0, 0.96, 1.06, 1.0),
+	},
+	"volcanic_core": {
+		"layers": [
+			"res://Assets/Expansion/CaveParallax/layer_0.png",
+			"res://Assets/Expansion/CaveParallax/layer_1.png",
+			"res://Assets/Expansion/CaveParallax/layer_2.png",
+			"res://Assets/Expansion/CaveParallax/layer_3.png",
+			"res://Assets/Expansion/CaveParallax/layer_4.png",
+			"res://Assets/Expansion/CaveParallax/layer_5.png",
+		],
+		"scale": Vector2(1.0, 1.0),
+		"bg_fill": Color(0.14, 0.03, 0.02, 1.0),
+		"ambient": Color(0.90, 0.64, 0.54, 1.0),
+		"tile_tint": Color(1.04, 0.96, 0.92, 1.0),
+		"layer_modulate": Color(0.95, 0.34, 0.22, 0.92),
+	},
+	"cryo_glacier": {
+		"layers": [
+			"res://Assets/Expansion/CaveParallax/layer_0.png",
+			"res://Assets/Expansion/CaveParallax/layer_1.png",
+			"res://Assets/Expansion/CaveParallax/layer_2.png",
+			"res://Assets/Expansion/CaveParallax/layer_3.png",
+			"res://Assets/Expansion/CaveParallax/layer_4.png",
+			"res://Assets/Expansion/CaveParallax/layer_5.png",
+		],
+		"scale": Vector2(1.0, 1.0),
+		"bg_fill": Color(0.04, 0.10, 0.18, 1.0),
+		"ambient": Color(0.74, 0.88, 1.0, 1.0),
+		"tile_tint": Color(1.0, 1.02, 1.06, 1.0),
+		"layer_modulate": Color(0.46, 0.76, 0.98, 0.92),
+	},
+	"dark_castle": {
+		"layers": [
+			"res://Assets/Expansion/CaveParallax/layer_0.png",
+			"res://Assets/Expansion/CaveParallax/layer_1.png",
+			"res://Assets/Expansion/CaveParallax/layer_2.png",
+			"res://Assets/Expansion/CaveParallax/layer_3.png",
+			"res://Assets/Expansion/CaveParallax/layer_4.png",
+			"res://Assets/Expansion/CaveParallax/layer_5.png",
+		],
+		"scale": Vector2(1.0, 1.0),
+		"bg_fill": Color(0.06, 0.03, 0.10, 1.0),
+		"ambient": Color(0.72, 0.62, 0.84, 1.0),
+		"tile_tint": Color(1.0, 0.96, 1.04, 1.0),
+		"layer_modulate": Color(0.50, 0.34, 0.68, 0.95),
+	},
+	"cursed_swamp": {
+		"layers": [
+			"res://Assets/Expansion/CaveParallax/layer_0.png",
+			"res://Assets/Expansion/CaveParallax/layer_1.png",
+			"res://Assets/Expansion/CaveParallax/layer_2.png",
+			"res://Assets/Expansion/CaveParallax/layer_3.png",
+			"res://Assets/Expansion/CaveParallax/layer_4.png",
+			"res://Assets/Expansion/CaveParallax/layer_5.png",
+		],
+		"scale": Vector2(1.0, 1.0),
+		"bg_fill": Color(0.04, 0.09, 0.07, 1.0),
+		"ambient": Color(0.72, 0.84, 0.74, 1.0),
+		"tile_tint": Color(0.98, 1.02, 0.96, 1.0),
+		"layer_modulate": Color(0.32, 0.58, 0.44, 0.92),
+	},
 }
 
 const LEVEL_BIOMES := {
@@ -354,12 +466,15 @@ func _setup_cave_parallax(scene: Node, biome: Dictionary) -> void:
 	var layers: Array = biome["layers"]
 	var scl: Vector2 = biome["scale"]
 	var speeds: Array[Vector2] = [
-		Vector2(0.04, 0.02),
-		Vector2(0.10, 0.05),
+		Vector2(0.03, 0.015),
+		Vector2(0.07, 0.035),
+		Vector2(0.12, 0.06),
 		Vector2(0.18, 0.09),
-		Vector2(0.28, 0.14),
-		Vector2(0.40, 0.20),
+		Vector2(0.25, 0.12),
+		Vector2(0.33, 0.16),
+		Vector2(0.42, 0.20),
 	]
+	var layer_mod: Color = biome.get("layer_modulate", Color.WHITE)
 	for i in layers.size():
 		var tex := load(layers[i]) as Texture2D
 		if not tex:
@@ -377,6 +492,7 @@ func _setup_cave_parallax(scene: Node, biome: Dictionary) -> void:
 		spr.texture = tex
 		spr.centered = false
 		spr.scale = scl
+		spr.modulate = layer_mod
 		spr.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		spr.region_enabled = true
 		spr.region_rect = Rect2(0.0, 0.0, reg_w, reg_h)
@@ -719,9 +835,8 @@ func _upgrade_platforms(tm: TileMap) -> void:
 			holder.add_child(sb)
 
 			var bname := str(tm.get_parent().get("biome_key")) if tm.get_parent() else ""
-			var is_lab: bool = bname in ["foozle_lab", "foozle_reactor"]
-			if is_lab:
-				var top_left := tm.map_to_local(Vector2i(start_x, y)) + Vector2(-8.0, -8.0)
+			var top_left := tm.map_to_local(Vector2i(start_x, y)) + Vector2(-8.0, -8.0)
+			if bname in ["foozle_lab", "foozle_reactor"]:
 				var lab_plat := load("res://Assets/SciFiLab/Foozle_2DT0001_Science_Fiction_Labs_Tileset/Tileset/platform_moving.png") as Texture2D
 				if lab_plat:
 					for x in range(start_x, end_x + 1):
@@ -738,6 +853,98 @@ func _upgrade_platforms(tm: TileMap) -> void:
 				trim.size = Vector2(float(count) * 16.0, 1.5)
 				trim.color = Color(0.32, 0.94, 1.0, 0.85)
 				holder.add_child(trim)
+			elif bname == "desert_dunes":
+				var bl := load("res://Assets/Expansion/Desert/bridge9.png") as Texture2D
+				var bc := load("res://Assets/Expansion/Desert/bridge3.png") as Texture2D
+				var br := load("res://Assets/Expansion/Desert/bridge8.png") as Texture2D
+				for x in range(start_x, end_x + 1):
+					var spr := Sprite2D.new()
+					spr.texture = bl if x == start_x else (br if x == end_x else bc)
+					spr.position = tm.map_to_local(Vector2i(x, y))
+					holder.add_child(spr)
+			elif bname == "central_city":
+				var ctex := load("res://Assets/Expansion/City/Tiles.png") as Texture2D
+				if ctex:
+					for x in range(start_x, end_x + 1):
+						var spr := Sprite2D.new()
+						spr.texture = ctex
+						spr.region_enabled = true
+						spr.region_rect = Rect2(16, 0, 16, 16)
+						spr.position = tm.map_to_local(Vector2i(x, y))
+						holder.add_child(spr)
+				var trim := ColorRect.new()
+				trim.position = top_left
+				trim.size = Vector2(float(count) * 16.0, 1.5)
+				trim.color = Color(0.92, 0.38, 1.0, 0.85)
+				holder.add_child(trim)
+			elif bname == "jungle_canopy":
+				var jtex := load("res://Assets/Expansion/Jungle/jungle_tileset.png") as Texture2D
+				if jtex:
+					for x in range(start_x, end_x + 1):
+						var spr := Sprite2D.new()
+						spr.texture = jtex
+						spr.region_enabled = true
+						spr.region_rect = Rect2(32, 224, 16, 16)
+						spr.position = tm.map_to_local(Vector2i(x, y))
+						holder.add_child(spr)
+			elif bname == "volcanic_core":
+				var ftex := load("res://Assets/Expansion/StarterTiles/FireSet.png") as Texture2D
+				if ftex:
+					for x in range(start_x, end_x + 1):
+						var spr := Sprite2D.new()
+						spr.texture = ftex
+						spr.region_enabled = true
+						spr.region_rect = Rect2(48, 0, 16, 8)
+						spr.offset = Vector2(0, -4)
+						spr.position = tm.map_to_local(Vector2i(x, y))
+						holder.add_child(spr)
+				var trim := ColorRect.new()
+				trim.position = top_left
+				trim.size = Vector2(float(count) * 16.0, 1.5)
+				trim.color = Color(1.0, 0.44, 0.16, 0.82)
+				holder.add_child(trim)
+			elif bname == "cryo_glacier":
+				var itex := load("res://Assets/Expansion/StarterTiles/IceSet.png") as Texture2D
+				if itex:
+					for x in range(start_x, end_x + 1):
+						var spr := Sprite2D.new()
+						spr.texture = itex
+						spr.region_enabled = true
+						spr.region_rect = Rect2(0, 0, 16, 8)
+						spr.offset = Vector2(0, -4)
+						spr.position = tm.map_to_local(Vector2i(x, y))
+						holder.add_child(spr)
+				var trim := ColorRect.new()
+				trim.position = top_left
+				trim.size = Vector2(float(count) * 16.0, 1.5)
+				trim.color = Color(0.72, 0.96, 1.0, 0.85)
+				holder.add_child(trim)
+			elif bname == "dark_castle":
+				var dtex := load("res://Assets/Expansion/StarterTiles/DarkCastle.png") as Texture2D
+				if dtex:
+					for x in range(start_x, end_x + 1):
+						var spr := Sprite2D.new()
+						spr.texture = dtex
+						spr.region_enabled = true
+						spr.region_rect = Rect2(64, 64, 16, 8)
+						spr.offset = Vector2(0, -4)
+						spr.position = tm.map_to_local(Vector2i(x, y))
+						holder.add_child(spr)
+				var trim := ColorRect.new()
+				trim.position = top_left
+				trim.size = Vector2(float(count) * 16.0, 1.5)
+				trim.color = Color(0.74, 0.42, 0.96, 0.72)
+				holder.add_child(trim)
+			elif bname == "cursed_swamp":
+				var sl := load("res://Assets/Expansion/Swamp/Log_1_16x16.png") as Texture2D
+				var sc := load("res://Assets/Expansion/Swamp/Log_2_16x16.png") as Texture2D
+				var sr := load("res://Assets/Expansion/Swamp/Log_3_16x16.png") as Texture2D
+				for x in range(start_x, end_x + 1):
+					var spr := Sprite2D.new()
+					spr.texture = sl if x == start_x else (sr if x == end_x else sc)
+					spr.offset = Vector2(0, -4)
+					spr.position = tm.map_to_local(Vector2i(x, y))
+					holder.add_child(spr)
 			else:
 				for x in range(start_x, end_x + 1):
 					var spr := Sprite2D.new()

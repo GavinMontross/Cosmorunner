@@ -1,0 +1,46 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Enemies/ArmoredGolemBoss.gd" id="1_ag"]
+[ext_resource type="PackedScene" uid="uid://cuwnh0wr64eac" path="res://Scenes/components/health_component.tscn" id="2_hc"]
+[ext_resource type="PackedScene" uid="uid://1oisc6ufulmn" path="res://Scenes/components/hitbox_component.tscn" id="3_hb"]
+[ext_resource type="Texture2D" path="res://Assets/Expansion/Bosses/ArmoredGolem/Golem_Armor_Idle.png" id="4_tex"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 18.0
+height = 52.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hit"]
+radius = 22.0
+height = 56.0
+
+[node name="ArmoredGolemBoss" type="CharacterBody2D" node_paths=PackedStringArray("health_component") groups=["Enemies", "boss"]]
+collision_layer = 2
+collision_mask = 12
+script = ExtResource("1_ag")
+health_component = NodePath("HealthComponent")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+scale = Vector2(2.2, 2.2)
+offset = Vector2(0, -4.2)
+texture = ExtResource("4_tex")
+hframes = 4
+
+[node name="FxSprite" type="Sprite2D" parent="."]
+visible = false
+z_index = 2
+scale = Vector2(2.2, 2.2)
+offset = Vector2(0, -4.2)
+
+[node name="CollisionBox" type="CollisionShape2D" parent="."]
+shape = SubResource("CapsuleShape2D_body")
+
+[node name="HealthComponent" parent="." instance=ExtResource("2_hc")]
+MAX_HEALTH = 265.0
+
+[node name="HitboxComponent" parent="." node_paths=PackedStringArray("health_component") instance=ExtResource("3_hb")]
+health_component = NodePath("../HealthComponent")
+
+[node name="HitBox" type="CollisionShape2D" parent="HitboxComponent"]
+shape = SubResource("CapsuleShape2D_hit")
+
+[connection signal="area_entered" from="HitboxComponent" to="." method="_on_hitbox_component_area_entered"]

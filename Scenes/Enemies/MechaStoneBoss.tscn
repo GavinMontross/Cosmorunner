@@ -1,0 +1,55 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Scripts/Enemies/MechaStoneBoss.gd" id="1_ms"]
+[ext_resource type="PackedScene" uid="uid://cuwnh0wr64eac" path="res://Scenes/components/health_component.tscn" id="2_hc"]
+[ext_resource type="PackedScene" uid="uid://1oisc6ufulmn" path="res://Scenes/components/hitbox_component.tscn" id="3_hb"]
+[ext_resource type="Texture2D" path="res://Assets/Expansion/Bosses/MechaGolem/Character_sheet.png" id="4_tex"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 22.0
+height = 62.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hit"]
+radius = 26.0
+height = 66.0
+
+[node name="MechaStoneBoss" type="CharacterBody2D" node_paths=PackedStringArray("health_component") groups=["Enemies", "boss"]]
+collision_layer = 2
+collision_mask = 4
+script = ExtResource("1_ms")
+health_component = NodePath("HealthComponent")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+scale = Vector2(1.45, 1.45)
+offset = Vector2(1, 3)
+texture = ExtResource("4_tex")
+hframes = 10
+vframes = 10
+
+[node name="LaserWarnLine" type="Line2D" parent="."]
+visible = false
+z_index = 3
+width = 2.0
+default_color = Color(0.42, 0.96, 1, 0.65)
+
+[node name="LaserSprite" type="Sprite2D" parent="."]
+visible = false
+z_index = 4
+scale = Vector2(1.45, 1.45)
+centered = false
+offset = Vector2(-44, -33)
+vframes = 15
+
+[node name="CollisionBox" type="CollisionShape2D" parent="."]
+shape = SubResource("CapsuleShape2D_body")
+
+[node name="HealthComponent" parent="." instance=ExtResource("2_hc")]
+MAX_HEALTH = 240.0
+
+[node name="HitboxComponent" parent="." node_paths=PackedStringArray("health_component") instance=ExtResource("3_hb")]
+health_component = NodePath("../HealthComponent")
+
+[node name="HitBox" type="CollisionShape2D" parent="HitboxComponent"]
+shape = SubResource("CapsuleShape2D_hit")
+
+[connection signal="area_entered" from="HitboxComponent" to="." method="_on_hitbox_component_area_entered"]

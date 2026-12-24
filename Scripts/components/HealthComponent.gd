@@ -84,15 +84,21 @@ func damage(attack: Attack):
 		var pn := parent_node.name.to_lower()
 		var mob_t := str(parent_node.get("mob_type")).to_lower() if "mob_type" in parent_node else ""
 		var splash_col := Color(0.46, 0.46, 0.52)
-		if "bat" in pn or parent_node.is_in_group("boss") or mob_t == "boar":
+		if "bat" in pn or parent_node.is_in_group("boss") or mob_t in ["boar", "rat", "dusk_bat", "demon_imp", "blood_fiend"]:
 			splash_col = Color(0.68, 0.04, 0.08)
 		elif mob_t == "bee":
 			splash_col = Color(0.92, 0.72, 0.16)
 		elif mob_t == "snail":
 			splash_col = Color(0.24, 0.72, 0.34)
+		elif mob_t == "crab":
+			splash_col = Color(0.86, 0.36, 0.24)
+		elif mob_t == "pebble":
+			splash_col = Color(0.56, 0.54, 0.52)
+		elif mob_t == "spiked_slime":
+			splash_col = Color(0.24, 0.76, 0.38)
 		elif "slime" in pn or "leaper" in pn:
 			splash_col = Color(0.16, 0.48, 0.88)
-		elif "skull" in pn:
+		elif "skull" in pn or mob_t == "bone_skull":
 			splash_col = Color(0.86, 0.82, 0.72)
 		Juice.blood_burst(get_tree().current_scene, parent_node.global_position, splash_col, Vector2.UP, 4, false)
 
