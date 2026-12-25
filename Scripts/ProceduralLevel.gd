@@ -51,27 +51,27 @@ const TILESET_DEFS := {
 		"top_left": Vector2i(2, 0), "top_mid": Vector2i(3, 0), "top_mid_alt": Vector2i(3, 0), "top_right": Vector2i(4, 0),
 		"mid_left": Vector2i(1, 2), "center": Vector2i(3, 2), "mid_right": Vector2i(5, 2),
 		"bot_left": Vector2i(2, 3), "bot_mid": Vector2i(3, 3), "bot_right": Vector2i(4, 3),
-		"oneway": Vector2i(8, 0), "oneway_alt": Vector2i(9, 0),
+		"oneway": Vector2i(14, 3), "oneway_alt": Vector2i(15, 3),
 	},
 	"verdant_twilight": {
 		"path": "res://Tilesets/VerdantTileset.tres",
 		"top_left": Vector2i(2, 0), "top_mid": Vector2i(3, 0), "top_mid_alt": Vector2i(3, 0), "top_right": Vector2i(4, 0),
 		"mid_left": Vector2i(1, 2), "center": Vector2i(3, 2), "mid_right": Vector2i(5, 2),
 		"bot_left": Vector2i(2, 3), "bot_mid": Vector2i(3, 3), "bot_right": Vector2i(4, 3),
-		"oneway": Vector2i(8, 0), "oneway_alt": Vector2i(9, 0),
+		"oneway": Vector2i(14, 3), "oneway_alt": Vector2i(15, 3),
 	},
 	"verdant_caverns": {
 		"path": "res://Tilesets/VerdantCavernsTileset.tres",
-		"top_left": Vector2i(0, 1), "top_mid": Vector2i(1, 1), "top_mid_alt": Vector2i(2, 1), "top_right": Vector2i(4, 1),
-		"mid_left": Vector2i(0, 2), "center": Vector2i(2, 2), "mid_right": Vector2i(4, 2),
-		"bot_left": Vector2i(0, 3), "bot_mid": Vector2i(2, 3), "bot_right": Vector2i(4, 3),
-		"oneway": Vector2i(8, 1), "oneway_alt": Vector2i(10, 1),
+		"top_left": Vector2i(0, 6), "top_mid": Vector2i(1, 6), "top_mid_alt": Vector2i(2, 6), "top_right": Vector2i(4, 6),
+		"mid_left": Vector2i(0, 7), "center": Vector2i(2, 7), "mid_right": Vector2i(4, 7),
+		"bot_left": Vector2i(0, 9), "bot_mid": Vector2i(2, 9), "bot_right": Vector2i(4, 9),
+		"oneway": Vector2i(11, 15), "oneway_alt": Vector2i(12, 15),
 	},
 	"desert_dunes": {
 		"path": "res://Tilesets/DesertTileset.tres",
 		"top_left": Vector2i(1, 0), "top_mid": Vector2i(2, 0), "top_mid_alt": Vector2i(2, 0), "top_right": Vector2i(3, 0),
-		"mid_left": Vector2i(3, 2), "center": Vector2i(4, 2), "mid_right": Vector2i(4, 2),
-		"bot_left": Vector2i(5, 3), "bot_mid": Vector2i(6, 3), "bot_right": Vector2i(8, 3),
+		"mid_left": Vector2i(4, 2), "center": Vector2i(4, 2), "mid_right": Vector2i(4, 2),
+		"bot_left": Vector2i(1, 3), "bot_mid": Vector2i(2, 3), "bot_right": Vector2i(3, 3),
 		"oneway": Vector2i(15, 1), "oneway_alt": Vector2i(15, 1),
 	},
 	"central_city": {
@@ -79,7 +79,7 @@ const TILESET_DEFS := {
 		"top_left": Vector2i(2, 4), "top_mid": Vector2i(3, 4), "top_mid_alt": Vector2i(3, 4), "top_right": Vector2i(4, 4),
 		"mid_left": Vector2i(2, 5), "center": Vector2i(3, 5), "mid_right": Vector2i(4, 5),
 		"bot_left": Vector2i(2, 6), "bot_mid": Vector2i(3, 6), "bot_right": Vector2i(4, 6),
-		"oneway": Vector2i(1, 0), "oneway_alt": Vector2i(2, 0),
+		"oneway": Vector2i(0, 0), "oneway_alt": Vector2i(1, 0),
 	},
 	"jungle_canopy": {
 		"path": "res://Tilesets/JungleTileset.tres",
@@ -90,10 +90,10 @@ const TILESET_DEFS := {
 	},
 	"volcanic_core": {
 		"path": "res://Tilesets/FireTileset.tres",
-		"top_left": Vector2i(0, 0), "top_mid": Vector2i(0, 0), "top_mid_alt": Vector2i(0, 2), "top_right": Vector2i(0, 0),
-		"mid_left": Vector2i(3, 0), "center": Vector2i(1, 1), "mid_right": Vector2i(4, 0),
-		"bot_left": Vector2i(2, 2), "bot_mid": Vector2i(1, 2), "bot_right": Vector2i(2, 2),
-		"oneway": Vector2i(3, 1), "oneway_alt": Vector2i(4, 1),
+		"top_left": Vector2i(3, 3), "top_mid": Vector2i(3, 3), "top_mid_alt": Vector2i(4, 3), "top_right": Vector2i(3, 3),
+		"mid_left": Vector2i(3, 2), "center": Vector2i(4, 2), "mid_right": Vector2i(4, 2),
+		"bot_left": Vector2i(3, 2), "bot_mid": Vector2i(3, 2), "bot_right": Vector2i(4, 2),
+		"oneway": Vector2i(3, 0), "oneway_alt": Vector2i(3, 0),
 	},
 	"cryo_glacier": {
 		"path": "res://Tilesets/IceTileset.tres",
@@ -118,10 +118,10 @@ const TILESET_DEFS := {
 	},
 	"cursed_swamp": {
 		"path": "res://Tilesets/SwampTileset.tres",
-		"top_left": Vector2i(0, 4), "top_mid": Vector2i(1, 4), "top_mid_alt": Vector2i(2, 4), "top_right": Vector2i(0, 4),
+		"top_left": Vector2i(0, 0), "top_mid": Vector2i(1, 0), "top_mid_alt": Vector2i(2, 0), "top_right": Vector2i(3, 0),
 		"mid_left": Vector2i(3, 4), "center": Vector2i(3, 4), "mid_right": Vector2i(3, 4),
-		"bot_left": Vector2i(0, 0), "bot_mid": Vector2i(1, 0), "bot_right": Vector2i(2, 0),
-		"oneway": Vector2i(3, 1), "oneway_alt": Vector2i(4, 1),
+		"bot_left": Vector2i(3, 4), "bot_mid": Vector2i(3, 4), "bot_right": Vector2i(3, 4),
+		"oneway": Vector2i(0, 4), "oneway_alt": Vector2i(1, 4),
 	},
 }
 
@@ -1471,9 +1471,37 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 
 	if biome_key in ["verdant_plains", "verdant_caverns", "verdant_twilight", "jungle_canopy"]:
 		var rocks_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Props-Rocks.png") as Texture2D
-		var trees_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Tree-Assets.png") as Texture2D
+		var hf_tiles_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Tiles.png") as Texture2D
 		var bldgs_tex := load("res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Assets/Buildings.png") as Texture2D
-		var outpost_tex := load("res://Assets/Expansion/StarterTiles/OutdoorHouseSet.png") as Texture2D
+		var tree_path := "res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Trees/Green-Tree.png"
+		if biome_key == "verdant_twilight":
+			tree_path = "res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Trees/Golden-Tree.png"
+		elif biome_key == "verdant_caverns":
+			tree_path = "res://Assets/HighForest/Legacy-Fantasy - High Forest 2.3/Trees/Dark-Tree.png"
+		var tree_tex := load(tree_path) as Texture2D
+		var tree_rects: Array[Rect2] = [
+			Rect2(5, 1092, 70, 108),
+			Rect2(6, 944, 88, 144),
+		]
+		var mossy_rock_rects: Array[Rect2] = [
+			Rect2(132, 114, 44, 46),
+			Rect2(212, 132, 59, 28),
+			Rect2(6, 82, 55, 78),
+		]
+		var bare_rock_rects: Array[Rect2] = [
+			Rect2(6, 2, 55, 78),
+			Rect2(212, 52, 59, 28),
+		]
+		var mush_rects: Array[Rect2] = [
+			Rect2(256, 240, 32, 32),
+			Rect2(288, 240, 32, 32),
+			Rect2(320, 240, 16, 32),
+		]
+		var bush_rect := Rect2(272, 0, 128, 48)
+		if biome_key == "verdant_twilight":
+			bush_rect = Rect2(272, 48, 128, 48)
+		elif biome_key == "verdant_caverns":
+			bush_rect = Rect2(272, 144, 128, 48)
 		var placed := 0
 		for tx in range(6, w - 6, 4):
 			if placed >= 6:
@@ -1482,6 +1510,7 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 			var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
 			if not td_floor or td_floor.get_collision_polygons_count(0) <= 0 or not above_empty:
 				continue
+			var flat_span := _is_solid_at(tx - 1, floor_y, w, h) and _is_solid_at(tx + 1, floor_y, w, h)
 			var pos := Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
 			if biome_key == "jungle_canopy" and placed % 2 == 1:
 				var veg_path := "res://Assets/Expansion/Vegetation/veg_group.png" if placed == 1 else "res://Assets/Expansion/Vegetation/veg_grass.png"
@@ -1489,34 +1518,79 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 				placed += 1
 				continue
 			var spr := Sprite2D.new()
-			if biome_key in ["verdant_plains", "verdant_twilight", "jungle_canopy"] and trees_tex and placed % 2 == 0:
-				spr.texture = trees_tex
-				spr.region_enabled = true
-				spr.region_rect = Rect2(0, 0, 96, 128)
-				spr.scale = Vector2(0.55, 0.55)
-				spr.offset = Vector2(0, -64)
-				if biome_key == "verdant_twilight":
-					spr.modulate = Color(1.08, 0.85, 0.72)
-				elif biome_key == "jungle_canopy":
-					spr.modulate = Color(0.82, 1.05, 0.90)
-			elif biome_key == "verdant_plains" and outpost_tex and placed == 1:
-				spr.texture = outpost_tex
-				spr.region_enabled = true
-				spr.region_rect = Rect2(0, 0, 32, 32)
-				spr.scale = Vector2(1.25, 1.25)
-				spr.offset = Vector2(0, -16)
-			elif biome_key in ["verdant_plains", "verdant_twilight"] and bldgs_tex and placed == 3:
-				spr.texture = bldgs_tex
-				spr.region_enabled = true
-				spr.region_rect = Rect2(0, 0, 96, 96)
-				spr.scale = Vector2(0.55, 0.55)
-				spr.offset = Vector2(0, -48)
-			elif rocks_tex:
-				spr.texture = rocks_tex
-				spr.region_enabled = true
-				spr.region_rect = Rect2(0, 0, 48, 32)
-				spr.scale = Vector2(0.65, 0.65)
-				spr.offset = Vector2(0, -16)
+			if biome_key == "verdant_caverns":
+				if placed == 2 and bldgs_tex and flat_span:
+					var mr := Rect2(272, 208, 128, 160)
+					spr.texture = bldgs_tex
+					spr.region_enabled = true
+					spr.region_rect = mr
+					spr.scale = Vector2(0.42, 0.42)
+					spr.offset = Vector2(0, -mr.size.y * 0.5)
+					spr.modulate = Color(0.84, 0.86, 0.82)
+				elif placed % 3 == 0 and hf_tiles_tex:
+					var mr := mush_rects[(placed / 3) % mush_rects.size()]
+					spr.texture = hf_tiles_tex
+					spr.region_enabled = true
+					spr.region_rect = mr
+					spr.scale = Vector2(0.68, 0.68)
+					spr.offset = Vector2(0, -mr.size.y * 0.5)
+				elif placed % 3 == 1 and hf_tiles_tex and flat_span:
+					var rp := Rect2(0, 336, 80, 32)
+					spr.texture = hf_tiles_tex
+					spr.region_enabled = true
+					spr.region_rect = rp
+					spr.scale = Vector2(0.62, 0.62)
+					spr.offset = Vector2(0, -rp.size.y * 0.5)
+				elif rocks_tex:
+					var rr := bare_rock_rects[placed % bare_rock_rects.size()]
+					spr.texture = rocks_tex
+					spr.region_enabled = true
+					spr.region_rect = rr
+					spr.scale = Vector2(0.52, 0.52)
+					spr.offset = Vector2(0, -rr.size.y * 0.5)
+					spr.modulate = Color(0.82, 0.84, 0.80)
+			else:
+				if tree_tex and placed % 2 == 0 and flat_span:
+					var tr := tree_rects[(placed / 2) % tree_rects.size()]
+					spr.texture = tree_tex
+					spr.region_enabled = true
+					spr.region_rect = tr
+					var ts := 0.64 if tr.size.y < 120.0 else 0.54
+					spr.scale = Vector2(ts, ts)
+					spr.offset = Vector2(0, -tr.size.y * 0.5)
+					if biome_key == "jungle_canopy":
+						spr.modulate = Color(0.84, 1.04, 0.90)
+				elif placed == 1 and hf_tiles_tex and flat_span:
+					spr.texture = hf_tiles_tex
+					spr.region_enabled = true
+					spr.region_rect = bush_rect
+					spr.scale = Vector2(0.52, 0.52)
+					spr.offset = Vector2(0, -bush_rect.size.y * 0.5)
+				elif placed == 3 and bldgs_tex and flat_span:
+					var lr := Rect2(16, 160, 46, 16)
+					spr.texture = bldgs_tex
+					spr.region_enabled = true
+					spr.region_rect = lr
+					spr.scale = Vector2(0.82, 0.82)
+					spr.offset = Vector2(0, -lr.size.y * 0.5)
+				elif placed == 5 and hf_tiles_tex:
+					var mr := mush_rects[0]
+					spr.texture = hf_tiles_tex
+					spr.region_enabled = true
+					spr.region_rect = mr
+					spr.scale = Vector2(0.65, 0.65)
+					spr.offset = Vector2(0, -mr.size.y * 0.5)
+				elif rocks_tex:
+					var rr := mossy_rock_rects[placed % mossy_rock_rects.size()]
+					spr.texture = rocks_tex
+					spr.region_enabled = true
+					spr.region_rect = rr
+					var rs := 0.46 if rr.size.y > 60.0 else 0.58
+					spr.scale = Vector2(rs, rs)
+					spr.offset = Vector2(0, -rr.size.y * 0.5)
+			if spr.texture == null:
+				spr.queue_free()
+				continue
 			spr.position = pos
 			decor_root.add_child(spr)
 			placed += 1
@@ -1613,7 +1687,7 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 		var b_tex := load("res://Assets/Expansion/City/Buildings.png") as Texture2D
 		var p_tex := load("res://Assets/Expansion/City/Props-01.png") as Texture2D
 		var floor_b_rects: Array[Rect2] = [
-			Rect2(0, 139, 80, 101),
+			Rect2(338, 50, 29, 43),
 			Rect2(145, 1, 31, 46),
 		]
 		var floor_p_rects: Array[Rect2] = [
