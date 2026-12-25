@@ -47,9 +47,9 @@ const PLANET_DEFS := {
 	},
 	"verdant_wilds": {
 		"name": "Verdant Frontier",
-		"desc": "Overgrown forest plains, jungle canopies & mines",
+		"desc": "Overgrown forest plains, jungle canopies, swamps & mines",
 		"color": Color(0.42, 1.0, 0.56),
-		"biomes": ["verdant_plains", "verdant_caverns", "verdant_twilight", "jungle_canopy"],
+		"biomes": ["verdant_plains", "verdant_caverns", "verdant_twilight", "jungle_canopy", "cursed_swamp"],
 	},
 	"foozle_lab": {
 		"name": "Helios Sci-Fi Lab",
@@ -85,9 +85,9 @@ const PLANET_DEFS := {
 	},
 	"dark_citadel": {
 		"name": "Shadow Citadel",
-		"desc": "Gothic obsidian battlements & cursed moss swamps",
+		"desc": "Gothic obsidian battlements & crimson shadow crypts",
 		"color": Color(0.76, 0.46, 0.96),
-		"biomes": ["dark_castle", "cursed_swamp"],
+		"biomes": ["dark_castle", "shadow_crypt"],
 	},
 }
 

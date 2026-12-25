@@ -273,6 +273,21 @@ const BIOMES := {
 		"tile_tint": Color(1.0, 0.96, 1.04, 1.0),
 		"layer_modulate": Color(0.50, 0.34, 0.68, 0.95),
 	},
+	"shadow_crypt": {
+		"layers": [
+			"res://Assets/Expansion/CaveParallax/layer_0.png",
+			"res://Assets/Expansion/CaveParallax/layer_1.png",
+			"res://Assets/Expansion/CaveParallax/layer_2.png",
+			"res://Assets/Expansion/CaveParallax/layer_3.png",
+			"res://Assets/Expansion/CaveParallax/layer_4.png",
+			"res://Assets/Expansion/CaveParallax/layer_5.png",
+		],
+		"scale": Vector2(1.0, 1.0),
+		"bg_fill": Color(0.08, 0.02, 0.05, 1.0),
+		"ambient": Color(0.74, 0.58, 0.66, 1.0),
+		"tile_tint": Color(0.96, 0.86, 0.94, 1.0),
+		"layer_modulate": Color(0.58, 0.24, 0.38, 0.94),
+	},
 	"cursed_swamp": {
 		"layers": [
 			"res://Assets/Expansion/CaveParallax/layer_0.png",
@@ -919,7 +934,7 @@ func _upgrade_platforms(tm: TileMap) -> void:
 				trim.size = Vector2(float(count) * 16.0, 1.5)
 				trim.color = Color(0.72, 0.96, 1.0, 0.85)
 				holder.add_child(trim)
-			elif bname == "dark_castle":
+			elif bname in ["dark_castle", "shadow_crypt"]:
 				var dtex := load("res://Assets/Expansion/StarterTiles/DarkCastle.png") as Texture2D
 				if dtex:
 					for x in range(start_x, end_x + 1):
@@ -933,7 +948,7 @@ func _upgrade_platforms(tm: TileMap) -> void:
 				var trim := ColorRect.new()
 				trim.position = top_left
 				trim.size = Vector2(float(count) * 16.0, 1.5)
-				trim.color = Color(0.74, 0.42, 0.96, 0.72)
+				trim.color = Color(0.96, 0.34, 0.48, 0.76) if bname == "shadow_crypt" else Color(0.74, 0.42, 0.96, 0.72)
 				holder.add_child(trim)
 			elif bname == "cursed_swamp":
 				var sl := load("res://Assets/Expansion/Swamp/Log_1_16x16.png") as Texture2D

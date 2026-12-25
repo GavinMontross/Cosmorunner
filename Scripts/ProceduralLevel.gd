@@ -109,6 +109,13 @@ const TILESET_DEFS := {
 		"bot_left": Vector2i(0, 4), "bot_mid": Vector2i(1, 4), "bot_right": Vector2i(0, 4),
 		"oneway": Vector2i(4, 3), "oneway_alt": Vector2i(2, 4),
 	},
+	"shadow_crypt": {
+		"path": "res://Tilesets/DarkCastleTileset.tres",
+		"top_left": Vector2i(0, 0), "top_mid": Vector2i(1, 0), "top_mid_alt": Vector2i(4, 4), "top_right": Vector2i(0, 0),
+		"mid_left": Vector2i(0, 4), "center": Vector2i(1, 4), "mid_right": Vector2i(0, 4),
+		"bot_left": Vector2i(0, 4), "bot_mid": Vector2i(1, 4), "bot_right": Vector2i(0, 4),
+		"oneway": Vector2i(4, 3), "oneway_alt": Vector2i(2, 4),
+	},
 	"cursed_swamp": {
 		"path": "res://Tilesets/SwampTileset.tres",
 		"top_left": Vector2i(0, 4), "top_mid": Vector2i(1, 4), "top_mid_alt": Vector2i(2, 4), "top_right": Vector2i(0, 4),
@@ -146,6 +153,7 @@ const BIOME_KEYS: Array[String] = [
 	"volcanic_core",
 	"cryo_glacier",
 	"dark_castle",
+	"shadow_crypt",
 	"cursed_swamp",
 ]
 
@@ -229,7 +237,10 @@ func _pick_biome_and_archetype() -> void:
 
 		match room_archetype:
 			"boss_verdant_grove", "boss_verdant_hollow":
-				biome_key = "jungle_canopy" if randf() < 0.45 else "verdant_plains"
+				if planet_key == "dark_citadel":
+					biome_key = "shadow_crypt" if randf() < 0.5 else "dark_castle"
+				else:
+					biome_key = "jungle_canopy" if randf() < 0.45 else "verdant_plains"
 			"boss_verdant_quarry":
 				biome_key = "verdant_caverns"
 			"boss_lab_reactor":
@@ -260,9 +271,11 @@ func _pick_biome_and_archetype() -> void:
 			"boss_cryo_glacier":
 				biome_key = "cryo_glacier"
 			"boss_citadel_throne":
-				biome_key = "dark_castle" if randf() < 0.6 else "cursed_swamp"
+				biome_key = "dark_castle" if randf() < 0.6 else "shadow_crypt"
 			_:
 				biome_key = String(planet_biomes.pick_random())
+		if not (biome_key in planet_biomes):
+			biome_key = String(planet_biomes.pick_random())
 		Randomizer.last_biome = biome_key
 		return
 
@@ -278,7 +291,7 @@ func _pick_biome_and_archetype() -> void:
 	if Randomizer.is_hot_spring_room:
 		match planet_key:
 			"verdant_wilds":
-				biome_key = "jungle_canopy" if randf() < 0.4 else "verdant_caverns"
+				biome_key = String(["cursed_swamp", "jungle_canopy", "verdant_caverns"].pick_random())
 			"foozle_lab":
 				biome_key = "foozle_lab"
 			"desert_dunes":
@@ -290,9 +303,11 @@ func _pick_biome_and_archetype() -> void:
 			"cryo_glacier":
 				biome_key = "cryo_glacier"
 			"dark_citadel":
-				biome_key = "cursed_swamp"
+				biome_key = "shadow_crypt"
 			_:
 				biome_key = "water_cave"
+		if not (biome_key in planet_biomes):
+			biome_key = String(planet_biomes.pick_random())
 		Randomizer.last_biome = biome_key
 		room_archetype = "hot_spring_sanctuary"
 		return
@@ -1034,6 +1049,8 @@ func _spawn_lanterns(w: int) -> void:
 				pl.color = Color(1.0, 0.46, 0.20)
 			elif biome_key == "dark_castle":
 				pl.color = Color(0.84, 0.46, 1.0)
+			elif biome_key == "shadow_crypt":
+				pl.color = Color(1.0, 0.36, 0.48)
 			elif biome_key == "cursed_swamp":
 				pl.color = Color(0.50, 1.0, 0.62)
 			else:
@@ -1052,7 +1069,7 @@ func _spawn_mineral(tx: float, ty: float, val: int) -> void:
 
 
 func _spawn_ceiling_stalactites(w: int, h: int, player_tile: Vector2) -> void:
-	if not SCN_STALACTITE or biome_key in ["foozle_lab", "foozle_reactor", "verdant_plains", "verdant_twilight", "desert_dunes", "central_city", "jungle_canopy", "dark_castle"]:
+	if not SCN_STALACTITE or biome_key in ["foozle_lab", "foozle_reactor", "verdant_plains", "verdant_twilight", "desert_dunes", "central_city", "jungle_canopy", "dark_castle", "shadow_crypt"]:
 		return
 	var candidates: Array[Vector2i] = []
 	for tx in range(7, w - 7, 2):
@@ -1300,6 +1317,17 @@ func _spawn_enemy_by_kind(tx: float, ty: float, kind: int) -> void:
 					exp_mob_type = "rat"
 			else:
 				exp_mob_type = "bone_skull" if randf() < 0.52 else "dusk_bat"
+		"shadow_crypt":
+			if kind == 0:
+				var r := randf()
+				if r < 0.40:
+					exp_mob_type = "demon_imp"
+				elif r < 0.76:
+					exp_mob_type = "blood_fiend"
+				else:
+					exp_mob_type = "rat"
+			else:
+				exp_mob_type = "bone_skull" if randf() < 0.62 else "dusk_bat"
 		"cursed_swamp":
 			if kind == 0:
 				var r := randf()
@@ -1719,6 +1747,58 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 				spr.position = Vector2(float(tx) * 16.0 + 8.0, y_pos)
 				decor_root.add_child(spr)
 				placed += 1
+	elif biome_key == "shadow_crypt":
+		var dc_tex := load("res://Assets/Expansion/StarterTiles/DarkCastle.png") as Texture2D
+		if dc_tex:
+			var placed := 0
+			for tx in range(6, w - 6, 5):
+				if placed >= 5:
+					break
+				if _is_solid_at(tx, floor_y - 3, w, h):
+					continue
+				var spr := Sprite2D.new()
+				spr.texture = dc_tex
+				spr.region_enabled = true
+				var y_pos := float(floor_y - 3) * 16.0
+				if placed % 3 == 0:
+					spr.region_rect = Rect2(16, 16, 16, 32) # barred iron cell
+					spr.scale = Vector2(1.1, 1.1)
+				elif placed % 3 == 1:
+					spr.region_rect = Rect2(64, 16, 16, 16) # crimson blood-moon crest
+					var bl := PointLight2D.new()
+					bl.color = Color(1.0, 0.30, 0.44)
+					bl.energy = 0.70
+					bl.texture_scale = 0.85
+					bl.blend_mode = Light2D.BLEND_MODE_ADD
+					bl.texture = Juice.get_glow_tex()
+					spr.add_child(bl)
+				else:
+					spr.region_rect = Rect2(48, 48, 16, 32) # carved stone gargoyle
+				spr.position = Vector2(float(tx) * 16.0 + 8.0, y_pos)
+				decor_root.add_child(spr)
+				placed += 1
+		var monolith_paths := [
+			"res://Assets/Expansion/CaveMonoliths/monolith_1.png",
+			"res://Assets/Expansion/CaveMonoliths/monolith_2.png",
+			"res://Assets/Expansion/CaveMonoliths/monolith_3.png",
+		]
+		var placed_m := 0
+		for tx in range(7, w - 7, 7):
+			if placed_m >= 3:
+				break
+			var td_floor := _tm.get_cell_tile_data(0, Vector2i(tx, floor_y))
+			var above_empty := _tm.get_cell_source_id(0, Vector2i(tx, floor_y - 1)) == -1
+			if not td_floor or td_floor.get_collision_polygons_count(0) <= 0 or not above_empty:
+				continue
+			var mtex := load(monolith_paths[placed_m % monolith_paths.size()]) as Texture2D
+			if mtex:
+				var mspr := Sprite2D.new()
+				mspr.texture = mtex
+				mspr.modulate = Color(0.54, 0.38, 0.62, 0.88)
+				mspr.offset = Vector2(0, -float(mtex.get_height()) * 0.5)
+				mspr.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
+				decor_root.add_child(mspr)
+				placed_m += 1
 	elif biome_key in ["abyssal_grotto", "volcanic_core", "cryo_glacier"]:
 		var rock_paths := [
 			"res://Assets/Expansion/CaveMonoliths/monolith_1.png",

@@ -343,18 +343,18 @@ func _draw_orbit_planet() -> void:
 		_orbit_planet.draw_arc(Vector2.ZERO, r + 16.0, -PI * 0.76, -PI * 0.24, 96, Color(0.95, 1.0, 1.0, 0.68), 1.6)
 		_orbit_planet.draw_arc(Vector2.ZERO, r - 1.5, -PI * 0.80, -PI * 0.20, 96, Color(0.82, 0.98, 1.0, 0.72), 3.0)
 	elif pid == "dark_citadel":
-		# Shadow Citadel: gothic plum-obsidian world with cursed emerald mist & crimson moon
+		# Shadow Citadel: gothic plum-obsidian world with crimson shadow mist & blood moon
 		for spec in [[22.0, 14.0, Color(0.56, 0.24, 0.82, 0.08)], [13.0, 10.0, Color(0.72, 0.34, 0.96, 0.14)], [6.0, 7.0, Color(0.84, 0.48, 1.0, 0.22)], [2.0, 4.0, Color(0.92, 0.72, 1.0, 0.28)]]:
 			_orbit_planet.draw_arc(Vector2.ZERO, r + float(spec[0]), atm_start, atm_end, 96, spec[2], float(spec[1]))
 		_orbit_planet.draw_colored_polygon(_planet_cap_poly(r, a_start, a_end, 96), Color(0.08, 0.05, 0.14, 1.0))
 		_orbit_planet.draw_arc(Vector2.ZERO, r - 60.0, lit_start, lit_end, 72, Color(0.22, 0.12, 0.34, 0.42), 116.0)
 		for feat in [
-			[-0.28, 38.0, 26.0, Color(0.16, 0.42, 0.30, 0.48)],
+			[-0.28, 38.0, 26.0, Color(0.46, 0.14, 0.28, 0.48)],
 			[-0.08, 42.0, 30.0, Color(0.38, 0.18, 0.52, 0.56)],
-			[0.14, 36.0, 24.0, Color(0.18, 0.46, 0.34, 0.46)],
+			[0.14, 36.0, 24.0, Color(0.52, 0.16, 0.30, 0.46)],
 			[0.28, 44.0, 28.0, Color(0.34, 0.14, 0.46, 0.52)],
 			[-0.14, 166.0, 50.0, Color(0.24, 0.12, 0.36, 0.54)],
-			[0.12, 180.0, 48.0, Color(0.16, 0.40, 0.28, 0.42)],
+			[0.12, 180.0, 48.0, Color(0.40, 0.12, 0.26, 0.42)],
 		]:
 			_draw_planet_blob(r, float(feat[0]), float(feat[1]), float(feat[2]), feat[3])
 		var m_ang := -PI * 0.5 + 0.14 + sin(_planet_t * 0.10) * 0.04
