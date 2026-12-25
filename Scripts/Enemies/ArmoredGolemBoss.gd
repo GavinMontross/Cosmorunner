@@ -103,6 +103,7 @@ func filter_incoming_attack(attack: Attack) -> Attack:
 		mitigated.attack_damage = maxf(1.0, attack.attack_damage * 0.75)
 		mitigated.attack_position = attack.attack_position
 		mitigated.is_crit = attack.is_crit
+		mitigated.is_aoe = attack.is_aoe
 		AudioManager.play_sfx("shield_deflect", 0.08)
 		return mitigated
 	return attack
@@ -302,7 +303,7 @@ func _choose_next_attack() -> void:
 		else:
 			_set_anim(TEX_U_ATKC, 4, 2, 5, 10.0)
 			_play_fx(TEX_U_ATKC_FX, 3, 2, 4, 9.0)
-	else:
+	elif is_on_floor():
 		_state = "leap_slam"
 		_state_t = 1.25
 		_was_in_air = false
@@ -310,6 +311,11 @@ func _choose_next_attack() -> void:
 		velocity.x = _facing * (195.0 * _speed_scale)
 		_set_anim(TEX_U_ATKA, 4, 3, 12, 11.0)
 		AudioManager.play_sfx("jump")
+	else:
+		_state = "slam"
+		_state_t = 0.72
+		_set_anim(TEX_U_ATKA, 4, 3, 12, 16.0)
+		_play_fx(TEX_U_ATKA_FX, 3, 2, 5, 11.0)
 
 
 func _end_attack() -> void:
@@ -334,7 +340,7 @@ func _tick_anim() -> void:
 	if not _spr or _anim_frames <= 0:
 		return
 	var idx := int(_anim_t * _anim_fps)
-	if _state in ["armor_break"]:
+	if _state in ["armor_break", "slam", "sweep", "ability"]:
 		_spr.frame = mini(_anim_frames - 1, idx)
 	else:
 		_spr.frame = idx % _anim_frames

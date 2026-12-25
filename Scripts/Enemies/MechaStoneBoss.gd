@@ -18,8 +18,8 @@ const ROW_LASER := 5      # 7f
 const ROW_HOVER := 6      # 10f
 const ROW_DEATH := 7      # 14f across rows 7 & 8 (frames 70..83)
 
-const LASER_ORIGIN_LOCAL := Vector2(0.0, -14.0)
-const LASER_LENGTH := 370.0
+const LASER_ORIGIN_LOCAL := Vector2(0.0, -23.0)
+const LASER_LENGTH := 355.0
 const LASER_HALF_WIDTH := 16.0
 
 @export var health_component: HealthComponent
@@ -31,6 +31,7 @@ var _arena_bounds: Rect2 = Rect2(64.0, 64.0, 544.0, 224.0)
 var _player: Node2D = null
 var _state: String = "hover" # hover, rocket, shield, laser_charge, laser_fire, dead
 var _state_t: float = 0.0
+var _state_dur: float = 1.0
 var _atk_cd: float = 1.15
 var _speed_scale: float = 1.0
 var _cd_scale: float = 1.0
@@ -72,7 +73,7 @@ func _ready() -> void:
 		_laser_spr.texture = TEX_LASER
 		_laser_spr.vframes = 15
 		_laser_spr.centered = false
-		_laser_spr.offset = Vector2(-44.0, -33.0)
+		_laser_spr.offset = Vector2(-52.0, -33.0)
 		_laser_spr.visible = false
 	if _warn_line:
 		_warn_line.visible = false
@@ -114,6 +115,7 @@ func filter_incoming_attack(attack: Attack) -> Attack:
 		mitigated.attack_damage = maxf(1.0, attack.attack_damage * 0.35)
 		mitigated.attack_position = attack.attack_position
 		mitigated.is_crit = attack.is_crit
+		mitigated.is_aoe = attack.is_aoe
 		AudioManager.play_sfx("shield_deflect", 0.08)
 		if _spr:
 			Juice.flash(_spr, Color(0.5, 1.4, 1.8, 1.0), 0.1, Color(0.75, 1.15, 1.35))
@@ -173,7 +175,8 @@ func _physics_process(delta: float) -> void:
 		"rocket":
 			velocity = velocity.lerp(Vector2.ZERO, 6.0 * delta)
 			if _spr:
-				_spr.frame = ROW_ROCKET * 10 + mini(8, int((0.95 - _state_t) * 10.0))
+				var r_k := clampf(1.0 - _state_t / maxf(0.01, _state_dur), 0.0, 1.0)
+				_spr.frame = ROW_ROCKET * 10 + mini(8, int(r_k * 8.99))
 			if not _action_fired and _state_t <= 0.48:
 				_action_fired = true
 				_fire_rocket_barrage(3 if enraged else 2)
@@ -203,13 +206,13 @@ func _physics_process(delta: float) -> void:
 
 		"laser_charge":
 			velocity = velocity.lerp(Vector2.ZERO, 8.0 * delta)
+			var charge_k := clampf(1.0 - _state_t / maxf(0.01, _state_dur), 0.0, 1.0)
 			if _spr:
-				_spr.frame = ROW_LASER * 10 + mini(6, int((0.75 - _state_t) * 9.5))
+				_spr.frame = ROW_LASER * 10 + mini(6, int(charge_k * 6.99))
 			# Track slightly during early charge, lock cleanly for final 0.32s so player can dodge!
 			if _player and _state_t > 0.32:
 				_laser_angle = (global_position + LASER_ORIGIN_LOCAL).angle_to_point(_player.global_position)
 				_facing = 1.0 if cos(_laser_angle) >= 0.0 else -1.0
-			var charge_k := clampf(1.0 - _state_t / 0.75, 0.0, 1.0)
 			var frame_idx := 1 + mini(7, int(charge_k * 7.99))
 			if _laser_spr:
 				_laser_spr.visible = true
@@ -225,6 +228,7 @@ func _physics_process(delta: float) -> void:
 			if _state_t <= 0.0:
 				_state = "laser_fire"
 				_state_t = 0.60
+				_state_dur = _state_t
 				_laser_hit_cd = 0.0
 				if _warn_line:
 					_warn_line.visible = false
@@ -235,7 +239,7 @@ func _physics_process(delta: float) -> void:
 			velocity = velocity.lerp(Vector2.ZERO, 8.0 * delta)
 			if _spr:
 				_spr.frame = ROW_LASER * 10 + 6
-			var fire_k := clampf(1.0 - _state_t / 0.60, 0.0, 1.0)
+			var fire_k := clampf(1.0 - _state_t / maxf(0.01, _state_dur), 0.0, 1.0)
 			if _laser_spr:
 				_laser_spr.visible = true
 				_laser_spr.position = LASER_ORIGIN_LOCAL
@@ -259,15 +263,18 @@ func _choose_next_attack(enraged: bool) -> void:
 	if _combo_idx == 0:
 		_state = "rocket"
 		_state_t = 0.95
+		_state_dur = _state_t
 		AudioManager.play_sfx("skull_attack")
 	elif _combo_idx == 1:
 		_state = "shield"
 		_state_t = 1.60
+		_state_dur = _state_t
 		AudioManager.play_sfx("shield_deflect")
 		Juice.ring(get_tree().current_scene, global_position, Color(0.42, 0.96, 1.0, 0.85), 34.0, 0.30, 2.0)
 	else:
 		_state = "laser_charge"
 		_state_t = 0.75 if not enraged else 0.64
+		_state_dur = _state_t
 		if _player:
 			_laser_angle = (global_position + LASER_ORIGIN_LOCAL).angle_to_point(_player.global_position)
 			_facing = 1.0 if cos(_laser_angle) >= 0.0 else -1.0
@@ -302,7 +309,8 @@ func _fire_rocket_barrage(count: int) -> void:
 		arm.hframes = 3
 		arm.vframes = 3
 		arm.frame = 0
-		arm.offset = Vector2(-27.0, 13.0)
+		arm.offset = Vector2.ZERO
+		arm.flip_h = false
 		arm.scale = Vector2(0.95, 0.95)
 		b.add_child(arm)
 		_active_rockets.append(b)

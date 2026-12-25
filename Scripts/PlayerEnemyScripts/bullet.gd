@@ -303,9 +303,7 @@ func _try_explosive_aoe(direct_owner: Node = null) -> void:
 	var world := get_tree().current_scene
 	if world:
 		AudioManager.play_sfx("explosion", 0.08)
-		Juice.ring(world, global_position, Color(1.0, 0.45, 0.18, 0.9), radius, 0.24, 2.0)
-		Juice.play_fx(world, "warped_charged", global_position, {"scale": 0.72, "color": Color(1.0, 0.65, 0.35)})
-		Juice.splatter_burst(world, global_position, Color(1.0, 0.52, 0.18), Vector2.UP, 6, false)
+		Juice.ring(world, global_position, Color(1.0, 0.48, 0.16, 0.95), radius, 0.24, 2.2)
 	for e in get_tree().get_nodes_in_group("Enemies"):
 		if e == direct_owner or not (e is Node2D) or not e.visible:
 			continue

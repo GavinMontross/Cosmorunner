@@ -31,7 +31,7 @@ const MOB_CFG := {
 	},
 	"pebble": {
 		"flying": false, "hp": 20.0, "speed": 110.0, "dmg": 2.0,
-		"scale": 1.25, "spr_y": 0.0, "radius": 8.0, "face_right": true,
+		"scale": 1.25, "spr_y": 2.0, "radius": 7.0, "face_right": true,
 		"idle": ["res://Assets/Expansion/Enemies/Pebble/Pebble_Idle.png", 4, 1, 4, 6.0],
 		"run": ["res://Assets/Expansion/Enemies/Pebble/Pebble_Run.png", 4, 2, 5, 12.0],
 		"death": ["res://Assets/Expansion/Enemies/Pebble/Pebble_Death.png", 4, 2, 7, 10.0],
@@ -48,7 +48,7 @@ const MOB_CFG := {
 	},
 	"dusk_bat": {
 		"flying": true, "hp": 15.0, "speed": 125.0, "dmg": 2.0,
-		"scale": 1.15, "spr_y": -1.0, "radius": 9.0, "face_right": false,
+		"scale": 1.15, "spr_y": -1.0, "radius": 9.0, "face_right": true,
 		"idle": ["res://Assets/Expansion/Enemies/Bat/Bat_Fly.png", 4, 1, 4, 10.0],
 		"run": ["res://Assets/Expansion/Enemies/Bat/Bat_Fly.png", 4, 1, 4, 11.0],
 		"atk": ["res://Assets/Expansion/Enemies/Bat/Bat_Attack.png", 4, 2, 7, 13.0],
@@ -212,7 +212,11 @@ func _physics_process(delta: float) -> void:
 	_state_t -= delta
 	_atk_cd -= delta
 	if _spr and _anim_used > 0:
-		_spr.frame = int(_anim_t * _anim_fps) % _anim_used
+		var f_idx := int(_anim_t * _anim_fps)
+		if _state in ["attack", "ability", "dive"] or _anim_key == "jump":
+			_spr.frame = mini(_anim_used - 1, f_idx)
+		else:
+			_spr.frame = f_idx % _anim_used
 	_tick_fx(delta)
 
 	var aggro := pathfinding_component != null and pathfinding_component.isInVision()
@@ -290,6 +294,9 @@ func _process_grounded(delta: float, aggro: bool, player: Node2D) -> void:
 		if mob_type == "spiked_slime" and is_on_floor() and _atk_cd > 0.35 and abs_dx > 36.0 and randf() < 0.04:
 			velocity.y = -245.0
 			velocity.x = dir * (_move_speed * 1.35)
+			_play_anim("jump")
+		elif mob_type == "spiked_slime" and not is_on_floor():
+			velocity.x = move_toward(velocity.x, dir * _move_speed, 460.0 * delta)
 			_play_anim("jump")
 		else:
 			velocity.x = move_toward(velocity.x, dir * _move_speed, 760.0 * delta)
@@ -372,7 +379,8 @@ func _process_flying(delta: float, aggro: bool, player: Node2D) -> void:
 
 	if aggro and player:
 		var to_p := player.global_position - global_position
-		if absf(to_p.x) > 8.0:
+		var deadzone := 14.0 if mob_type == "bone_skull" else 8.0
+		if absf(to_p.x) > deadzone:
 			_facing = signf(to_p.x)
 		var dist := to_p.length()
 		if mob_type == "bone_skull":
@@ -403,6 +411,8 @@ func _process_flying(delta: float, aggro: bool, player: Node2D) -> void:
 				_state = "dive"
 				_state_t = 0.48
 				_dive_dir = to_p.normalized() if dist > 1.0 else Vector2(_facing, 0.35).normalized()
+				if absf(_dive_dir.x) > 0.05:
+					_facing = signf(_dive_dir.x)
 				_play_anim("atk")
 				_play_fx("atk_fx")
 				AudioManager.play_sfx("bat_attack")

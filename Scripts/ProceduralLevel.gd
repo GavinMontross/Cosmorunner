@@ -1584,17 +1584,18 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 	elif biome_key == "central_city":
 		var b_tex := load("res://Assets/Expansion/City/Buildings.png") as Texture2D
 		var p_tex := load("res://Assets/Expansion/City/Props-01.png") as Texture2D
-		var b_rects: Array[Rect2] = [
+		var floor_b_rects: Array[Rect2] = [
 			Rect2(0, 139, 80, 101),
 			Rect2(145, 1, 31, 46),
-			Rect2(227, 67, 42, 42),
-			Rect2(355, 99, 43, 43),
 		]
-		var p_rects: Array[Rect2] = [
-			Rect2(16, 176, 32, 15),
+		var floor_p_rects: Array[Rect2] = [
 			Rect2(16, 192, 64, 32),
 			Rect2(82, 179, 44, 29),
 			Rect2(0, 0, 48, 32),
+		]
+		var wall_b_rects: Array[Rect2] = [
+			Rect2(227, 67, 42, 42),
+			Rect2(355, 99, 43, 43),
 		]
 		var placed := 0
 		for tx in range(6, w - 6, 5):
@@ -1606,7 +1607,7 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 				continue
 			var spr := Sprite2D.new()
 			if placed % 2 == 0 and b_tex:
-				var r := b_rects[placed % b_rects.size()]
+				var r := floor_b_rects[(placed / 2) % floor_b_rects.size()]
 				spr.texture = b_tex
 				spr.region_enabled = true
 				spr.region_rect = r
@@ -1614,7 +1615,7 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 				spr.offset = Vector2(0, -r.size.y * 0.5)
 				spr.modulate = Color(0.82, 0.78, 0.96, 0.82)
 			elif p_tex:
-				var r := p_rects[placed % p_rects.size()]
+				var r := floor_p_rects[placed % floor_p_rects.size()]
 				spr.texture = p_tex
 				spr.region_enabled = true
 				spr.region_rect = r
@@ -1622,6 +1623,30 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 			spr.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y) * 16.0)
 			decor_root.add_child(spr)
 			placed += 1
+		# Wall-mounted neon signs & upper windows only on open background wall tiles
+		var placed_w := 0
+		for tx in range(8, w - 8, 7):
+			if placed_w >= 4:
+				break
+			if _is_solid_at(tx, floor_y - 3, w, h):
+				continue
+			var w_spr := Sprite2D.new()
+			if placed_w % 2 == 0 and p_tex:
+				var r := Rect2(16, 176, 32, 15)
+				w_spr.texture = p_tex
+				w_spr.region_enabled = true
+				w_spr.region_rect = r
+				w_spr.modulate = Color(1.0, 0.92, 1.0, 0.92)
+			elif b_tex:
+				var r := wall_b_rects[(placed_w / 2) % wall_b_rects.size()]
+				w_spr.texture = b_tex
+				w_spr.region_enabled = true
+				w_spr.region_rect = r
+				w_spr.scale = Vector2(0.75, 0.75)
+				w_spr.modulate = Color(0.78, 0.76, 0.96, 0.78)
+			w_spr.position = Vector2(float(tx) * 16.0 + 8.0, float(floor_y - 3) * 16.0)
+			decor_root.add_child(w_spr)
+			placed_w += 1
 	elif biome_key == "cursed_swamp":
 		var swamp_paths := [
 			"res://Assets/Expansion/Swamp/Tree_1_16x16.png",
@@ -1671,6 +1696,8 @@ func _spawn_biome_decor(w: int, h: int, allow_hazards: bool = true) -> void:
 			for tx in range(6, w - 6, 5):
 				if placed >= 5:
 					break
+				if _is_solid_at(tx, floor_y - 3, w, h):
+					continue
 				var spr := Sprite2D.new()
 				spr.texture = dc_tex
 				spr.region_enabled = true

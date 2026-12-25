@@ -37,7 +37,7 @@ visible = false
 z_index = 4
 scale = Vector2(1.45, 1.45)
 centered = false
-offset = Vector2(-44, -33)
+offset = Vector2(-52, -33)
 vframes = 15
 
 [node name="CollisionBox" type="CollisionShape2D" parent="."]

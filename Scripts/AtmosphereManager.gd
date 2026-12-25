@@ -942,7 +942,6 @@ func _upgrade_platforms(tm: TileMap) -> void:
 				for x in range(start_x, end_x + 1):
 					var spr := Sprite2D.new()
 					spr.texture = sl if x == start_x else (sr if x == end_x else sc)
-					spr.offset = Vector2(0, -4)
 					spr.position = tm.map_to_local(Vector2i(x, y))
 					holder.add_child(spr)
 			else:

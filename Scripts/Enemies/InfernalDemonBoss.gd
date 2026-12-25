@@ -109,7 +109,11 @@ func _physics_process(delta: float) -> void:
 	if enraged:
 		_summon_cd -= delta
 	if _spr and _anim_frames > 0:
-		_spr.frame = int(_anim_t * _anim_fps) % _anim_frames
+		var f_idx := int(_anim_t * _anim_fps)
+		if _state in ["dash_cleave", "slam_wave", "summon"]:
+			_spr.frame = mini(_anim_frames - 1, f_idx)
+		else:
+			_spr.frame = f_idx % _anim_frames
 
 	match _state:
 		"chase":

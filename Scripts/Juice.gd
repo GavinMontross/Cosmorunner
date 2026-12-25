@@ -472,7 +472,8 @@ func ring(world: Node, pos: Vector2, color: Color = Color.WHITE, radius: float =
 		return
 	var line := Line2D.new()
 	line.closed = true
-	line.points = _circle_points(radius * 0.35, 16)
+	line.antialiased = true
+	line.points = _circle_points(radius * 0.35, 28)
 	line.width = width
 	line.default_color = color
 	line.global_position = pos
@@ -480,7 +481,7 @@ func ring(world: Node, pos: Vector2, color: Color = Color.WHITE, radius: float =
 	world.add_child(line)
 	var grow := func(r: float) -> void:
 		if is_instance_valid(line):
-			line.points = _circle_points(r, 16)
+			line.points = _circle_points(r, 28)
 	var tw := line.create_tween()
 	tw.set_parallel(true)
 	tw.tween_method(grow, radius * 0.35, radius, duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -708,25 +709,28 @@ func play_enemy_death(enemy: Node2D) -> void:
 		spath = str((enemy.get_script() as Script).resource_path).to_lower()
 	var mob_t := str(enemy.get("mob_type")).to_lower() if "mob_type" in enemy else ""
 
-	if "bat" in ename or "bat.gd" in spath or mob_t == "bee":
-		# Bats explode in real opaque dark crimson blood droplets + floor splatters (Bees in golden ichor)
+	if "bat" in ename or "bat.gd" in spath or mob_t in ["bee", "dusk_bat", "rat", "demon_imp", "blood_fiend"]:
+		# Bats/blood mobs explode in real opaque dark crimson blood droplets + floor splatters (Bees in golden ichor)
 		var c_main := Color(0.92, 0.72, 0.16) if mob_t == "bee" else Color(0.68, 0.04, 0.08)
 		var c_dark := Color(0.58, 0.42, 0.08) if mob_t == "bee" else Color(0.42, 0.02, 0.05)
 		blood_burst(world, pos, c_main, Vector2.UP, 20, true)
 		blood_burst(world, pos, c_dark, Vector2.ZERO, 12, true)
-	elif "slime" in ename or "enemy1.gd" in spath or "leaper" in ename or "voidleaper.gd" in spath or mob_t == "snail":
+	elif mob_t == "crab":
+		blood_burst(world, pos, Color(0.86, 0.36, 0.22), Vector2.UP, 18, true)
+		blood_burst(world, pos, Color(0.58, 0.20, 0.12), Vector2.ZERO, 10, true)
+	elif "slime" in ename or "enemy1.gd" in spath or "leaper" in ename or "voidleaper.gd" in spath or mob_t in ["snail", "spiked_slime"]:
 		# Slimes explode in opaque blue/violet/emerald slime droplets + floor puddles
 		var is_void := "leaper" in ename or "voidleaper.gd" in spath
-		var is_snail := mob_t == "snail"
-		var c1 := Color(0.48, 0.16, 0.78) if is_void else (Color(0.24, 0.76, 0.36) if is_snail else Color(0.14, 0.44, 0.85))
-		var c2 := Color(0.32, 0.08, 0.56) if is_void else (Color(0.14, 0.48, 0.22) if is_snail else Color(0.08, 0.28, 0.62))
+		var is_green := mob_t in ["snail", "spiked_slime"]
+		var c1 := Color(0.48, 0.16, 0.78) if is_void else (Color(0.24, 0.78, 0.36) if is_green else Color(0.14, 0.44, 0.85))
+		var c2 := Color(0.32, 0.08, 0.56) if is_void else (Color(0.14, 0.50, 0.22) if is_green else Color(0.08, 0.28, 0.62))
 		blood_burst(world, pos, c1, Vector2.UP, 20, true)
 		blood_burst(world, pos, c2, Vector2.ZERO, 12, true)
-	elif "golem" in ename or "golem.gd" in spath or "aegis" in ename or "aegisguard.gd" in spath:
-		# Golems break down into falling ragdoll rocks with physics
+	elif "golem" in ename or "golem.gd" in spath or "aegis" in ename or "aegisguard.gd" in spath or mob_t == "pebble":
+		# Golems & pebbles break down into falling ragdoll rocks with physics
 		dust_puff(world, pos, Color(0.62, 0.60, 0.64, 0.85), Vector2.UP, 12, 1.2, 100.0)
 		_spawn_golem_rock_ragdoll(world, enemy, pos)
-	elif "skull" in ename or "skull.gd" in spath:
+	elif "skull" in ename or "skull.gd" in spath or mob_t == "bone_skull":
 		# Skulls shatter into physics bone shards + non-additive bone dust (no white light flash)
 		_spawn_skull_bone_shards(world, pos)
 		dust_puff(world, pos, Color(0.88, 0.84, 0.74, 0.80), Vector2.UP, 12, 1.1, 115.0)

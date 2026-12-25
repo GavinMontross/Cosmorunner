@@ -347,9 +347,8 @@ func _apply_cosmetic() -> void:
 			$Sprite.texture = load(sheet_path)
 		if not isDashing:
 			$Sprite.modulate = _rest_suit_color
-	if has_node("weapon"):
-		var trim_col: Color = cdef.get("trim", Color.WHITE)
-		$weapon.modulate = Color.WHITE.lerp(trim_col, 0.45)
+	if has_node("weapon") and $weapon.has_method("refresh_visuals"):
+		$weapon.refresh_visuals(false)
 	var tcol: Color = cdef["trail"]
 	_trail_color = tcol
 	if _dash_grad:
@@ -1044,9 +1043,6 @@ func _process(_delta: float) -> void:
 	mouseRight = mx >= $Sprite.global_position.x
 	if has_node("weapon"):
 		$weapon.flip_v = not mouseRight
-		var wv := $weapon.get_node_or_null("WeaponRelicVisuals") as Node2D
-		if wv:
-			wv.scale.y = -1.0 if $weapon.flip_v else 1.0
 	_update_visual_state()
 
 
