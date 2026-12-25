@@ -1156,7 +1156,7 @@ func _spawn_room_relics(w: int, h: int) -> void:
 		chest.name = "UpgradeChest_1"
 		chest.position = Vector2(float(cx) * 16.0 + 8.0, float(floor_y) * 16.0)
 		chest.set("relic_id", keys[0])
-		chest.set("gold_cost", 12 + Randomizer.get_loop() * 4)
+		chest.set("gold_cost", 18 + Randomizer.get_loop() * 10)
 		add_child(chest)
 		Randomizer.last_room_had_chest = true
 		break
@@ -1922,8 +1922,8 @@ func _finalize_treasure_room(w: int, h: int, player_tile: Vector2, exit_tile: Ve
 	var bonus := _scn_chest.instantiate() as Area2D
 	bonus.name = "UpgradeChest_Bonus"
 	bonus.position = Vector2(18.0 * 16.0 + 8.0, floor_y)
-	var base_cost := 18 if (Randomizer.rooms_cleared % 10) == 3 else 24
-	bonus.set("gold_cost", base_cost + Randomizer.get_loop() * 6)
+	var base_cost := 28 if (Randomizer.rooms_cleared % 10) == 3 else 40
+	bonus.set("gold_cost", base_cost + Randomizer.get_loop() * 14)
 	bonus.set("show_relic_in_prompt", false)
 	bonus.set("prioritize_impactful", true)
 	add_child(bonus)

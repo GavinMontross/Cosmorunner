@@ -113,8 +113,10 @@ func _process(delta: float) -> void:
 	if _vortex:
 		_vortex.rotation += delta * (3.6 if enemies_gone else 0.9)
 	if _portal_light:
-		var base_e: float = 0.52 if enemies_gone else 0.26
-		_portal_light.energy = base_e + sin(_beacon_timer * 2.4) * 0.08
+		var base_e: float = 0.78 if enemies_gone else 0.26
+		_portal_light.energy = base_e + sin(_beacon_timer * 2.4) * 0.10
+	if _exit_label and enemies_gone:
+		_exit_label.position.y = -62.0 + sin(_beacon_timer * 3.0) * 2.0
 
 
 func _on_body_entered(body):
@@ -145,11 +147,11 @@ func unlock_portal(silent: bool = false) -> void:
 		_exit_label.visible = true
 	if _portal_light:
 		_portal_light.color = Color(0.25, 1.0, 0.72, 1.0)
-		_portal_light.energy = 0.52
-		_portal_light.texture_scale = 0.72
+		_portal_light.energy = 0.78
+		_portal_light.texture_scale = 0.95
 	if _portal_particles:
-		_portal_particles.color_ramp = _make_portal_ramp(Color(0.3, 1.0, 0.78, 0.52))
-		_portal_particles.amount = 10
+		_portal_particles.color_ramp = _make_portal_ramp(Color(0.3, 1.0, 0.78, 0.58))
+		_portal_particles.amount = 14
 	if not silent:
 		var col := get_node_or_null("CollisionShape2D") as Node2D
 		var beacon_pos: Vector2 = col.global_position if col else global_position

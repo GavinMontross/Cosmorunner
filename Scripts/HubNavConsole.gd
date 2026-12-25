@@ -290,6 +290,9 @@ func _draw_preview_hologram() -> void:
 	var c := sz * 0.5 + Vector2(0, 2)
 	var pdef: Dictionary = GlobalScript.PLANET_DEFS.get(_preview_planet, {})
 	var col: Color = pdef.get("color", Color(0.35, 0.92, 1.0))
+	var unlocked: bool = GlobalScript.is_planet_unlocked(_preview_planet)
+	if not unlocked:
+		col = col.lerp(Color(0.5, 0.52, 0.6), 0.65)
 
 	# Emitter base & projection beam
 	_preview_holo.draw_line(Vector2(c.x - 24, sz.y - 4), Vector2(c.x + 24, sz.y - 4), Color(col.r, col.g, col.b, 0.8), 2.0)
@@ -325,43 +328,87 @@ func _draw_preview_hologram() -> void:
 	var sy := c.y - r + fmod(_holo_t * 28.0, r * 2.0)
 	_preview_holo.draw_line(Vector2(c.x - r, sy), Vector2(c.x + r, sy), Color(1.0, 1.0, 1.0, 0.42), 1.2)
 
+	if not unlocked:
+		var lock_col := Color(1.0, 0.36, 0.38, 0.72)
+		_preview_holo.draw_arc(c, r + 3.0, 0.0, TAU, 32, lock_col, 1.6)
+		_preview_holo.draw_line(c + Vector2(-12, -12), c + Vector2(12, 12), lock_col, 2.2)
+		_preview_holo.draw_line(c + Vector2(12, -12), c + Vector2(-12, 12), lock_col, 2.2)
+
 
 func _rebuild_nav_ui() -> void:
 	for ch in _planet_list.get_children():
 		_planet_list.remove_child(ch)
 		ch.queue_free()
 
+	if GlobalScript.is_planet_wip(_preview_planet):
+		_preview_planet = GlobalScript.selected_planet
+
 	for pid in GlobalScript.PLANET_DEFS.keys():
 		var pdef: Dictionary = GlobalScript.PLANET_DEFS[pid]
 		var btn := Button.new()
 		btn.add_theme_font_size_override("font_size", 7)
+		var is_wip: bool = GlobalScript.is_planet_wip(pid)
+		var is_unlocked: bool = GlobalScript.is_planet_unlocked(pid)
+		var is_cleared: bool = pid in GlobalScript.defeated_planets
 		var is_cur: bool = GlobalScript.selected_planet == pid
 		var is_sel: bool = _preview_planet == pid
-		btn.text = ("%s *" % pdef["name"]) if is_cur else str(pdef["name"])
-		btn.add_theme_color_override("font_color", pdef["color"])
-		if is_sel:
-			btn.text = "> " + btn.text
-		btn.pressed.connect(func():
-			_preview_planet = pid
-			_rebuild_nav_ui()
-		)
+		if is_wip:
+			btn.text = "%s — LOCKED" % String(pdef["name"])
+			btn.disabled = true
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.add_theme_color_override("font_color", Color(0.45, 0.48, 0.54, 0.65))
+			btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.48, 0.54, 0.65))
+		elif not is_unlocked:
+			btn.text = "[LOCKED] %s" % String(pdef["name"])
+			btn.add_theme_color_override("font_color", Color(0.56, 0.58, 0.66, 0.85))
+			if is_sel:
+				btn.text = "> " + btn.text
+			btn.pressed.connect(func():
+				_preview_planet = pid
+				_rebuild_nav_ui()
+			)
+		else:
+			var label_txt: String = ("%s *" % String(pdef["name"])) if is_cur else String(pdef["name"])
+			if is_cleared:
+				label_txt += " [CLEAR]"
+			btn.text = ("> " + label_txt) if is_sel else label_txt
+			btn.add_theme_color_override("font_color", pdef["color"])
+			btn.pressed.connect(func():
+				_preview_planet = pid
+				_rebuild_nav_ui()
+			)
 		_planet_list.add_child(btn)
 
 	var cur_def: Dictionary = GlobalScript.PLANET_DEFS.get(_preview_planet, {})
-	_preview_title.text = str(cur_def.get("name", "")).to_upper()
-	_preview_title.add_theme_color_override("font_color", cur_def.get("color", Color.WHITE))
-	_preview_desc.text = str(cur_def.get("desc", ""))
-
-	if _preview_planet == GlobalScript.selected_planet:
-		_engage_btn.text = "CURRENTLY IN ORBIT"
+	var tier: int = int(cur_def.get("tier", 1))
+	var gmult: float = float(cur_def.get("gold_mult", 1.0))
+	if not GlobalScript.is_planet_unlocked(_preview_planet):
+		var prereq_id := GlobalScript.get_planet_prerequisite(_preview_planet)
+		var prereq_def: Dictionary = GlobalScript.PLANET_DEFS.get(prereq_id, {})
+		var prev_name: String = String(prereq_def.get("name", "PREVIOUS SECTOR"))
+		_preview_title.text = "[LOCKED] " + String(cur_def.get("name", "")).to_upper()
+		_preview_title.add_theme_color_override("font_color", Color(0.68, 0.70, 0.78))
+		_preview_desc.text = "Defeat the Boss of %s to unlock this sector.\nTier %d · x%.2f Gold" % [prev_name, tier, gmult]
+		_engage_btn.text = "BEAT %s BOSS" % prev_name.to_upper()
 		_engage_btn.disabled = true
 	else:
-		_engage_btn.text = "ENGAGE HYPERDRIVE ->"
-		_engage_btn.disabled = false
+		var cleared_tag := " [BOSS DEFEATED]" if (_preview_planet in GlobalScript.defeated_planets) else ""
+		_preview_title.text = String(cur_def.get("name", "")).to_upper()
+		_preview_title.add_theme_color_override("font_color", cur_def.get("color", Color.WHITE))
+		_preview_desc.text = "%s\nTier %d · x%.2f Gold%s" % [String(cur_def.get("desc", "")), tier, gmult, cleared_tag]
+		if _preview_planet == GlobalScript.selected_planet:
+			_engage_btn.text = "CURRENTLY IN ORBIT"
+			_engage_btn.disabled = true
+		else:
+			_engage_btn.text = "ENGAGE HYPERDRIVE ->"
+			_engage_btn.disabled = false
 
 
 func _on_engage_pressed() -> void:
 	var target := _preview_planet
+	if GlobalScript.is_planet_wip(target) or not GlobalScript.is_planet_unlocked(target):
+		AudioManager.play_sfx("ui_error", 0.02)
+		return
 	if target == GlobalScript.selected_planet:
 		return
 	close_nav()

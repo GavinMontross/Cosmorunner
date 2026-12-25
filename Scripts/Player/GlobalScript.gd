@@ -14,6 +14,7 @@ signal enemy_hit()
 signal cosmetic_changed(cosmetic_id: String)
 signal ship_upgraded(tier: int)
 signal planet_changed(planet_id: String)
+signal planet_unlocked(planet_id: String, planet_name: String)
 signal xp_changed(level: int, xp: int, xp_needed: int)
 signal level_up(new_level: int, bonus_gold: int)
 signal combo_changed(count: int, rank: String, ratio: float)
@@ -26,6 +27,7 @@ const BASE_HEALTH: int = 10
 const BASE_DAMAGE: int = 4
 const BASE_FIRE_RATE: float = 0.30
 const COMBO_DURATION: float = 4.5
+const SAVE_EPOCH: int = 2
 const SETTINGS_PATH := "user://settings.cfg"
 const SAVE_PATH := "user://save.cfg"
 const RESOLUTIONS: Array[Vector2i] = [
@@ -35,8 +37,16 @@ const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1920, 1080),
 	Vector2i(2560, 1440),
 ]
-const SHIP_UPGRADE_COST: int = 65
-const SHIP_MK3_COST: int = 160
+const SHIP_UPGRADE_COST: int = 450
+const SHIP_MK3_COST: int = 1500
+const PLANET_PROGRESSION: Array[String] = [
+	"cavern_prime",
+	"verdant_wilds",
+	"foozle_lab",
+	"desert_dunes",
+	"volcanic_core",
+	"dark_citadel",
+]
 
 const PLANET_DEFS := {
 	"cavern_prime": {
@@ -44,24 +54,54 @@ const PLANET_DEFS := {
 		"desc": "Subterranean crystal & abyssal grotto sector",
 		"color": Color(0.35, 0.92, 1.0),
 		"biomes": ["water_cave", "crystal_indigo", "crystal_emerald", "crystal_amethyst", "crystal_crimson", "nebula_void", "nebula_toxic", "nebula_astral", "deep_ruins", "abyssal_grotto"],
+		"tier": 1,
+		"gold_mult": 1.0,
+		"hp_mult": 1.0,
 	},
 	"verdant_wilds": {
 		"name": "Verdant Frontier",
 		"desc": "Overgrown forest plains, jungle canopies, swamps & mines",
 		"color": Color(0.42, 1.0, 0.56),
 		"biomes": ["verdant_plains", "verdant_caverns", "verdant_twilight", "jungle_canopy", "cursed_swamp"],
+		"tier": 2,
+		"gold_mult": 1.15,
+		"hp_mult": 1.18,
 	},
 	"foozle_lab": {
 		"name": "Helios Sci-Fi Lab",
 		"desc": "Orbital research wings & reactor core",
 		"color": Color(0.45, 0.88, 1.0),
 		"biomes": ["foozle_lab", "foozle_reactor"],
+		"tier": 3,
+		"gold_mult": 1.30,
+		"hp_mult": 1.36,
 	},
 	"desert_dunes": {
 		"name": "Sunscorch Dunes",
 		"desc": "Sun-baked sandstone ruins & ancient oasis canyons",
 		"color": Color(1.0, 0.78, 0.36),
 		"biomes": ["desert_dunes"],
+		"tier": 4,
+		"gold_mult": 1.50,
+		"hp_mult": 1.55,
+	},
+	"volcanic_core": {
+		"name": "Magma Forge",
+		"desc": "Molten basalt caverns & demonic infernal foundries",
+		"color": Color(1.0, 0.38, 0.24),
+		"biomes": ["volcanic_core"],
+		"tier": 5,
+		"gold_mult": 1.75,
+		"hp_mult": 1.78,
+	},
+	"dark_citadel": {
+		"name": "Shadow Citadel",
+		"desc": "Gothic obsidian battlements & crimson shadow crypts",
+		"color": Color(0.76, 0.46, 0.96),
+		"biomes": ["dark_castle", "shadow_crypt"],
+		"tier": 6,
+		"gold_mult": 2.00,
+		"hp_mult": 2.05,
 	},
 	"central_city": {
 		"name": "Neon Central City (WIP)",
@@ -69,12 +109,9 @@ const PLANET_DEFS := {
 		"color": Color(0.86, 0.42, 1.0),
 		"biomes": ["central_city"],
 		"wip": true,
-	},
-	"volcanic_core": {
-		"name": "Magma Forge",
-		"desc": "Molten basalt caverns & demonic infernal foundries",
-		"color": Color(1.0, 0.38, 0.24),
-		"biomes": ["volcanic_core"],
+		"tier": 7,
+		"gold_mult": 1.0,
+		"hp_mult": 1.0,
 	},
 	"cryo_glacier": {
 		"name": "Cryo Spire (WIP)",
@@ -82,12 +119,9 @@ const PLANET_DEFS := {
 		"color": Color(0.56, 0.92, 1.0),
 		"biomes": ["cryo_glacier"],
 		"wip": true,
-	},
-	"dark_citadel": {
-		"name": "Shadow Citadel",
-		"desc": "Gothic obsidian battlements & crimson shadow crypts",
-		"color": Color(0.76, 0.46, 0.96),
-		"biomes": ["dark_castle", "shadow_crypt"],
+		"tier": 8,
+		"gold_mult": 1.0,
+		"hp_mult": 1.0,
 	},
 }
 
@@ -126,35 +160,51 @@ const SYNERGY_DEFS := {
 
 const WEAPON_DEFS := {
 	"pulse_rifle": {
-		"name": "Pulse Blaster", "desc": "Balanced rapid plasma rifle", "cost": 0, "tier_req": 1,
-		"dmg_mult": 1.0, "rate_mult": 1.0, "pellets": 1, "spread_deg": 0.0, "pierce": 0,
-		"crit_bonus": 0.0, "speed": 520.0, "color": Color(0.45, 0.96, 1.0), "pitch": 1.0,
+		"name": "Pulse Carbine", "desc": "Pinpoint all-range tactical rifle",
+		"pro": "+ Pinpoint accuracy & full mobility", "con": "- No pierce or close-range burst",
+		"cost": 0, "tier_req": 1,
+		"dmg_mult": 1.05, "rate_mult": 0.96, "pellets": 1, "spread_deg": 0.5, "pierce": 0,
+		"crit_bonus": 0.04, "speed": 550.0, "range_time": 1.8, "move_mult": 1.0,
+		"knockback": 28.0, "proc_coeff": 1.0, "self_recoil": 0.0, "bypass_shield": false,
+		"color": Color(0.42, 0.96, 1.0), "pitch": 1.0,
 	},
 	"scatter_cannon": {
-		"name": "Nova Scattergun", "desc": "4-pellet close-range burst cone", "cost": 30, "tier_req": 1,
-		"dmg_mult": 0.58, "rate_mult": 1.50, "pellets": 4, "spread_deg": 18.0, "pierce": 0,
-		"crit_bonus": 0.04, "speed": 470.0, "color": Color(1.0, 0.68, 0.25), "pitch": 0.78,
+		"name": "Nova Breacher", "desc": "5-pellet close-quarters blast cannon",
+		"pro": "+ Massive 5-pellet burst & knockback", "con": "- Short pellet range & slow pump",
+		"cost": 280, "tier_req": 1,
+		"dmg_mult": 0.58, "rate_mult": 1.75, "pellets": 5, "spread_deg": 22.0, "pierce": 0,
+		"crit_bonus": 0.04, "speed": 470.0, "range_time": 0.34, "move_mult": 0.96,
+		"knockback": 65.0, "proc_coeff": 0.45, "self_recoil": 55.0, "bypass_shield": false,
+		"color": Color(1.0, 0.66, 0.24), "pitch": 0.76,
 	},
 	"rail_lance": {
-		"name": "Volt Rail-Lance", "desc": "High-DMG piercing sniper (+15% Crit)", "cost": 55, "tier_req": 1,
-		"dmg_mult": 2.15, "rate_mult": 1.65, "pellets": 1, "spread_deg": 0.0, "pierce": 2,
-		"crit_bonus": 0.15, "speed": 720.0, "color": Color(0.82, 0.45, 1.0), "pitch": 0.88,
+		"name": "Volt Rail-Lance", "desc": "Heavy armor-piercing sniper railgun",
+		"pro": "+ Pierces 3 foes, breaks shields, +22% Crit", "con": "- Slow charge & -12% move speed",
+		"cost": 520, "tier_req": 1,
+		"dmg_mult": 2.35, "rate_mult": 2.15, "pellets": 1, "spread_deg": 0.0, "pierce": 3,
+		"crit_bonus": 0.22, "speed": 780.0, "range_time": 2.2, "move_mult": 0.88,
+		"knockback": 52.0, "proc_coeff": 1.0, "self_recoil": 45.0, "bypass_shield": true,
+		"color": Color(0.82, 0.44, 1.0), "pitch": 0.86,
 	},
 	"plasma_smg": {
-		"name": "Hyper-Viper SMG", "desc": "Blazing dual-stream rapid fire", "cost": 85, "tier_req": 2,
-		"dmg_mult": 0.60, "rate_mult": 0.48, "pellets": 1, "spread_deg": 4.5, "pierce": 0,
-		"crit_bonus": 0.02, "speed": 560.0, "color": Color(0.32, 1.0, 0.62), "pitch": 1.22,
+		"name": "Hyper-Viper SMG", "desc": "Ultra-light twin-barrel rapid shredder",
+		"pro": "+ Blazing ROF & +10% move speed", "con": "- Wide spray, short range & low hit DMG",
+		"cost": 850, "tier_req": 2,
+		"dmg_mult": 0.44, "rate_mult": 0.52, "pellets": 1, "spread_deg": 9.0, "pierce": 0,
+		"crit_bonus": 0.0, "speed": 530.0, "range_time": 0.52, "move_mult": 1.10,
+		"knockback": 8.0, "proc_coeff": 0.45, "self_recoil": 0.0, "bypass_shield": false,
+		"color": Color(0.32, 1.0, 0.62), "pitch": 1.24,
 	},
 }
 
 const BOUNTY_TEMPLATES := [
-	{"kind": "kill_enemies", "title": "Sweep Hostiles", "desc": "Eliminate %d enemies", "base": 12, "step": 4, "gold": 14, "xp": 55},
-	{"kind": "parry_master", "title": "Deflect Specialist", "desc": "Land %d Energy Parries", "base": 3, "step": 1, "gold": 18, "xp": 70},
-	{"kind": "smash_crates", "title": "Salvage Crew", "desc": "Break %d crates or props", "base": 8, "step": 3, "gold": 12, "xp": 45},
-	{"kind": "reach_combo", "title": "Adrenaline Rush", "desc": "Reach a x%d Combat Combo", "base": 8, "step": 2, "gold": 20, "xp": 75, "max_mode": true},
-	{"kind": "clear_rooms", "title": "Sector Runner", "desc": "Clear %d sectors", "base": 4, "step": 1, "gold": 16, "xp": 65},
-	{"kind": "slay_boss", "title": "Apex Bounty", "desc": "Defeat %d Planet Boss", "base": 1, "step": 0, "gold": 32, "xp": 130},
-	{"kind": "collect_gold", "title": "Gold Rush", "desc": "Collect %d Gold in runs", "base": 25, "step": 8, "gold": 15, "xp": 60},
+	{"kind": "kill_enemies", "title": "Sweep Hostiles", "desc": "Eliminate %d enemies", "base": 20, "step": 6, "gold": 45, "xp": 80},
+	{"kind": "parry_master", "title": "Deflect Specialist", "desc": "Land %d Energy Parries", "base": 5, "step": 2, "gold": 55, "xp": 95},
+	{"kind": "smash_crates", "title": "Salvage Crew", "desc": "Break %d crates or props", "base": 14, "step": 4, "gold": 38, "xp": 65},
+	{"kind": "reach_combo", "title": "Adrenaline Rush", "desc": "Reach a x%d Combat Combo", "base": 10, "step": 3, "gold": 60, "xp": 105, "max_mode": true},
+	{"kind": "clear_rooms", "title": "Sector Runner", "desc": "Clear %d sectors", "base": 6, "step": 2, "gold": 50, "xp": 90},
+	{"kind": "slay_boss", "title": "Apex Bounty", "desc": "Defeat %d Planet Boss", "base": 1, "step": 0, "gold": 90, "xp": 165},
+	{"kind": "collect_gold", "title": "Gold Rush", "desc": "Collect %d Gold in runs", "base": 60, "step": 20, "gold": 45, "xp": 80},
 ]
 
 const COSMETIC_DEFS := {
@@ -171,7 +221,7 @@ const COSMETIC_DEFS := {
 	},
 	"crimson_vanguard": {
 		"name": "Crimson Vanguard",
-		"cost": 15,
+		"cost": 220,
 		"suit": Color(0.92, 0.26, 0.30),
 		"trim": Color(0.62, 0.66, 0.73),
 		"visor": Color(1.0, 0.76, 0.20),
@@ -182,7 +232,7 @@ const COSMETIC_DEFS := {
 	},
 	"obsidian_stealth": {
 		"name": "Obsidian Stealth",
-		"cost": 20,
+		"cost": 420,
 		"suit": Color(0.28, 0.26, 0.42),
 		"trim": Color(0.78, 0.38, 1.0),
 		"visor": Color(0.90, 0.24, 1.0),
@@ -193,7 +243,7 @@ const COSMETIC_DEFS := {
 	},
 	"emerald_void": {
 		"name": "Emerald Void",
-		"cost": 30,
+		"cost": 750,
 		"suit": Color(0.22, 0.68, 0.42),
 		"trim": Color(0.92, 0.74, 0.30),
 		"visor": Color(0.45, 1.0, 0.38),
@@ -204,7 +254,7 @@ const COSMETIC_DEFS := {
 	},
 	"solar_prestige": {
 		"name": "Solar Prestige",
-		"cost": 40,
+		"cost": 1400,
 		"suit": Color(0.96, 0.78, 0.28),
 		"trim": Color(1.0, 0.96, 0.82),
 		"visor": Color(0.65, 0.98, 1.0),
@@ -216,12 +266,12 @@ const COSMETIC_DEFS := {
 }
 
 const PERM_UPGRADE_DEFS := {
-	"base_dmg": {"name": "Calibrated Barrel", "desc": "+2 Base Blaster DMG / rank", "max_rank": 3, "costs": [20, 42, 70], "tier_reqs": [1, 2, 2]},
-	"parry_mastery": {"name": "Reflex Capacitor", "desc": "-15% Dash/Parry CD & +8% Crit", "max_rank": 3, "costs": [18, 36, 60], "tier_reqs": [1, 2, 2]},
-	"move_speed": {"name": "Kinetic Boots", "desc": "+10% Speed (+1 Air Jump R2)", "max_rank": 3, "costs": [18, 35, 55], "tier_reqs": [1, 2, 2]},
-	"gold_magnet": {"name": "Cargo Magnet", "desc": "+24px Magnet & +20% Gold", "max_rank": 2, "costs": [22, 45], "tier_reqs": [1, 2]},
-	"second_wind": {"name": "Aegis Defiance", "desc": "Revive once/run at 50% HP!", "max_rank": 1, "costs": [45], "tier_reqs": [1]},
-	"starting_relic": {"name": "Drop-Pod Armory", "desc": "Start run with +1 Free Relic", "max_rank": 2, "costs": [40, 85], "tier_reqs": [1, 2]},
+	"base_dmg": {"name": "Calibrated Barrel", "desc": "+2 Base Blaster DMG / rank", "max_rank": 3, "costs": [180, 420, 900], "tier_reqs": [1, 2, 3]},
+	"parry_mastery": {"name": "Reflex Capacitor", "desc": "-15% Dash/Parry CD & +8% Crit", "max_rank": 3, "costs": [160, 380, 820], "tier_reqs": [1, 2, 3]},
+	"move_speed": {"name": "Kinetic Boots", "desc": "+10% Speed (+1 Air Jump R2)", "max_rank": 3, "costs": [160, 360, 780], "tier_reqs": [1, 2, 3]},
+	"gold_magnet": {"name": "Cargo Magnet", "desc": "+24px Magnet & +20% Gold", "max_rank": 2, "costs": [200, 520], "tier_reqs": [1, 2]},
+	"second_wind": {"name": "Aegis Defiance", "desc": "Revive once/run at 50% HP!", "max_rank": 1, "costs": [650], "tier_reqs": [2]},
+	"starting_relic": {"name": "Drop-Pod Armory", "desc": "Start run with +1 Free Relic", "max_rank": 2, "costs": [480, 1200], "tier_reqs": [2, 3]},
 }
 
 var player_health: int = BASE_HEALTH
@@ -253,6 +303,8 @@ var perm_upgrades: Dictionary = {
 	"gold_magnet": 0, "second_wind": 0, "starting_relic": 0,
 }
 var selected_planet: String = "cavern_prime"
+var unlocked_planets: Array[String] = ["cavern_prime"]
+var defeated_planets: Array[String] = []
 var pilot_level: int = 1
 var pilot_xp: int = 0
 var active_bounties: Array[Dictionary] = []
@@ -293,6 +345,69 @@ func _process(delta: float) -> void:
 		frenzy_timer = maxf(0.0, frenzy_timer - delta)
 
 
+func is_planet_wip(id: String) -> bool:
+	if not PLANET_DEFS.has(id):
+		return false
+	return bool(PLANET_DEFS[id].get("wip", false))
+
+
+func is_planet_unlocked(id: String) -> bool:
+	if not PLANET_DEFS.has(id) or is_planet_wip(id):
+		return false
+	return id == "cavern_prime" or id in unlocked_planets
+
+
+func get_planet_prerequisite(id: String) -> String:
+	var idx := PLANET_PROGRESSION.find(id)
+	if idx <= 0:
+		return ""
+	return PLANET_PROGRESSION[idx - 1]
+
+
+func get_planet_tier(id: String = "") -> int:
+	var pid := selected_planet if id == "" else id
+	var pdef: Dictionary = PLANET_DEFS.get(pid, {})
+	return int(pdef.get("tier", 1))
+
+
+func get_planet_tier_gold_mult(id: String = "") -> float:
+	var pid := selected_planet if id == "" else id
+	var pdef: Dictionary = PLANET_DEFS.get(pid, {})
+	return float(pdef.get("gold_mult", 1.0))
+
+
+func get_planet_tier_hp_mult(id: String = "") -> float:
+	var pid := selected_planet if id == "" else id
+	var pdef: Dictionary = PLANET_DEFS.get(pid, {})
+	return float(pdef.get("hp_mult", 1.0))
+
+
+func get_weapon_move_mult() -> float:
+	return float(get_weapon_def().get("move_mult", 1.0))
+
+
+func record_planet_boss_defeated(planet_id: String) -> String:
+	if not PLANET_DEFS.has(planet_id) or is_planet_wip(planet_id):
+		return ""
+	var dirty := false
+	if not (planet_id in defeated_planets):
+		defeated_planets.append(planet_id)
+		dirty = true
+	var next_id := ""
+	var idx := PLANET_PROGRESSION.find(planet_id)
+	if idx >= 0 and idx + 1 < PLANET_PROGRESSION.size():
+		var cand: String = PLANET_PROGRESSION[idx + 1]
+		if PLANET_DEFS.has(cand) and not is_planet_wip(cand) and not (cand in unlocked_planets):
+			unlocked_planets.append(cand)
+			next_id = cand
+			dirty = true
+	if dirty:
+		save_progression()
+	if next_id != "":
+		planet_unlocked.emit(next_id, String(PLANET_DEFS[next_id]["name"]))
+	return next_id
+
+
 func get_max_health() -> int:
 	return BASE_HEALTH
 
@@ -316,7 +431,7 @@ func get_magnet_radius() -> float:
 
 func get_gold_mult() -> float:
 	var pilot_bonus := minf(0.45, 0.03 * float(pilot_level - 1))
-	return (1.0 + 0.20 * float(perm_upgrades.get("gold_magnet", 0)) + pilot_bonus + get_combo_gold_bonus()) * Randomizer.get_loop_gold_mult()
+	return (1.0 + 0.20 * float(perm_upgrades.get("gold_magnet", 0)) + pilot_bonus + get_combo_gold_bonus()) * Randomizer.get_loop_gold_mult() * get_planet_tier_gold_mult()
 
 
 func get_weapon_def() -> Dictionary:
@@ -445,7 +560,7 @@ func apply_starting_run_bonuses() -> void:
 
 
 func get_xp_for_next_level() -> int:
-	return 100 + (pilot_level - 1) * 55
+	return 160 + (pilot_level - 1) * 95
 
 
 func add_pilot_xp(amount: int) -> void:
@@ -456,7 +571,7 @@ func add_pilot_xp(amount: int) -> void:
 	while pilot_xp >= get_xp_for_next_level():
 		pilot_xp -= get_xp_for_next_level()
 		pilot_level += 1
-		var bonus_g := 15 + pilot_level * 2
+		var bonus_g := 25 + pilot_level * 5
 		bank_gold += bonus_g
 		bank_changed.emit(bank_gold)
 		level_up.emit(pilot_level, bonus_g)
@@ -474,7 +589,7 @@ func _make_bounty(kind_exclude: Array[String] = []) -> Dictionary:
 	var tmpl: Dictionary = pool.pick_random()
 	var scale_tier := mini(4, (pilot_level - 1) / 2)
 	var target: int = int(tmpl["base"]) + int(tmpl["step"]) * scale_tier
-	var gold_r: int = int(tmpl["gold"]) + scale_tier * 3
+	var gold_r: int = int(tmpl["gold"]) + scale_tier * 12
 	var xp_r: int = int(tmpl["xp"]) + scale_tier * 12
 	return {
 		"kind": str(tmpl["kind"]),
@@ -551,6 +666,15 @@ func get_total_upgrade_ranks() -> int:
 func load_progression() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) != OK:
+		unlocked_planets = ["cavern_prime"]
+		defeated_planets = []
+		selected_planet = "cavern_prime"
+		_ensure_bounties()
+		save_progression()
+		return
+	var saved_epoch: int = int(cfg.get_value("meta", "save_epoch", 0))
+	if saved_epoch < SAVE_EPOCH:
+		reset_all_progression()
 		return
 	bank_gold = maxi(0, int(cfg.get_value("vault", "bank_gold", 0)))
 	ship_tier = maxi(1, int(cfg.get_value("ship", "tier", 1)))
@@ -576,8 +700,27 @@ func load_progression() -> void:
 		equipped_weapon = "pulse_rifle"
 	for k in PERM_UPGRADE_DEFS.keys():
 		perm_upgrades[k] = clampi(int(cfg.get_value("upgrades", k, 0)), 0, int(PERM_UPGRADE_DEFS[k]["max_rank"]))
+	var saved_def: Variant = cfg.get_value("planet", "defeated", [])
+	defeated_planets = []
+	if saved_def is Array:
+		for dp in saved_def:
+			var ds := str(dp)
+			if PLANET_DEFS.has(ds) and not is_planet_wip(ds) and not (ds in defeated_planets):
+				defeated_planets.append(ds)
+	var saved_unl: Variant = cfg.get_value("planet", "unlocked", ["cavern_prime"])
+	unlocked_planets = ["cavern_prime"]
+	if saved_unl is Array:
+		for up in saved_unl:
+			var us := str(up)
+			if PLANET_DEFS.has(us) and not is_planet_wip(us) and not (us in unlocked_planets):
+				unlocked_planets.append(us)
+	for i in range(PLANET_PROGRESSION.size() - 1):
+		if PLANET_PROGRESSION[i] in defeated_planets:
+			var nxt: String = PLANET_PROGRESSION[i + 1]
+			if not (nxt in unlocked_planets) and not is_planet_wip(nxt):
+				unlocked_planets.append(nxt)
 	selected_planet = str(cfg.get_value("planet", "selected", "cavern_prime"))
-	if not PLANET_DEFS.has(selected_planet):
+	if not is_planet_unlocked(selected_planet):
 		selected_planet = "cavern_prime"
 	pilot_level = maxi(1, int(cfg.get_value("account", "pilot_level", 1)))
 	pilot_xp = maxi(0, int(cfg.get_value("account", "pilot_xp", 0)))
@@ -593,6 +736,7 @@ func load_progression() -> void:
 
 func save_progression() -> void:
 	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "save_epoch", SAVE_EPOCH)
 	cfg.set_value("vault", "bank_gold", bank_gold)
 	cfg.set_value("ship", "tier", ship_tier)
 	cfg.set_value("cosmetics", "equipped", equipped_cosmetic)
@@ -602,6 +746,8 @@ func save_progression() -> void:
 	for k in perm_upgrades.keys():
 		cfg.set_value("upgrades", k, int(perm_upgrades[k]))
 	cfg.set_value("planet", "selected", selected_planet)
+	cfg.set_value("planet", "unlocked", unlocked_planets)
+	cfg.set_value("planet", "defeated", defeated_planets)
 	cfg.set_value("account", "pilot_level", pilot_level)
 	cfg.set_value("account", "pilot_xp", pilot_xp)
 	cfg.set_value("account", "total_bounties", total_bounties_completed)
@@ -619,6 +765,8 @@ func reset_all_progression() -> void:
 	for k in PERM_UPGRADE_DEFS.keys():
 		perm_upgrades[k] = 0
 	selected_planet = "cavern_prime"
+	unlocked_planets = ["cavern_prime"]
+	defeated_planets = []
 	pilot_level = 1
 	pilot_xp = 0
 	total_bounties_completed = 0
@@ -662,7 +810,7 @@ func unlock_mk3_upgrade() -> bool:
 
 
 func select_planet(id: String) -> bool:
-	if not PLANET_DEFS.has(id):
+	if not PLANET_DEFS.has(id) or is_planet_wip(id) or not is_planet_unlocked(id):
 		return false
 	selected_planet = id
 	save_progression()
@@ -750,7 +898,7 @@ func bank_run_gold() -> int:
 
 
 func lose_run_gold() -> Dictionary:
-	var salvaged: int = int(floor(float(minerals) * 0.25))
+	var salvaged: int = int(floor(float(minerals) * 0.20))
 	var lost: int = maxi(0, minerals - salvaged)
 	if salvaged > 0:
 		bank_gold += salvaged

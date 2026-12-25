@@ -139,6 +139,7 @@ func die():
 		GlobalScript.add_pilot_xp(120)
 		GlobalScript.report_bounty_progress("kill_enemies", 1)
 		GlobalScript.report_bounty_progress("slay_boss", 1)
+		GlobalScript.record_planet_boss_defeated(GlobalScript.selected_planet)
 		AudioManager.duck_music(-4.0, 0.6)
 		_try_lifesteal(true)
 		Juice.shake(0.45)
@@ -189,7 +190,7 @@ func _drop_minerals(pos: Vector2) -> void:
 	var scn := load("res://Scenes/Mineral.tscn") as PackedScene
 	if not world or not scn:
 		return
-	var count: int = 1 + (1 if randf() < 0.25 else 0) + (1 if Randomizer.get_loop() >= 1 else 0)
+	var count: int = 1 + (1 if randf() < 0.20 else 0) + (1 if Randomizer.get_loop() >= 1 else 0)
 	if get_parent() and bool(get_parent().get_meta("is_elite", false)):
 		count += 2
 	for i in count:
@@ -211,8 +212,9 @@ func _drop_boss_gold(pos: Vector2) -> void:
 		m.value = 3 if i < 5 else 2
 		m.pop_velocity = Vector2(randf_range(-125.0, 125.0), randf_range(-185.0, -105.0))
 		world.call_deferred("add_child", m)
-	GlobalScript.add_minerals(15)
-	Juice.damage_number(world, pos + Vector2(0, -24), "+15G BOSS BOUNTY", {"color": Color(1.0, 0.88, 0.28)})
+	var boss_bounty: int = 25 * GlobalScript.get_planet_tier()
+	GlobalScript.add_minerals(boss_bounty)
+	Juice.damage_number(world, pos + Vector2(0, -24), "+%dG BOSS BOUNTY" % boss_bounty, {"color": Color(1.0, 0.88, 0.28)})
 
 
 func _spawn_extraction_choices(world: Node) -> void:

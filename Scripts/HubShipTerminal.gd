@@ -240,7 +240,7 @@ func _build_upgrades_tab() -> void:
 			btn.text = "MAXED"
 			btn.disabled = true
 		elif GlobalScript.ship_tier < req_tier:
-			btn.text = "REQ MK-II (%dG)" % int(def["costs"][rank])
+			btn.text = "REQ MK-%s (%dG)" % ["II" if req_tier == 2 else "III", int(def["costs"][rank])]
 			btn.disabled = true
 		else:
 			var cost: int = int(def["costs"][rank])
@@ -268,7 +268,7 @@ func _build_ship_tab() -> void:
 	if tier < 2:
 		var btn2 := Button.new()
 		btn2.add_theme_font_size_override("font_size", 8)
-		btn2.text = "UPGRADE TO HYPERION MK-II (%d GOLD) — Unlocks SMG & Rank 2-3 Upgrades" % GlobalScript.SHIP_UPGRADE_COST
+		btn2.text = "UPGRADE TO HYPERION MK-II (%dG) — Unlocks SMG & Tier 2 Systems" % GlobalScript.SHIP_UPGRADE_COST
 		btn2.disabled = GlobalScript.bank_gold < GlobalScript.SHIP_UPGRADE_COST
 		btn2.pressed.connect(func():
 			if GlobalScript.unlock_ship_upgrade():
@@ -286,7 +286,7 @@ func _build_ship_tab() -> void:
 			btn3.text = "HYPERION MK-III (%dG) — Own %d / 6 Permanent Upgrade Ranks first" % [GlobalScript.SHIP_MK3_COST, ranks]
 			btn3.disabled = true
 		else:
-			btn3.text = "UPGRADE TO HYPERION MK-III FLAGSHIP (%d GOLD)" % GlobalScript.SHIP_MK3_COST
+			btn3.text = "UPGRADE TO HYPERION MK-III (%dG) — Unlocks Tier 3 Systems" % GlobalScript.SHIP_MK3_COST
 			btn3.disabled = GlobalScript.bank_gold < GlobalScript.SHIP_MK3_COST
 			btn3.pressed.connect(func():
 				if GlobalScript.unlock_mk3_upgrade():

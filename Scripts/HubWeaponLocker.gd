@@ -201,11 +201,11 @@ func _build_modal_ui() -> void:
 	root_ctrl.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(360, 0)
+	panel.custom_minimum_size = Vector2(396, 0)
 	center.add_child(panel)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	col.add_theme_constant_override("separation", 4)
 	panel.add_child(col)
 
 	var hdr := HBoxContainer.new()
@@ -233,7 +233,7 @@ func _build_modal_ui() -> void:
 	hdr.add_child(_bank_lbl)
 
 	_list_col = VBoxContainer.new()
-	_list_col.add_theme_constant_override("separation", 5)
+	_list_col.add_theme_constant_override("separation", 3)
 	col.add_child(_list_col)
 
 	var close_btn := Button.new()
@@ -266,21 +266,21 @@ func _rebuild_modal() -> void:
 		sb.set_corner_radius_all(2)
 		sb.content_margin_left = 6
 		sb.content_margin_right = 6
-		sb.content_margin_top = 4
-		sb.content_margin_bottom = 4
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
 		card.add_theme_stylebox_override("panel", sb)
 		_list_col.add_child(card)
 
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
+		row.add_theme_constant_override("separation", 7)
 		card.add_child(row)
 
 		var icon_frame := PanelContainer.new()
-		icon_frame.custom_minimum_size = Vector2(36, 26)
+		icon_frame.custom_minimum_size = Vector2(40, 24)
 		icon_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var ic := TextureRect.new()
 		ic.texture = _get_weapon_tex(str(wid))
-		ic.custom_minimum_size = Vector2(28, 18)
+		ic.custom_minimum_size = Vector2(32, 16)
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		if not owned:
 			ic.modulate = Color(0.45, 0.48, 0.56, 0.9)
@@ -289,30 +289,38 @@ func _rebuild_modal() -> void:
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override("separation", 1)
+		info.add_theme_constant_override("separation", 0)
 		row.add_child(info)
 
 		var nl := Label.new()
 		nl.text = str(wd["name"]).to_upper()
-		nl.add_theme_font_size_override("font_size", 8)
+		nl.add_theme_font_size_override("font_size", 7)
 		nl.add_theme_color_override("font_color", wcol)
 		info.add_child(nl)
 
-		var dl := Label.new()
-		dl.text = str(wd["desc"])
-		dl.add_theme_font_size_override("font_size", 6)
-		dl.add_theme_color_override("font_color", Color(0.75, 0.84, 0.94))
-		info.add_child(dl)
+		var pro_l := Label.new()
+		pro_l.text = str(wd.get("pro", wd.get("desc", "")))
+		pro_l.add_theme_font_size_override("font_size", 5)
+		pro_l.add_theme_color_override("font_color", Color(0.45, 1.0, 0.65))
+		info.add_child(pro_l)
+
+		var con_l := Label.new()
+		con_l.text = str(wd.get("con", ""))
+		con_l.add_theme_font_size_override("font_size", 5)
+		con_l.add_theme_color_override("font_color", Color(1.0, 0.56, 0.46))
+		info.add_child(con_l)
 
 		var stats_row := HBoxContainer.new()
-		stats_row.add_theme_constant_override("separation", 6)
+		stats_row.add_theme_constant_override("separation", 5)
 		info.add_child(stats_row)
-		var dmg_val: float = clampf((float(wd["dmg_mult"]) * float(wd["pellets"])) / 2.4, 0.15, 1.0)
-		var rate_val: float = clampf((1.0 / maxf(0.2, float(wd["rate_mult"]))) / 2.1, 0.15, 1.0)
-		var crit_val: float = clampf((0.08 + float(wd["crit_bonus"])) / 0.28, 0.15, 1.0)
+		var dmg_val: float = clampf((float(wd["dmg_mult"]) * float(wd["pellets"])) / 3.0, 0.15, 1.0)
+		var rate_val: float = clampf((1.0 / maxf(0.2, float(wd["rate_mult"]))) / 2.0, 0.15, 1.0)
+		var crit_val: float = clampf((0.08 + float(wd["crit_bonus"])) / 0.32, 0.15, 1.0)
+		var rng_val: float = clampf(float(wd.get("range_time", 1.5)) / 2.2, 0.15, 1.0)
 		stats_row.add_child(_make_stat_bar("DMG", dmg_val, Color(1.0, 0.42, 0.36)))
 		stats_row.add_child(_make_stat_bar("ROF", rate_val, Color(0.35, 0.94, 1.0)))
 		stats_row.add_child(_make_stat_bar("CRT", crit_val, Color(1.0, 0.86, 0.26)))
+		stats_row.add_child(_make_stat_bar("RNG", rng_val, Color(0.68, 0.55, 1.0)))
 
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(82, 22)

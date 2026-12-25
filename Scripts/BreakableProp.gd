@@ -1,7 +1,7 @@
 extends Node2D
 
-@export var min_drops: int = 2
-@export var max_drops: int = 3
+@export var min_drops: int = 1
+@export var max_drops: int = 2
 @export_enum("crate", "barrel", "urn", "canister") var prop_type: String = "crate"
 
 const TEX_BOX := preload("res://Assets/NewCaveAssets/DeepCave/DeepCave-CubeAssets/SingleTile/Box-Base.png")

@@ -48,7 +48,7 @@ func get_enemy_hp_scale() -> float:
 	var r := float(rooms_cleared)
 	var loop := float(get_loop())
 	var room_curve := 1.0 + 0.13 * r + 0.008 * r * r
-	return room_curve * pow(1.48, loop)
+	return room_curve * pow(1.48, loop) * GlobalScript.get_planet_tier_hp_mult()
 
 
 func get_enemy_dmg_bonus() -> float:

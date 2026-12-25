@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="CosmoRunner"
-config/version="2.0.2"
+config/version="2.1.0"
 run/main_scene="res://Scenes/Menu.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 run/max_fps=144

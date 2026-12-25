@@ -9,6 +9,7 @@ extends Area2D
 @export var max_lifetime: float = 2.5
 @export var is_crit: bool = false
 @export var bounce_bonus_applied: bool = false
+@export var proc_coeff: float = 1.0
 
 var _has_hit: bool = false
 var _life: float = 0.0
@@ -46,6 +47,10 @@ func _physics_process(delta: float) -> void:
 
 	_life += delta
 	if _life >= max_lifetime:
+		if max_lifetime < 0.7:
+			var world := get_tree().current_scene
+			if world:
+				Juice.impact_spark(world, global_position, modulate)
 		queue_free()
 		return
 
@@ -269,7 +274,8 @@ func _try_chain_lightning(hit_owner: Node) -> void:
 	var stacks := GlobalScript.get_relic("chain_lightning")
 	if stacks <= 0 or not is_instance_valid(hit_owner):
 		return
-	if randf() > minf(0.9, 0.30 + 0.15 * float(stacks - 1)):
+	var chance: float = minf(0.9, 0.30 + 0.15 * float(stacks - 1)) * proc_coeff
+	if randf() > chance:
 		return
 	var origin := global_position
 	var best_enemy: Node2D = null
@@ -297,6 +303,8 @@ func _try_chain_lightning(hit_owner: Node) -> void:
 
 func _try_explosive_aoe(direct_owner: Node = null) -> void:
 	if _explosive_stacks <= 0:
+		return
+	if proc_coeff < 1.0 and randf() > proc_coeff:
 		return
 	var radius := 38.0 + 8.0 * float(_explosive_stacks - 1)
 	var aoe_dmg := maxi(2, int(round(float(attackDamage) * (0.50 + 0.15 * float(_explosive_stacks - 1)))))

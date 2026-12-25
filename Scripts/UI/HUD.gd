@@ -91,6 +91,7 @@ func _ready() -> void:
 	GlobalScript.combo_changed.connect(_on_combo_changed)
 	GlobalScript.bounty_completed.connect(_on_bounty_completed)
 	GlobalScript.synergy_unlocked.connect(_on_synergy_unlocked)
+	GlobalScript.planet_unlocked.connect(_on_planet_unlocked)
 
 	_sync_all()
 	_refresh_scene_context()
@@ -304,7 +305,7 @@ func _format_sector_code() -> String:
 	var loop := Randomizer.get_loop()
 	var room_num := Randomizer.get_room_in_loop()
 	if loop > 0:
-		return "L%d · %d/10" % [loop + 1, room_num]
+		return "D%d · %d/10" % [loop + 1, room_num]
 	if Randomizer.is_boss_room:
 		return "BOSS %d/10" % room_num
 	if Randomizer.is_hot_spring_room:
@@ -492,6 +493,11 @@ func _on_bounty_completed(_title: String, gold_reward: int, xp_reward: int) -> v
 func _on_synergy_unlocked(synergy_name: String, _desc: String) -> void:
 	AudioManager.play_sfx("relic_claim", 0.01)
 	_show_toast(synergy_name, Color(1.0, 0.45, 0.92), TEX_SYNERGY_SPARK)
+
+
+func _on_planet_unlocked(_pid: String, planet_name: String) -> void:
+	AudioManager.play_sfx("relic_claim", 0.02)
+	_show_toast("UNLOCKED: %s" % planet_name.to_upper(), Color(1.0, 0.88, 0.28), TEX_SECTOR_PLANET)
 
 
 func _on_cosmetic_changed(_id: String) -> void:

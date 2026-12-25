@@ -25,7 +25,7 @@ func _ready() -> void:
 	if choice_group != "":
 		add_to_group(choice_group)
 	if gold_cost > 0 and get_parent() and str(get_parent().name) in ["Level 4", "Level4", "Level 8", "Level8"]:
-		gold_cost += Randomizer.get_loop() * 6
+		gold_cost += Randomizer.get_loop() * 10
 
 	_assign_unique_relic()
 
@@ -177,10 +177,10 @@ func _open_chest() -> void:
 
 	var is_jackpot := gold_cost > 0 and randf() < 0.18
 	if is_jackpot:
-		GlobalScript.add_minerals(6)
+		GlobalScript.add_minerals(10)
 		var jworld := get_tree().current_scene
 		if jworld:
-			Juice.damage_number(jworld, global_position + Vector2(0, -28), "JACKPOT! +6G", {"color": Color(1.0, 0.92, 0.25), "scale": 1.35})
+			Juice.damage_number(jworld, global_position + Vector2(0, -28), "JACKPOT! +10G", {"color": Color(1.0, 0.92, 0.25), "scale": 1.35})
 			Juice.ring(jworld, global_position + Vector2(0, -12), Color(1.0, 0.9, 0.25, 0.95), 36.0, 0.45, 2.2)
 
 	var info: Dictionary = GlobalScript.RELIC_DEFS[relic_id]

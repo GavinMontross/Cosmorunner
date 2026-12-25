@@ -1315,7 +1315,7 @@ func xaccelerate(direction: float, delta: float) -> void:
 	if isDashing:
 		return
 	var frenzy_mult := 1.22 if GlobalScript.frenzy_timer > 0.0 else 1.0
-	var spd_mult: float = (1.0 + 0.18 * float(GlobalScript.get_relic("speed"))) * GlobalScript.get_perm_speed_mult() * frenzy_mult
+	var spd_mult: float = (1.0 + 0.18 * float(GlobalScript.get_relic("speed"))) * GlobalScript.get_perm_speed_mult() * GlobalScript.get_weapon_move_mult() * frenzy_mult
 	var eff_max: float = MAX_SPEED * spd_mult
 	velocity.x += direction * ACCELERATION * spd_mult * delta
 	if absf(velocity.x) > eff_max:
