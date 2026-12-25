@@ -119,15 +119,7 @@ func _on_restart_pressed() -> void:
 	if cs and cs.name == "Hub":
 		return
 	close_pause()
-	Engine.time_scale = 1.0
-	Juice.camera_override = false
-	Juice.zoom_override = false
-	GlobalScript.modal_ui_open = false
-	SceneTransition.switch()
-	await get_tree().create_timer(0.35).timeout
-	if is_inside_tree():
-		Randomizer.start_run()
-		SceneTransition.end()
+	SceneTransition.redeploy_run()
 
 
 func _on_settings_pressed() -> void:

@@ -304,15 +304,34 @@ func _process(delta: float) -> void:
 func _format_sector_code() -> String:
 	var loop := Randomizer.get_loop()
 	var room_num := Randomizer.get_room_in_loop()
+	var total := Randomizer.get_loop_length()
 	if loop > 0:
-		return "D%d · %d/10" % [loop + 1, room_num]
+		return "D%d · %d/%d" % [loop + 1, room_num, total]
 	if Randomizer.is_boss_room:
-		return "BOSS %d/10" % room_num
+		return "BOSS %d/%d" % [room_num, total]
 	if Randomizer.is_hot_spring_room:
-		return "SPRING %d/10" % room_num
+		return "SPRING %d/%d" % [room_num, total]
 	if Randomizer.is_treasure_room:
-		return "CHEST %d/10" % room_num
-	return "ROOM %d/10" % room_num
+		return "CHEST %d/%d" % [room_num, total]
+	return "ROOM %d/%d" % [room_num, total]
+
+
+func _rebuild_room_pips(count: int) -> void:
+	_room_pips.clear()
+	if not is_instance_valid(room_pip_row):
+		return
+	for c in room_pip_row.get_children():
+		room_pip_row.remove_child(c)
+		c.queue_free()
+	for _i in range(count):
+		var pip := ColorRect.new()
+		pip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pip.custom_minimum_size = Vector2(5, 3)
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pip.color = Color(0.20, 0.26, 0.36, 0.85)
+		room_pip_row.add_child(pip)
+		_room_pips.append(pip)
 
 
 func _sync_room_pips(in_run: bool) -> void:
@@ -324,34 +343,42 @@ func _sync_room_pips(in_run: bool) -> void:
 	if is_instance_valid(_combo_card):
 		_combo_card.offset_top = 50.0 if in_run else 44.0
 		_combo_card.offset_bottom = 74.0 if in_run else 68.0
-	if not in_run or _room_pips.size() < 10:
+	if not in_run:
 		return
-	var cur_idx := clampi(Randomizer.get_room_in_loop() - 1, 0, 9)
-	for idx in range(10):
+	var total := Randomizer.get_loop_length()
+	if _room_pips.size() != total:
+		_rebuild_room_pips(total)
+	if _room_pips.size() < total:
+		return
+	var cur_idx := clampi(Randomizer.get_room_in_loop() - 1, 0, total - 1)
+	for idx in range(total):
 		var pip := _room_pips[idx]
 		if not is_instance_valid(pip):
 			continue
+		var rtype := Randomizer.get_room_type_at(idx)
 		if idx < cur_idx:
 			pip.color = Color(0.28, 0.92, 0.72, 0.95)
-			pip.custom_minimum_size = Vector2(6, 3)
+			pip.custom_minimum_size = Vector2(5, 3)
 		elif idx == cur_idx:
-			if Randomizer.is_boss_room:
+			if rtype == "boss":
 				pip.color = Color(1.0, 0.35, 0.42, 1.0)
-			elif Randomizer.is_hot_spring_room:
+			elif rtype == "hot_spring":
 				pip.color = Color(0.32, 0.98, 0.90, 1.0)
-			elif Randomizer.is_treasure_room:
+			elif rtype == "treasure":
 				pip.color = Color(1.0, 0.88, 0.30, 1.0)
 			else:
 				pip.color = Color(0.55, 0.96, 1.0, 1.0)
-			pip.custom_minimum_size = Vector2(6, 4)
+			pip.custom_minimum_size = Vector2(5, 4)
 		else:
-			if idx == 9:
-				pip.color = Color(0.52, 0.18, 0.24, 0.80)
-			elif idx == 3 or idx == 7:
-				pip.color = Color(0.52, 0.44, 0.18, 0.80)
+			if rtype == "boss":
+				pip.color = Color(0.52, 0.18, 0.24, 0.82)
+			elif rtype == "treasure":
+				pip.color = Color(0.52, 0.44, 0.18, 0.82)
+			elif rtype == "hot_spring":
+				pip.color = Color(0.18, 0.48, 0.46, 0.82)
 			else:
 				pip.color = Color(0.20, 0.26, 0.36, 0.72)
-			pip.custom_minimum_size = Vector2(6, 3)
+			pip.custom_minimum_size = Vector2(5, 3)
 
 
 func _refresh_scene_context() -> void:

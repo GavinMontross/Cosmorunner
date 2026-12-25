@@ -221,6 +221,149 @@ func muzzle_sparks(world: Node, pos: Vector2, dir: Vector2, color: Color = Color
 	)
 
 
+func blaster_impact(world: Node, pos: Vector2, normal: Vector2, color: Color = Color(0.38, 0.94, 1.0), is_heavy: bool = false, is_wall: bool = true) -> void:
+	if world == null or not is_instance_valid(world):
+		return
+	var n := normal.normalized() if normal.length() > 0.05 else Vector2.UP
+
+	# 1) Dynamic real-time impact flash lighting up surrounding walls & sprites
+	if _glow_tex:
+		var fl := PointLight2D.new()
+		fl.top_level = true
+		fl.global_position = pos + n * 2.0
+		fl.texture = _glow_tex
+		fl.blend_mode = Light2D.BLEND_MODE_ADD
+		fl.color = color.lerp(Color(1.0, 0.94, 0.78), 0.45)
+		fl.energy = 2.1 if is_heavy else 1.35
+		fl.texture_scale = 1.45 if is_heavy else 0.95
+		world.add_child(fl)
+		var ltw := fl.create_tween()
+		ltw.tween_property(fl, "energy", 0.0, 0.14 if is_heavy else 0.10).set_ease(Tween.EASE_OUT)
+		ltw.tween_callback(fl.queue_free)
+
+	# 2) Blazing incandescent white-hot 4-point star flare
+	var flare := Node2D.new()
+	flare.top_level = true
+	flare.z_index = 10
+	flare.global_position = pos + n * 1.0
+	flare.rotation = n.angle()
+	world.add_child(flare)
+
+	var sc := 1.45 if is_heavy else 1.0
+	var outer := Polygon2D.new()
+	outer.material = _add_mat
+	outer.color = Color(color.r, color.g, color.b, 0.95)
+	outer.polygon = PackedVector2Array([
+		Vector2(-2.0 * sc, 0), Vector2(0, -6.5 * sc), Vector2(9.0 * sc, 0), Vector2(0, 6.5 * sc),
+	])
+	flare.add_child(outer)
+
+	var inner := Polygon2D.new()
+	inner.material = _add_mat
+	inner.color = Color(1.0, 0.98, 0.92, 1.0)
+	inner.polygon = PackedVector2Array([
+		Vector2(-1.2 * sc, 0), Vector2(0, -3.2 * sc), Vector2(5.5 * sc, 0), Vector2(0, 3.2 * sc),
+	])
+	flare.add_child(inner)
+
+	var ftw := flare.create_tween().set_parallel(true)
+	ftw.tween_property(flare, "scale", Vector2(1.45, 0.25), 0.085).set_ease(Tween.EASE_OUT)
+	ftw.tween_property(flare, "modulate:a", 0.0, 0.085)
+	ftw.chain().tween_callback(flare.queue_free)
+
+	# 3) Directional incandescent ricochet spark shower with gravity (Battlefront / Fallen Order feel)
+	if _spark_tex:
+		var sp := CPUParticles2D.new()
+		sp.top_level = true
+		sp.texture = _spark_tex
+		sp.material = _add_mat
+		sp.global_position = pos + n * 1.5
+		sp.z_index = 9
+		sp.emitting = true
+		sp.one_shot = true
+		sp.amount = 14 if is_heavy else 9
+		sp.lifetime = 0.28 if is_heavy else 0.22
+		sp.explosiveness = 0.95
+		sp.direction = n
+		sp.spread = 68.0
+		sp.gravity = Vector2(0.0, 290.0)
+		sp.damping_min = 45.0
+		sp.damping_max = 110.0
+		sp.initial_velocity_min = 58.0 if is_heavy else 44.0
+		sp.initial_velocity_max = 155.0 if is_heavy else 118.0
+		sp.scale_amount_min = 0.45
+		sp.scale_amount_max = 0.95 if is_heavy else 0.72
+		sp.particle_flag_align_y = true
+		sp.scale_amount_curve = _shrink_curve
+		var grad := Gradient.new()
+		grad.offsets = PackedFloat32Array([0.0, 0.28, 0.72, 1.0])
+		grad.colors = PackedColorArray([
+			Color(1.0, 0.99, 0.90, 1.0),
+			Color(1.0, 0.78, 0.34, 0.98),
+			Color(color.r, color.g, color.b, 0.85),
+			Color(color.r * 0.5, color.g * 0.4, color.b * 0.4, 0.0),
+		])
+		sp.color_ramp = grad
+		world.add_child(sp)
+		get_tree().create_timer(0.36).timeout.connect(func():
+			if is_instance_valid(sp):
+				sp.queue_free()
+		)
+
+	# 4) Wall hits leave a cooling molten blaster scorch mark + tiny rising vapor wisp
+	if is_wall:
+		var scorch := Sprite2D.new()
+		scorch.top_level = true
+		scorch.texture = _orb_tex
+		scorch.global_position = pos
+		scorch.z_index = 2
+		var s_rad := 1.45 if is_heavy else 1.05
+		scorch.scale = Vector2(s_rad, s_rad)
+		scorch.modulate = Color(0.06, 0.05, 0.06, 0.82)
+		world.add_child(scorch)
+
+		var ember := Sprite2D.new()
+		ember.texture = _orb_tex
+		ember.material = _add_mat
+		ember.scale = Vector2(0.72, 0.72)
+		ember.modulate = Color(1.0, 0.72, 0.26, 0.95)
+		scorch.add_child(ember)
+
+		var etw := ember.create_tween().set_parallel(true)
+		etw.tween_property(ember, "modulate", Color(0.9, 0.22, 0.05, 0.0), 1.35).set_ease(Tween.EASE_OUT)
+		etw.tween_property(ember, "scale", Vector2(0.35, 0.35), 1.35)
+
+		_decals.append(scorch)
+		while _decals.size() > MAX_DECALS:
+			var old := _decals.pop_front() as Sprite2D
+			if is_instance_valid(old):
+				old.queue_free()
+
+		var stw := scorch.create_tween()
+		stw.tween_interval(5.5)
+		stw.tween_property(scorch, "modulate:a", 0.0, 1.2)
+		stw.tween_callback(func():
+			_decals.erase(scorch)
+			if is_instance_valid(scorch):
+				scorch.queue_free()
+		)
+
+		if _dust_tex:
+			var wisp := Sprite2D.new()
+			wisp.top_level = true
+			wisp.texture = _dust_tex
+			wisp.global_position = pos + n * 2.0
+			wisp.z_index = 7
+			wisp.scale = Vector2(0.75, 0.75)
+			wisp.modulate = Color(0.28, 0.28, 0.32, 0.55)
+			world.add_child(wisp)
+			var wtw := wisp.create_tween().set_parallel(true)
+			wtw.tween_property(wisp, "global_position", wisp.global_position + Vector2(randf_range(-5.0, 5.0), -14.0), 0.34).set_ease(Tween.EASE_OUT)
+			wtw.tween_property(wisp, "scale", Vector2(1.8, 1.8), 0.34)
+			wtw.tween_property(wisp, "modulate:a", 0.0, 0.34)
+			wtw.chain().tween_callback(wisp.queue_free)
+
+
 func shake(amount: float = 0.25) -> void:
 	if not GlobalScript.screen_shake_enabled:
 		return

@@ -7,49 +7,63 @@ extends Node
 
 const SFX_CONFIG := {
 	"hurt": {"path": "res://Assets/Sounds/MJGrunt.mp3", "db": -8.0, "pitch": 1.0},
-	"gun": {"path": "res://Assets/Sounds/RPGEssentials/12_Player_Movement_SFX/56_Attack_03.wav", "db": -1.0, "pitch": 1.4},
-	"jetpack": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/3. Movement/Jump_12.wav", "db": -27.5, "pitch": 1.0},
-	"jetpack_dash": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/4. Impact/Blast_3.wav", "db": -24.5, "pitch": 1.0},
-	"jump": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/3. Movement/Jump_2.wav", "db": -26.0, "pitch": 1.0},
-	"footstep": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/3. Movement/Steps_1.wav", "db": -33.0, "pitch": 1.0},
-	"land": {"path": "res://Assets/Sounds/RPGEssentials/12_Player_Movement_SFX/45_Landing_01.wav", "db": -4.0, "pitch": 1.0},
-	"enemy_hit": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/4. Impact/Hit_2.wav", "db": -26.5, "pitch": 1.0},
-	"crit_hit": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/4. Impact/Slash_1.wav", "db": -21.5, "pitch": 1.0},
-	"shield_deflect": {"path": "res://Assets/Sounds/RPGEssentials/10_Battle_SFX/39_Block_03.wav", "db": -2.0, "pitch": 1.0},
+	"gun": {"path": "", "db": -5.5, "pitch": 1.0},
+	"gun_pulse": {"path": "", "db": -5.5, "pitch": 1.0},
+	"gun_scatter": {"path": "", "db": -4.0, "pitch": 1.0},
+	"gun_rail": {"path": "", "db": -3.5, "pitch": 1.0},
+	"gun_smg": {"path": "", "db": -6.5, "pitch": 1.0},
+	"blaster_impact": {"path": "", "db": -7.5, "pitch": 1.0},
+	"jetpack": {"path": "", "db": -6.5, "pitch": 1.0},
+	"jetpack_dash": {"path": "", "db": -5.0, "pitch": 1.0},
+	"jump": {"path": "", "db": -5.5, "pitch": 1.0},
+	"wall_kick": {"path": "", "db": -5.0, "pitch": 1.0},
+	"footstep": {"path": "", "db": -13.5, "pitch": 1.0},
+	"land": {"path": "res://Assets/Sounds/RPGEssentials/12_Player_Movement_SFX/45_Landing_01.wav", "db": -5.5, "pitch": 0.92},
+	"enemy_hit": {"path": "", "db": -6.5, "pitch": 1.0},
+	"crit_hit": {"path": "", "db": -4.5, "pitch": 1.0},
+	"shield_deflect": {"path": "res://Assets/Sounds/RPGEssentials/10_Battle_SFX/39_Block_03.wav", "db": -3.5, "pitch": 1.08},
 	"crate_break": {"path": "res://Assets/Sounds/RPGEssentials/8_Atk_Magic_SFX/30_Earth_02.wav", "db": -12.0, "pitch": 1.0},
-	"coin_pickup": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/5. Collectibles/Collectibles_2.wav", "db": -26.0, "pitch": 1.0},
-	"chest_open": {"path": "res://Assets/Sounds/RPGEssentials/10_UI_Menu_SFX/079_Buy_sell_01.wav", "db": -6.0, "pitch": 1.0},
-	"relic_claim": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/6. Bullets & Powerups/Powerup_4.wav", "db": -23.5, "pitch": 1.0},
-	"portal_unlock": {"path": "res://Assets/Sounds/RPGEssentials/12_Player_Movement_SFX/88_Teleport_02.wav", "db": -2.0, "pitch": 1.0},
-	"player_death": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/2. Loose/Loose_3.wav", "db": -20.0, "pitch": 1.0},
-	"bat_attack": {"path": "res://Assets/Sounds/RPGEssentials/10_Battle_SFX/03_Claw_03.wav", "db": -5.0, "pitch": 1.0},
-	"golem_attack": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/4. Impact/Blast_8.wav", "db": -25.5, "pitch": 1.0},
-	"skull_attack": {"path": "res://Assets/Sounds/RPGEssentials/8_Atk_Magic_SFX/04_Fire_explosion_04_medium.wav", "db": -7.0, "pitch": 1.0},
-	"slime_attack": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/3. Movement/Bounce_2.wav", "db": -26.5, "pitch": 1.0},
-	"ui_hover": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/UI/1. Buttons/Button_3.wav", "db": -28.0, "pitch": 1.0},
-	"ui_click": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/UI/1. Buttons/Button_1.wav", "db": -22.0, "pitch": 1.0},
-	"ui_error": {"path": "res://Assets/Sounds/RPGEssentials/10_UI_Menu_SFX/033_Denied_03.wav", "db": -9.0, "pitch": 1.0},
-	"lightning": {"path": "res://Assets/Sounds/RPGEssentials/8_Atk_Magic_SFX/18_Thunder_02.wav", "db": -4.0, "pitch": 1.1},
-	"explosion": {"path": "res://Assets/Sounds/HalftoneSFX/HALFTONE SFX Pack LITE/Gameplay/4. Impact/Blast_11.wav", "db": -24.0, "pitch": 1.0},
-	"enemy_death": {"path": "res://Assets/Sounds/RPGEssentials/10_Battle_SFX/69_Enemy_death_01.wav", "db": -4.0, "pitch": 1.05},
-	"pause_open": {"path": "res://Assets/Sounds/RPGEssentials/10_UI_Menu_SFX/092_Pause_04.wav", "db": -13.0, "pitch": 1.0},
-	"pause_close": {"path": "res://Assets/Sounds/RPGEssentials/10_UI_Menu_SFX/098_Unpause_04.wav", "db": -8.0, "pitch": 1.0},
+	"coin_pickup": {"path": "", "db": -9.5, "pitch": 1.0},
+	"chest_open": {"path": "res://Assets/Sounds/RPGEssentials/10_UI_Menu_SFX/079_Buy_sell_01.wav", "db": -6.5, "pitch": 0.94},
+	"chest_lock": {"path": "", "db": -5.5, "pitch": 1.0},
+	"relic_claim": {"path": "", "db": -6.0, "pitch": 1.0},
+	"portal_unlock": {"path": "res://Assets/Sounds/RPGEssentials/12_Player_Movement_SFX/88_Teleport_02.wav", "db": -3.0, "pitch": 0.96},
+	"player_death": {"path": "", "db": -4.5, "pitch": 1.0},
+	"drop_launch": {"path": "", "db": -5.0, "pitch": 1.0},
+	"drop_impact": {"path": "", "db": -3.0, "pitch": 1.0},
+	"bat_attack": {"path": "res://Assets/Sounds/RPGEssentials/10_Battle_SFX/03_Claw_03.wav", "db": -5.5, "pitch": 0.95},
+	"golem_attack": {"path": "", "db": -4.5, "pitch": 1.0},
+	"skull_attack": {"path": "res://Assets/Sounds/RPGEssentials/8_Atk_Magic_SFX/04_Fire_explosion_04_medium.wav", "db": -7.5, "pitch": 0.96},
+	"slime_attack": {"path": "", "db": -7.0, "pitch": 1.0},
+	"ui_hover": {"path": "", "db": -14.0, "pitch": 1.0},
+	"ui_click": {"path": "", "db": -10.0, "pitch": 1.0},
+	"ui_error": {"path": "res://Assets/Sounds/RPGEssentials/10_UI_Menu_SFX/033_Denied_03.wav", "db": -9.0, "pitch": 0.95},
+	"lightning": {"path": "res://Assets/Sounds/RPGEssentials/8_Atk_Magic_SFX/18_Thunder_02.wav", "db": -4.5, "pitch": 1.05},
+	"explosion": {"path": "", "db": -4.5, "pitch": 1.0},
+	"enemy_death": {"path": "res://Assets/Sounds/RPGEssentials/10_Battle_SFX/69_Enemy_death_01.wav", "db": -4.5, "pitch": 0.96},
+	"pause_open": {"path": "res://Assets/Sounds/RPGEssentials/10_UI_Menu_SFX/092_Pause_04.wav", "db": -13.0, "pitch": 0.96},
+	"pause_close": {"path": "res://Assets/Sounds/RPGEssentials/10_UI_Menu_SFX/098_Unpause_04.wav", "db": -8.5, "pitch": 0.96},
 }
 
 const SFX_MIN_GAP_MS := {
-	"enemy_hit": 45,
+	"enemy_hit": 40,
 	"crit_hit": 45,
+	"blaster_impact": 42,
 	"coin_pickup": 45,
 	"explosion": 65,
 	"lightning": 65,
-	"footstep": 75,
+	"footstep": 85,
 	"crate_break": 50,
-	"gun": 30,
+	"gun": 28,
+	"gun_pulse": 28,
+	"gun_scatter": 45,
+	"gun_rail": 60,
+	"gun_smg": 24,
 }
 const DEFAULT_SFX_GAP_MS := 25
 
-const POOL_SIZE := 12
-const SAMPLE_RATE := 22050
+const POOL_SIZE := 14
+const SAMPLE_RATE := 32000
 const MAIN_MUSIC_DB := -22.4
 const BOSS_MUSIC_DB := -17.5
 const AMBIENCE_DB := -24.0
@@ -353,336 +367,444 @@ func _make_wav(samples: PackedFloat32Array, loop: bool = false) -> AudioStreamWA
 	return wav
 
 
+func _soft_sat(x: float, drive: float = 1.6) -> float:
+	return tanh(x * drive) / tanh(drive)
+
+
+func _build_star_wars_blaster(dur: float, f_hi: float, f_lo: float, sub_hi: float, sub_lo: float, decay_rate: float, noise_amt: float, drive: float) -> AudioStreamWAV:
+	# Ben Burtt tensioned steel guy-wire dispersion chirp + sub muzzle punch + electrical crack + plasma sizzle
+	var n := int(SAMPLE_RATE * dur)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var ph1 := 0.0
+	var ph2 := 0.0
+	var ph3 := 0.0
+	var ph_sub := 0.0
+	var lp_n := 0.0
+	var hp_prev := 0.0
+	for i in n:
+		var t := float(i) / float(n)
+		var sec := float(i) / float(SAMPLE_RATE)
+		# Exponentially decaying frequency sweep mimics dispersive wave velocity along a struck tensioned cable
+		var exp_k := exp(-sec * decay_rate)
+		var f := f_lo + (f_hi - f_lo) * exp_k
+		ph1 += TAU * f / float(SAMPLE_RATE)
+		ph2 += TAU * (f * 2.09) / float(SAMPLE_RATE)
+		ph3 += TAU * (f * 3.17) / float(SAMPLE_RATE)
+		var sub_f := lerpf(sub_hi, sub_lo, pow(t, 0.55))
+		ph_sub += TAU * sub_f / float(SAMPLE_RATE)
+
+		# Metallic guy-wire FM bite
+		var fm := sin(ph2) * 0.55 * exp(-t * 5.0)
+		var wire := (sin(ph1 + fm) * 0.62 + sin(ph2) * 0.24 + sin(ph3) * 0.14) * exp(-t * 4.8)
+
+		# Punchy sub-bass muzzle thump
+		var sub_punch := sin(ph_sub) * exp(-t * 11.5) * 0.68
+
+		# Sharp electrical crack + hot sizzle tail
+		var wn := randf() * 2.0 - 1.0
+		var hp := wn - hp_prev * 0.86
+		hp_prev = wn
+		lp_n = lerpf(lp_n, wn, 0.28)
+		var crack := hp * exp(-t * 42.0) * (0.55 + noise_amt * 0.4)
+		var sizzle := (hp * 0.65 + lp_n * 0.35) * exp(-t * 6.5) * noise_amt
+
+		var raw := wire * 0.72 + sub_punch + crack + sizzle
+		var attack := minf(sec * 600.0, 1.0)
+		s[i] = _soft_sat(raw * attack, drive)
+	return _make_wav(s)
+
+
 func _build_synth_streams() -> void:
-	# 1. ui_hover: 45ms clean high-tech blip (880Hz -> 1120Hz)
 	var phase := 0.0
-	if not _streams.has("ui_hover"):
-		var n_hover := int(SAMPLE_RATE * 0.045)
-		var s_hover := PackedFloat32Array()
-		s_hover.resize(n_hover)
-		phase = 0.0
-		for i in n_hover:
-			var t := float(i) / float(n_hover)
-			var freq := lerpf(880.0, 1120.0, t)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var env := sin(PI * t) * (1.0 - t * 0.35)
-			s_hover[i] = (sin(phase) * 0.7 + (2.0 * absf(fmod(phase / TAU, 1.0) * 2.0 - 1.0) - 1.0) * 0.3) * env * 0.65
-		_streams["ui_hover"] = _make_wav(s_hover)
-
-	# 2. ui_click: 65ms tactile confirm (520Hz -> 780Hz)
-	if not _streams.has("ui_click"):
-		var n_click := int(SAMPLE_RATE * 0.065)
-		var s_click := PackedFloat32Array()
-		s_click.resize(n_click)
-		phase = 0.0
-		for i in n_click:
-			var t := float(i) / float(n_click)
-			var freq := lerpf(520.0, 780.0, minf(t * 2.0, 1.0))
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var env := pow(1.0 - t, 1.8)
-			s_click[i] = sin(phase) * env * 0.75
-		_streams["ui_click"] = _make_wav(s_click)
-
-	# 3. ui_error: 140ms double-buzz (165Hz -> 130Hz)
-	if not _streams.has("ui_error"):
-		var n_err := int(SAMPLE_RATE * 0.140)
-		var s_err := PackedFloat32Array()
-		s_err.resize(n_err)
-		phase = 0.0
-		for i in n_err:
-			var t := float(i) / float(n_err)
-			var freq := 165.0 if t < 0.48 else 130.0
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var pulse_gate := 1.0 if (t < 0.42 or t > 0.52) else 0.1
-			var saw := 2.0 * fmod(phase / TAU, 1.0) - 1.0
-			var env := (1.0 - t) * pulse_gate
-			s_err[i] = (saw * 0.55 + sin(phase) * 0.45) * env * 0.65
-		_streams["ui_error"] = _make_wav(s_err)
-
-	# 4. coin_pickup: 110ms metallic chime (1318Hz + 1975Hz)
-	if not _streams.has("coin_pickup"):
-		var n_coin := int(SAMPLE_RATE * 0.110)
-		var s_coin := PackedFloat32Array()
-		s_coin.resize(n_coin)
-		for i in n_coin:
-			var t := float(i) / float(n_coin)
-			var sec := float(i) / float(SAMPLE_RATE)
-			var env := exp(-t * 5.2) * minf(t * 20.0, 1.0)
-			s_coin[i] = (sin(TAU * 1318.5 * sec) * 0.6 + sin(TAU * 1975.5 * sec) * 0.4) * env * 0.8
-		_streams["coin_pickup"] = _make_wav(s_coin)
-
-	# 5. chest_open: 260ms mechanical latch + rising shimmer
-	if not _streams.has("chest_open"):
-		var n_chest := int(SAMPLE_RATE * 0.260)
-		var s_chest := PackedFloat32Array()
-		s_chest.resize(n_chest)
-		phase = 0.0
-		for i in n_chest:
-			var t := float(i) / float(n_chest)
-			var sec := float(i) / float(SAMPLE_RATE)
-			var latch := (randf() * 2.0 - 1.0) * exp(-t * 28.0) * 0.7
-			var freq := lerpf(320.0, 960.0, t)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var shimmer := (sin(phase) * 0.65 + sin(TAU * freq * 1.5 * sec) * 0.35) * sin(PI * t) * 0.6
-			s_chest[i] = clampf(latch + shimmer, -1.0, 1.0)
-		_streams["chest_open"] = _make_wav(s_chest)
-
-	# 6. relic_claim: 320ms 4-note sci-fi arpeggio (523 -> 659 -> 784 -> 1046Hz)
-	if not _streams.has("relic_claim"):
-		var n_rel := int(SAMPLE_RATE * 0.320)
-		var s_rel := PackedFloat32Array()
-		s_rel.resize(n_rel)
-		var notes := [523.25, 659.25, 783.99, 1046.5]
-		for i in n_rel:
-			var t := float(i) / float(n_rel)
-			var sec := float(i) / float(SAMPLE_RATE)
-			var note_idx := mini(int(t * 4.0), 3)
-			var local_t := fmod(t * 4.0, 1.0)
-			var freq: float = notes[note_idx]
-			var env := exp(-local_t * 2.5) * (1.0 - t * 0.35)
-			s_rel[i] = (sin(TAU * freq * sec) * 0.7 + sin(TAU * freq * 2.0 * sec) * 0.3) * env * 0.75
-		_streams["relic_claim"] = _make_wav(s_rel)
-
-	# 7. portal_unlock: 360ms resonant sci-fi warp gate chime
-	if not _streams.has("portal_unlock"):
-		var n_port := int(SAMPLE_RATE * 0.360)
-		var s_port := PackedFloat32Array()
-		s_port.resize(n_port)
-		for i in n_port:
-			var t := float(i) / float(n_port)
-			var sec := float(i) / float(SAMPLE_RATE)
-			var env := sin(PI * t) * (1.0 - t * 0.2)
-			s_port[i] = (sin(TAU * 440.0 * sec) + sin(TAU * 659.25 * sec) * 0.75 + sin(TAU * 880.0 * sec) * 0.5) * 0.36 * env
-		_streams["portal_unlock"] = _make_wav(s_port)
-
-	# 7b. gun: 85ms crisp sci-fi pulse blaster
-	if not _streams.has("gun"):
-		var n_gun := int(SAMPLE_RATE * 0.085)
-		var s_gun := PackedFloat32Array()
-		s_gun.resize(n_gun)
-		phase = 0.0
-		var sub_phase := 0.0
-		for i in n_gun:
-			var t := float(i) / float(n_gun)
-			var freq := lerpf(1180.0, 220.0, pow(t, 0.55))
-			var sub_f := lerpf(185.0, 72.0, t)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			sub_phase += TAU * sub_f / float(SAMPLE_RATE)
-			var click := (randf() * 2.0 - 1.0) * exp(-t * 32.0) * 0.45
-			var env := exp(-t * 5.8)
-			s_gun[i] = clampf((sin(phase) * 0.65 + sin(sub_phase) * 0.35) * env + click, -1.0, 1.0)
-		_streams["gun"] = _make_wav(s_gun)
-
-	# 7c. jetpack: 160ms compressed plasma-thruster burst
-	if not _streams.has("jetpack"):
-		var n_jet := int(SAMPLE_RATE * 0.160)
-		var s_jet := PackedFloat32Array()
-		s_jet.resize(n_jet)
-		var jet_lp := 0.0
-		for i in n_jet:
-			var t := float(i) / float(n_jet)
-			var sec := float(i) / float(SAMPLE_RATE)
-			jet_lp = lerpf(jet_lp, randf() * 2.0 - 1.0, 0.22)
-			var env := sin(PI * t)
-			s_jet[i] = clampf((jet_lp * 0.72 + sin(TAU * 112.0 * sec) * 0.28) * env * 0.85, -1.0, 1.0)
-		_streams["jetpack"] = _make_wav(s_jet)
-
-	# 7d. jetpack_dash: 180ms sweeping hyper-boost whoosh
-	if not _streams.has("jetpack_dash"):
-		var n_dash := int(SAMPLE_RATE * 0.180)
-		var s_dash := PackedFloat32Array()
-		s_dash.resize(n_dash)
-		phase = 0.0
-		var dash_lp := 0.0
-		for i in n_dash:
-			var t := float(i) / float(n_dash)
-			var freq := lerpf(220.0, 680.0, t * 2.0) if t < 0.45 else lerpf(680.0, 190.0, (t - 0.45) / 0.55)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			dash_lp = lerpf(dash_lp, randf() * 2.0 - 1.0, 0.32)
-			var env := exp(-t * 3.8) * minf(t * 16.0, 1.0)
-			s_dash[i] = clampf((sin(phase) * 0.48 + dash_lp * 0.52) * env * 0.9, -1.0, 1.0)
-		_streams["jetpack_dash"] = _make_wav(s_dash)
-
-	# 7e. jump: 110ms springy EVA-boot boost
-	if not _streams.has("jump"):
-		var n_jmp := int(SAMPLE_RATE * 0.110)
-		var s_jmp := PackedFloat32Array()
-		s_jmp.resize(n_jmp)
-		phase = 0.0
-		for i in n_jmp:
-			var t := float(i) / float(n_jmp)
-			var freq := lerpf(240.0, 580.0, pow(t, 0.7))
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var puff := (randf() * 2.0 - 1.0) * exp(-t * 18.0) * 0.25
-			s_jmp[i] = clampf(sin(phase) * exp(-t * 4.5) * 0.78 + puff, -1.0, 1.0)
-		_streams["jump"] = _make_wav(s_jmp)
-
-	# 7f. bat_attack: 130ms sharp sonic wing-swoop
-	if not _streams.has("bat_attack"):
-		var n_bat := int(SAMPLE_RATE * 0.130)
-		var s_bat := PackedFloat32Array()
-		s_bat.resize(n_bat)
-		phase = 0.0
-		var bat_lp := 0.0
-		for i in n_bat:
-			var t := float(i) / float(n_bat)
-			var freq := lerpf(640.0, 300.0, t)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			bat_lp = lerpf(bat_lp, randf() * 2.0 - 1.0, 0.35)
-			var env := sin(PI * t)
-			s_bat[i] = clampf((bat_lp * 0.65 + sin(phase) * 0.35) * env * 0.8, -1.0, 1.0)
-		_streams["bat_attack"] = _make_wav(s_bat)
-
-	# 7g. golem_attack: 220ms heavy seismic rock slam
-	if not _streams.has("golem_attack"):
-		var n_gol := int(SAMPLE_RATE * 0.220)
-		var s_gol := PackedFloat32Array()
-		s_gol.resize(n_gol)
-		phase = 0.0
-		var gol_lp := 0.0
-		for i in n_gol:
-			var t := float(i) / float(n_gol)
-			var freq := lerpf(135.0, 42.0, pow(t, 0.6))
-			phase += TAU * freq / float(SAMPLE_RATE)
-			gol_lp = lerpf(gol_lp, randf() * 2.0 - 1.0, 0.25)
-			var env := exp(-t * 4.2)
-			s_gol[i] = clampf((sin(phase) * 0.7 + gol_lp * 0.45) * env, -1.0, 1.0)
-		_streams["golem_attack"] = _make_wav(s_gol)
-
-	# 7h. skull_attack: 170ms eerie arcane flame cast
-	if not _streams.has("skull_attack"):
-		var n_sku := int(SAMPLE_RATE * 0.170)
-		var s_sku := PackedFloat32Array()
-		s_sku.resize(n_sku)
-		phase = 0.0
-		var sku_lp := 0.0
-		for i in n_sku:
-			var t := float(i) / float(n_sku)
-			var freq := lerpf(540.0, 280.0, t)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			sku_lp = lerpf(sku_lp, randf() * 2.0 - 1.0, 0.38)
-			var env := sin(PI * t) * (1.0 - t * 0.25)
-			s_sku[i] = clampf((sin(phase) * 0.55 + sin(phase * 1.49) * 0.25 + sku_lp * 0.35) * env * 0.8, -1.0, 1.0)
-		_streams["skull_attack"] = _make_wav(s_sku)
-
-	# 7i. slime_attack: 115ms wet elastic bounce/squelch
-	if not _streams.has("slime_attack"):
-		var n_sli := int(SAMPLE_RATE * 0.115)
-		var s_sli := PackedFloat32Array()
-		s_sli.resize(n_sli)
-		phase = 0.0
-		for i in n_sli:
-			var t := float(i) / float(n_sli)
-			var freq := lerpf(210.0, 540.0, t * 2.0) if t < 0.4 else lerpf(540.0, 310.0, (t - 0.4) / 0.6)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var env := exp(-t * 4.5) * minf(t * 18.0, 1.0)
-			s_sli[i] = sin(phase) * env * 0.82
-		_streams["slime_attack"] = _make_wav(s_sli)
-
-	# 7j. player_death: 750ms dramatic suit power-down
-	if not _streams.has("player_death"):
-		var n_die := int(SAMPLE_RATE * 0.750)
-		var s_die := PackedFloat32Array()
-		s_die.resize(n_die)
-		phase = 0.0
-		var die_lp := 0.0
-		for i in n_die:
-			var t := float(i) / float(n_die)
-			var freq := lerpf(420.0, 52.0, pow(t, 0.75))
-			phase += TAU * freq / float(SAMPLE_RATE)
-			die_lp = lerpf(die_lp, randf() * 2.0 - 1.0, 0.20)
-			var env := exp(-t * 2.6)
-			s_die[i] = clampf((sin(phase) * 0.65 + die_lp * 0.35) * env * 0.85, -1.0, 1.0)
-		_streams["player_death"] = _make_wav(s_die)
-
-	# 8. shield_deflect: 120ms FM metallic ricochet ping (1480Hz -> 920Hz)
-	if not _streams.has("shield_deflect"):
-		var n_shd := int(SAMPLE_RATE * 0.120)
-		var s_shd := PackedFloat32Array()
-		s_shd.resize(n_shd)
-		phase = 0.0
-		for i in n_shd:
-			var t := float(i) / float(n_shd)
-			var sec := float(i) / float(SAMPLE_RATE)
-			var freq := lerpf(1480.0, 920.0, t)
-			var mod := sin(TAU * 370.0 * sec) * 2.2 * (1.0 - t)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var env := exp(-t * 6.5)
-			s_shd[i] = sin(phase + mod) * env * 0.85
-		_streams["shield_deflect"] = _make_wav(s_shd)
-
-	# 9. crit_hit: 95ms crisp high-impact slash/snap
-	if not _streams.has("crit_hit"):
-		var n_crit := int(SAMPLE_RATE * 0.095)
-		var s_crit := PackedFloat32Array()
-		s_crit.resize(n_crit)
-		phase = 0.0
-		for i in n_crit:
-			var t := float(i) / float(n_crit)
-			var freq := lerpf(1240.0, 310.0, t)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var snap := (randf() * 2.0 - 1.0) * exp(-t * 18.0) * 0.55
-			s_crit[i] = clampf(snap + sin(phase) * exp(-t * 8.0) * 0.7, -1.0, 1.0)
-		_streams["crit_hit"] = _make_wav(s_crit)
-
-	# 10. footstep: 32ms soft filtered noise tap
 	var lp := 0.0
-	if not _streams.has("footstep"):
-		var n_step := int(SAMPLE_RATE * 0.032)
-		var s_step := PackedFloat32Array()
-		s_step.resize(n_step)
-		lp = 0.0
-		for i in n_step:
-			var t := float(i) / float(n_step)
-			lp = lerpf(lp, randf() * 2.0 - 1.0, 0.25)
-			var env := sin(PI * t) * (1.0 - t)
-			s_step[i] = lp * env * 0.8
-		_streams["footstep"] = _make_wav(s_step)
+	var hp_prev := 0.0
 
-	# 11. land: 55ms soft weighted boot thud (140Hz -> 55Hz)
-	if not _streams.has("land"):
-		var n_land := int(SAMPLE_RATE * 0.055)
-		var s_land := PackedFloat32Array()
-		s_land.resize(n_land)
-		phase = 0.0
-		lp = 0.0
-		for i in n_land:
-			var t := float(i) / float(n_land)
-			var freq := lerpf(140.0, 55.0, t)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			lp = lerpf(lp, randf() * 2.0 - 1.0, 0.18)
-			var env := exp(-t * 7.5)
-			s_land[i] = (sin(phase) * 0.75 + lp * 0.25) * env * 0.85
-		_streams["land"] = _make_wav(s_land)
-
-	# 12. enemy_hit: 45ms snappy punch/thwack
-	if not _streams.has("enemy_hit"):
-		var n_ehit := int(SAMPLE_RATE * 0.045)
-		var s_ehit := PackedFloat32Array()
-		s_ehit.resize(n_ehit)
-		phase = 0.0
-		for i in n_ehit:
-			var t := float(i) / float(n_ehit)
-			var freq := lerpf(320.0, 110.0, t)
-			phase += TAU * freq / float(SAMPLE_RATE)
-			var pop := (randf() * 2.0 - 1.0) * exp(-t * 22.0) * 0.45
-			s_ehit[i] = clampf((sin(phase) * exp(-t * 10.0) * 0.7) + pop, -1.0, 1.0)
-		_streams["enemy_hit"] = _make_wav(s_ehit)
-
-	# 13. crate_break: 110ms woody crunch/splinter burst
-	if not _streams.has("crate_break"):
-		var n_brk := int(SAMPLE_RATE * 0.110)
-		var s_brk := PackedFloat32Array()
-		s_brk.resize(n_brk)
-		lp = 0.0
-		for i in n_brk:
-			var t := float(i) / float(n_brk)
+	# 1. ui_hover: 22ms crisp dry tactical console relay tick (zero arcade bleep)
+	if not _streams.has("ui_hover"):
+		var n := int(SAMPLE_RATE * 0.022)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
 			var sec := float(i) / float(SAMPLE_RATE)
-			lp = lerpf(lp, randf() * 2.0 - 1.0, 0.45)
-			var thump := sin(TAU * lerpf(210.0, 75.0, t) * sec) * exp(-t * 11.0) * 0.55
-			var crack := lp * exp(-t * 9.0) * 0.65
-			s_brk[i] = clampf(thump + crack, -1.0, 1.0)
-		_streams["crate_break"] = _make_wav(s_brk)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.78
+			hp_prev = wn
+			var click := hp * exp(-t * 14.0) * 0.55
+			var body := sin(TAU * 620.0 * sec) * exp(-t * 18.0) * 0.25
+			s[i] = clampf(click + body, -1.0, 1.0)
+		_streams["ui_hover"] = _make_wav(s)
+
+	# 2. ui_click: 38ms weighted mechanical switch detent
+	if not _streams.has("ui_click"):
+		var n := int(SAMPLE_RATE * 0.038)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var sec := float(i) / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.72
+			hp_prev = wn
+			var snap := hp * exp(-t * 18.0) * 0.62
+			var thud := sin(TAU * lerpf(240.0, 115.0, t) * sec) * exp(-t * 12.0) * 0.45
+			s[i] = _soft_sat(snap + thud, 1.3)
+		_streams["ui_click"] = _make_wav(s)
+
+	# 3. ui_error: 140ms grounded low console deny buzzer
+	if not _streams.has("ui_error"):
+		var n := int(SAMPLE_RATE * 0.140)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var freq := 142.0 if t < 0.48 else 112.0
+			phase += TAU * freq / float(SAMPLE_RATE)
+			var gate := 1.0 if (t < 0.42 or t > 0.52) else 0.08
+			var saw := 2.0 * fmod(phase / TAU, 1.0) - 1.0
+			s[i] = _soft_sat((saw * 0.45 + sin(phase) * 0.55) * (1.0 - t) * gate * 0.7, 1.4)
+		_streams["ui_error"] = _make_wav(s)
+
+	# 4. coin_pickup: 78ms tactile tungsten credit-chit metallic clink (no Mario coin)
+	if not _streams.has("coin_pickup"):
+		var n := int(SAMPLE_RATE * 0.078)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var sec := float(i) / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.85
+			hp_prev = wn
+			var tap := hp * exp(-t * 28.0) * 0.42
+			var clink := (sin(TAU * 2180.0 * sec) * 0.52 + sin(TAU * 3490.0 * sec) * 0.34 + sin(TAU * 5120.0 * sec) * 0.14) * exp(-t * 8.5)
+			s[i] = clampf((tap + clink * 0.65) * minf(t * 40.0, 1.0), -1.0, 1.0)
+		_streams["coin_pickup"] = _make_wav(s)
+
+	# 5. chest_lock: 210ms heavy magnetic vault deadbolt slam
+	if not _streams.has("chest_lock"):
+		var n := int(SAMPLE_RATE * 0.210)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var sec := float(i) / float(SAMPLE_RATE)
+			var f := lerpf(195.0, 62.0, pow(t, 0.55))
+			phase += TAU * f / float(SAMPLE_RATE)
+			lp = lerpf(lp, randf() * 2.0 - 1.0, 0.30)
+			var slam := (sin(phase) * 0.65 + lp * 0.55) * exp(-t * 9.0)
+			var metal := (sin(TAU * 840.0 * sec) * 0.5 + sin(TAU * 1310.0 * sec) * 0.35) * exp(-t * 14.0) * 0.45
+			var latch2 := sin(TAU * 420.0 * sec) * exp(-absf(t - 0.34) * 38.0) * 0.55
+			s[i] = _soft_sat(slam + metal + latch2, 1.7)
+		_streams["chest_lock"] = _make_wav(s)
+
+	# 6. relic_claim: 260ms mechanical module lock-in + resonant suit power-up hum
+	if not _streams.has("relic_claim"):
+		var n := int(SAMPLE_RATE * 0.260)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var sec := float(i) / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.80
+			hp_prev = wn
+			var latch := hp * exp(-t * 26.0) * 0.55
+			var f := lerpf(220.0, 440.0, pow(t, 0.65))
+			phase += TAU * f / float(SAMPLE_RATE)
+			var chord := (sin(phase) * 0.55 + sin(phase * 1.5) * 0.30 + sin(phase * 2.0) * 0.15) * sin(PI * t) * 0.72
+			s[i] = _soft_sat(latch + chord, 1.35)
+		_streams["relic_claim"] = _make_wav(s)
+
+	# 7. Star Wars Ben Burtt Blasters (per-weapon distinct dispersion & punch)
+	_streams["gun_pulse"] = _build_star_wars_blaster(0.145, 2450.0, 185.0, 185.0, 48.0, 26.0, 0.22, 1.75)
+	_streams["gun"] = _streams["gun_pulse"]
+	_streams["gun_scatter"] = _build_star_wars_blaster(0.210, 1480.0, 105.0, 155.0, 34.0, 17.5, 0.44, 2.25)
+	_streams["gun_rail"] = _build_star_wars_blaster(0.275, 3150.0, 230.0, 178.0, 30.0, 14.0, 0.36, 2.10)
+	_streams["gun_smg"] = _build_star_wars_blaster(0.105, 2820.0, 275.0, 215.0, 68.0, 34.0, 0.18, 1.65)
+
+	# 8. blaster_impact: 115ms Star Wars plasma wall-hit crack + molten rock sizzle + faint ricochet
+	if not _streams.has("blaster_impact"):
+		var n := int(SAMPLE_RATE * 0.115)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		hp_prev = 0.0
+		lp = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.88
+			hp_prev = wn
+			lp = lerpf(lp, wn, 0.22)
+			var rf := lerpf(1850.0, 720.0, pow(t, 0.6))
+			phase += TAU * rf / float(SAMPLE_RATE)
+			var crack := hp * exp(-t * 36.0) * 0.85
+			var sizzle := hp * exp(-t * 6.8) * 0.34
+			var ricochet := sin(phase) * exp(-t * 9.5) * 0.28
+			var thud := lp * exp(-t * 16.0) * 0.45
+			s[i] = _soft_sat(crack + sizzle + ricochet + thud, 1.8)
+		_streams["blaster_impact"] = _make_wav(s)
+
+	# 9. jump: 90ms GROUNDED heavy EVA boot push-off (dry gravel scuff + low hydraulic thump, ZERO Mario pitch-up!)
+	if not _streams.has("jump"):
+		var n := int(SAMPLE_RATE * 0.090)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		var lp2 := 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var f := lerpf(104.0, 46.0, pow(t, 0.65))
+			phase += TAU * f / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			lp = lerpf(lp, wn, 0.36)
+			lp2 = lerpf(lp2, wn, 0.10)
+			var scuff := (lp - lp2) * exp(-t * 10.5) * 0.95
+			var thump := sin(phase) * exp(-t * 11.0) * 0.72
+			var gear := lp2 * exp(-t * 7.0) * 0.35
+			s[i] = _soft_sat((scuff + thump + gear) * minf(t * 45.0, 1.0), 1.55)
+		_streams["jump"] = _make_wav(s)
+
+	# 10. wall_kick: 105ms magnetic boot scrape + crisp kinetic push-off thud
+	if not _streams.has("wall_kick"):
+		var n := int(SAMPLE_RATE * 0.105)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var f := lerpf(142.0, 56.0, pow(t, 0.55))
+			phase += TAU * f / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.75
+			hp_prev = wn
+			lp = lerpf(lp, wn, 0.25)
+			var scrape := hp * exp(-t * 12.0) * 0.62
+			var kick := (sin(phase) * 0.78 + lp * 0.42) * exp(-t * 10.0)
+			s[i] = _soft_sat((scrape + kick) * minf(t * 50.0, 1.0), 1.65)
+		_streams["wall_kick"] = _make_wav(s)
+
+	# 11. jetpack: 185ms pressurized compressed-gas thruster burst (valve pop + jet hiss + low ignition thump)
+	if not _streams.has("jetpack"):
+		var n := int(SAMPLE_RATE * 0.185)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var f := lerpf(118.0, 58.0, t)
+			phase += TAU * f / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.74
+			hp_prev = wn
+			lp = lerpf(lp, wn, 0.18)
+			var valve := hp * exp(-t * 34.0) * 0.65
+			var roar := (hp * 0.52 + lp * 0.48) * sin(PI * pow(t, 0.7)) * 0.78
+			var ign := sin(phase) * exp(-t * 8.5) * 0.52
+			s[i] = _soft_sat(valve + roar + ign, 1.55)
+		_streams["jetpack"] = _make_wav(s)
+
+	# 12. jetpack_dash: 215ms heavy tactical booster afterburner ignition
+	if not _streams.has("jetpack_dash"):
+		var n := int(SAMPLE_RATE * 0.215)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var f := lerpf(145.0, 42.0, pow(t, 0.55))
+			phase += TAU * f / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.70
+			hp_prev = wn
+			lp = lerpf(lp, wn, 0.26)
+			var boom := sin(phase) * exp(-t * 7.5) * 0.78
+			var jet := (hp * 0.45 + lp * 0.65) * exp(-t * 3.8) * minf(t * 28.0, 1.0) * 0.85
+			s[i] = _soft_sat(boom + jet, 1.85)
+		_streams["jetpack_dash"] = _make_wav(s)
+
+	# 13. footstep: 32ms dry gritty armored boot tap
+	if not _streams.has("footstep"):
+		var n := int(SAMPLE_RATE * 0.032)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			phase += TAU * lerpf(96.0, 50.0, t) / float(SAMPLE_RATE)
+			lp = lerpf(lp, randf() * 2.0 - 1.0, 0.34)
+			var env := exp(-t * 9.5) * minf(t * 30.0, 1.0)
+			s[i] = _soft_sat((lp * 0.72 + sin(phase) * 0.38) * env, 1.3)
+		_streams["footstep"] = _make_wav(s)
+
+	# 14. enemy_hit: 62ms gritty plasma sear + weighted armored impact thud
+	if not _streams.has("enemy_hit"):
+		var n := int(SAMPLE_RATE * 0.062)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			phase += TAU * lerpf(185.0, 58.0, pow(t, 0.6)) / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.82
+			hp_prev = wn
+			var thud := sin(phase) * exp(-t * 10.5) * 0.75
+			var sear := hp * exp(-t * 16.0) * 0.58
+			s[i] = _soft_sat(thud + sear, 1.7)
+		_streams["enemy_hit"] = _make_wav(s)
+
+	# 15. crit_hit: 110ms armor-breaching resonant crack + heavy plasma crunch
+	if not _streams.has("crit_hit"):
+		var n := int(SAMPLE_RATE * 0.110)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		var ph_hi := 0.0
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			phase += TAU * lerpf(210.0, 52.0, pow(t, 0.55)) / float(SAMPLE_RATE)
+			ph_hi += TAU * lerpf(1520.0, 480.0, t) / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.85
+			hp_prev = wn
+			var crunch := hp * exp(-t * 18.0) * 0.78
+			var punch := sin(phase) * exp(-t * 8.5) * 0.72
+			var ring := sin(ph_hi) * exp(-t * 12.0) * 0.36
+			s[i] = _soft_sat(crunch + punch + ring, 2.0)
+		_streams["crit_hit"] = _make_wav(s)
+
+	# 16. explosion: 340ms deep grounded seismic plasma detonation
+	if not _streams.has("explosion"):
+		var n := int(SAMPLE_RATE * 0.340)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			phase += TAU * lerpf(112.0, 24.0, pow(t, 0.5)) / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			lp = lerpf(lp, wn, lerpf(0.35, 0.08, t))
+			var sub := sin(phase) * exp(-t * 4.5) * 0.85
+			var roar := lp * exp(-t * 3.4) * 0.90
+			var crack := wn * exp(-t * 35.0) * 0.65
+			s[i] = _soft_sat(sub + roar + crack, 2.15)
+		_streams["explosion"] = _make_wav(s)
+
+	# 17. drop_launch: 480ms orbital drop-pod clamp release + thruster ignition roar
+	if not _streams.has("drop_launch"):
+		var n := int(SAMPLE_RATE * 0.480)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var sec := float(i) / float(SAMPLE_RATE)
+			var f := lerpf(78.0, 265.0, pow(t, 0.85))
+			phase += TAU * f / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.72
+			hp_prev = wn
+			lp = lerpf(lp, wn, lerpf(0.12, 0.38, t))
+			var clamp_clunk := (sin(TAU * 320.0 * sec) + hp * 0.7) * exp(-t * 28.0) * 0.75
+			var thruster := (lp * 0.70 + sin(phase) * 0.42 + hp * 0.25) * sin(PI * pow(t, 0.65)) * 0.88
+			s[i] = _soft_sat(clamp_clunk + thruster, 1.8)
+		_streams["drop_launch"] = _make_wav(s)
+
+	# 18. drop_impact: 420ms massive orbital touchdown slam + debris crunch + steam vent
+	if not _streams.has("drop_impact"):
+		var n := int(SAMPLE_RATE * 0.420)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			var sec := float(i) / float(SAMPLE_RATE)
+			phase += TAU * lerpf(132.0, 26.0, pow(t, 0.48)) / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.82
+			hp_prev = wn
+			lp = lerpf(lp, wn, 0.16)
+			var boom := sin(phase) * exp(-t * 5.2) * 0.95
+			var clang := (sin(TAU * 410.0 * sec) * 0.45 + sin(TAU * 715.0 * sec) * 0.25) * exp(-t * 14.0) * 0.55
+			var debris := lp * exp(-t * 5.8) * 0.72
+			var steam := hp * maxf(0.0, t - 0.12) * exp(-t * 4.2) * 0.75
+			s[i] = _soft_sat(boom + clang + debris + steam, 2.2)
+		_streams["drop_impact"] = _make_wav(s)
+
+	# 19. golem_attack: 230ms heavy seismic stone slam
+	if not _streams.has("golem_attack"):
+		var n := int(SAMPLE_RATE * 0.230)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			phase += TAU * lerpf(128.0, 38.0, pow(t, 0.55)) / float(SAMPLE_RATE)
+			lp = lerpf(lp, randf() * 2.0 - 1.0, 0.22)
+			s[i] = _soft_sat((sin(phase) * 0.75 + lp * 0.55) * exp(-t * 4.6), 1.9)
+		_streams["golem_attack"] = _make_wav(s)
+
+	# 20. slime_attack: 120ms heavy wet organic splatter/lunge (less cartoony bounce)
+	if not _streams.has("slime_attack"):
+		var n := int(SAMPLE_RATE * 0.120)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			phase += TAU * lerpf(170.0, 78.0, t) / float(SAMPLE_RATE)
+			lp = lerpf(lp, randf() * 2.0 - 1.0, 0.30)
+			s[i] = _soft_sat((sin(phase) * 0.55 + lp * 0.62) * exp(-t * 6.5) * minf(t * 25.0, 1.0), 1.5)
+		_streams["slime_attack"] = _make_wav(s)
+
+	# 21. player_death: 760ms visor crack + gritty suit reactor shutdown + static hiss
+	if not _streams.has("player_death"):
+		var n := int(SAMPLE_RATE * 0.760)
+		var s := PackedFloat32Array()
+		s.resize(n)
+		phase = 0.0
+		lp = 0.0
+		hp_prev = 0.0
+		for i in n:
+			var t := float(i) / float(n)
+			phase += TAU * lerpf(240.0, 36.0, pow(t, 0.72)) / float(SAMPLE_RATE)
+			var wn := randf() * 2.0 - 1.0
+			var hp := wn - hp_prev * 0.84
+			hp_prev = wn
+			lp = lerpf(lp, wn, 0.16)
+			var crack := hp * exp(-t * 32.0) * 0.85
+			var groan := (sin(phase) * 0.68 + sin(phase * 1.51) * 0.22 + lp * 0.36) * exp(-t * 2.5)
+			var static_hiss := hp * exp(-t * 3.8) * 0.18
+			s[i] = _soft_sat(crack + groan + static_hiss, 1.9)
+		_streams["player_death"] = _make_wav(s)
 
 
 func _build_ambience_streams() -> void:

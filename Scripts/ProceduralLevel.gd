@@ -22,6 +22,7 @@ const BOSS_SCN_INFERNAL_DEMON := preload("res://Scenes/Enemies/InfernalDemonBoss
 const SCN_EXPANSION_MOB := preload("res://Scenes/Enemies/ExpansionMob.tscn")
 const SCN_STALACTITE := preload("res://Scenes/FallingStalactite.tscn")
 const HOT_SPRING_SCRIPT := preload("res://Scripts/HotSpringPool.gd")
+const VAULT_HEADER_SCRIPT := preload("res://Scripts/VaultHeader.gd")
 const BOSS_VARIANT_TYPES: Array[String] = ["cryo", "solaris", "matriarch", "juggernaut"]
 
 const TILESET_DEFS := {
@@ -184,6 +185,8 @@ var _lantern_idx: int = 0
 var _mineral_idx: int = 0
 var _enemy_idx: int = 0
 var _occupied_x: Array[float] = []
+var _treasure_choice_spots: Array[Vector2] = []
+var _treasure_bonus_spot: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -285,7 +288,10 @@ func _pick_biome_and_archetype() -> void:
 			t_pool = planet_biomes
 		biome_key = String(t_pool.pick_random())
 		Randomizer.last_biome = biome_key
-		room_archetype = "treasure_sanctuary"
+		var vault_layouts: Array[String] = ["vault_dais", "vault_bridges", "vault_shrine", "vault_alcoves"]
+		var v_pool := vault_layouts.filter(func(v: String) -> bool: return v != Randomizer.last_treasure_layout)
+		room_archetype = String(v_pool.pick_random()) if not v_pool.is_empty() else "vault_dais"
+		Randomizer.last_treasure_layout = room_archetype
 		return
 
 	if Randomizer.is_hot_spring_room:
@@ -329,6 +335,8 @@ func _pick_biome_and_archetype() -> void:
 
 func _generate_room() -> void:
 	_occupied_x.clear()
+	_treasure_choice_spots.clear()
+	_treasure_bonus_spot = Vector2.ZERO
 	var w: int = 36
 	var h: int = 20
 	var player_tile := Vector2(4, 18)
@@ -338,15 +346,68 @@ func _generate_room() -> void:
 	var mineral_spots: Array[Vector3] = []
 
 	match room_archetype:
-		"treasure_sanctuary":
+		"vault_dais":
+			# Grand stepped central stone dais for the 2 linked free choices + elevated side alcove for bonus chest
+			w = 28
+			h = 16
+			_init_shell(w, h)
+			_fill_rect(8, h - 3, 17, h - 3)
+			_fill_rect(10, h - 4, 15, h - 4)
+			_oneway(19, 23, h - 6)
+			_oneway(4, 7, h - 6)
+			player_tile = Vector2(4, h - 2)
+			exit_tile = Vector2(w - 4, h - 2)
+			_treasure_choice_spots = [Vector2(11.0, float(h - 4)), Vector2(14.0, float(h - 4))]
+			_treasure_bonus_spot = Vector2(21.0, float(h - 6))
+			_place_lanterns(w, [6, 12, 16, 22])
+
+		"vault_bridges":
+			# Twin hanging catwalks with choices perched high across the gallery and bonus chest in the central floor bay
+			w = 30
+			h = 17
+			_init_shell(w, h)
+			_fill_rect(2, h - 4, 6, h - 3)
+			_fill_rect(w - 7, h - 4, w - 3, h - 3)
+			_oneway(8, 13, h - 6)
+			_oneway(16, 21, h - 6)
+			_oneway(12, 17, h - 10)
+			player_tile = Vector2(4, h - 4)
+			exit_tile = Vector2(w - 4, h - 4)
+			_treasure_choice_spots = [Vector2(10.0, float(h - 6)), Vector2(19.0, float(h - 6))]
+			_treasure_bonus_spot = Vector2(14.0, float(h - 2))
+			_place_lanterns(w, [7, 15, 23])
+
+		"vault_shrine":
+			# Asymmetric descending sanctum: raised left entry stepping down into a wide lantern-lit vault floor
 			w = 26
 			h = 16
 			_init_shell(w, h)
-			_oneway(4, 8, h - 6)
-			_oneway(w - 9, w - 5, h - 6)
+			_fill_rect(2, h - 5, 6, h - 3)
+			_fill_rect(7, h - 3, 8, h - 3)
+			_oneway(10, 16, h - 7)
+			_oneway(18, 22, h - 5)
+			player_tile = Vector2(4, h - 5)
+			exit_tile = Vector2(w - 4, h - 2)
+			_treasure_choice_spots = [Vector2(11.0, float(h - 2)), Vector2(15.0, float(h - 2))]
+			_treasure_bonus_spot = Vector2(20.0, float(h - 5))
+			_place_lanterns(w, [6, 13, 20])
+
+		"vault_alcoves", "treasure_sanctuary":
+			# Pillared relic gallery with twin choice bays and a flanking side vault
+			w = 30
+			h = 16
+			_init_shell(w, h)
+			_fill_rect(12, 2, 13, 5)
+			_fill_rect(17, 2, 18, 5)
+			_fill_rect(8, h - 3, 17, h - 3)
+			_oneway(4, 7, h - 6)
+			_oneway(11, 18, h - 8)
+			_oneway(22, 25, h - 6)
 			player_tile = Vector2(4, h - 2)
 			exit_tile = Vector2(w - 4, h - 2)
-			_place_lanterns(w, [6, 13, 20])
+			_treasure_choice_spots = [Vector2(10.0, float(h - 3)), Vector2(15.0, float(h - 3))]
+			_treasure_bonus_spot = Vector2(21.0, float(h - 2))
+			_place_lanterns(w, [6, 10, 15, 22])
 
 		"hot_spring_sanctuary":
 			w = 28
@@ -1981,22 +2042,37 @@ func _finalize_treasure_room(w: int, h: int, player_tile: Vector2, exit_tile: Ve
 	cam.reset_smoothing()
 
 	var floor_y := float(h - 2) * 16.0
+	var choice_positions: Array[Vector2] = []
+	if _treasure_choice_spots.size() >= 2:
+		for sp in _treasure_choice_spots:
+			choice_positions.append(Vector2(sp.x * 16.0 + 8.0, sp.y * 16.0))
+	else:
+		choice_positions = [Vector2(9.0 * 16.0 + 8.0, floor_y), Vector2(13.0 * 16.0 + 8.0, floor_y)]
 
-	for i in 2:
-		var cx := 9 if i == 0 else 13
+	for i in range(choice_positions.size()):
 		var c := _scn_chest.instantiate() as Area2D
 		c.name = "UpgradeChest_Choice%d" % (i + 1)
-		c.position = Vector2(float(cx) * 16.0 + 8.0, floor_y)
+		c.position = choice_positions[i]
 		c.set("gold_cost", 0)
 		c.set("choice_group", "milestone_choice")
 		c.set("show_relic_in_prompt", true)
 		c.set("prioritize_impactful", true)
 		add_child(c)
 
+	if choice_positions.size() >= 2:
+		var vh := Node2D.new()
+		vh.set_script(VAULT_HEADER_SCRIPT)
+		add_child(vh)
+		vh.setup(choice_positions[0], choice_positions[1])
+
 	var bonus := _scn_chest.instantiate() as Area2D
 	bonus.name = "UpgradeChest_Bonus"
-	bonus.position = Vector2(18.0 * 16.0 + 8.0, floor_y)
-	var base_cost := 28 if (Randomizer.rooms_cleared % 10) == 3 else 40
+	if _treasure_bonus_spot != Vector2.ZERO:
+		bonus.position = Vector2(_treasure_bonus_spot.x * 16.0 + 8.0, _treasure_bonus_spot.y * 16.0)
+	else:
+		bonus.position = Vector2(18.0 * 16.0 + 8.0, floor_y)
+	var mid_loop := Randomizer.get_room_in_loop() > (Randomizer.get_loop_length() / 2)
+	var base_cost := 40 if mid_loop else 28
 	bonus.set("gold_cost", base_cost + Randomizer.get_loop() * 14)
 	bonus.set("show_relic_in_prompt", false)
 	bonus.set("prioritize_impactful", true)

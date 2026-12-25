@@ -338,12 +338,20 @@ func _build_plasma_smg() -> void:
 func _process(delta: float) -> void:
 	var owner_plr := get_parent()
 	if not (get_tree().paused or GlobalScript.modal_ui_open or SceneTransition.is_transitioning):
-		if not (owner_plr and "_is_dead" in owner_plr and owner_plr._is_dead):
+		var blocked_state: bool = owner_plr != null and (("_is_dead" in owner_plr and owner_plr._is_dead) or ("_drop_in_active" in owner_plr and owner_plr._drop_in_active))
+		if not blocked_state:
 			look_at(get_global_mouse_position())
 			if Input.is_action_pressed("fire") and has_node("FiringCooldown") and $FiringCooldown.is_stopped():
-				var wdef := GlobalScript.get_weapon_def()
 				shoot()
-				AudioManager.play_sfx("gun", 0.05, 0.0, float(wdef.get("pitch", 1.0)))
+				var sfx_key := "gun_pulse"
+				match _weapon_id:
+					"scatter_cannon":
+						sfx_key = "gun_scatter"
+					"rail_lance":
+						sfx_key = "gun_rail"
+					"plasma_smg":
+						sfx_key = "gun_smg"
+				AudioManager.play_sfx(sfx_key, 0.05)
 	cooltime = GlobalScript.get_effective_fire_rate()
 	if has_node("FiringCooldown"):
 		$FiringCooldown.wait_time = cooltime
@@ -516,9 +524,10 @@ func shoot() -> void:
 		b.knockbackForce = b_knock
 		b.proc_coeff = b_proc
 		b.bypass_shield = b_bypass
+		b.bolt_style = _weapon_id
+		b.bolt_color = b_tint
 		if b_pierce >= 2:
-			b.scale = Vector2(1.28, 1.15)
-		b.modulate = b_tint
+			b.scale = Vector2(1.22, 1.12)
 		target_parent.add_child(b)
 
 	var spread_stacks: int = GlobalScript.get_relic("spread_shot")
@@ -539,7 +548,8 @@ func shoot() -> void:
 				sb.knockbackForce = b_knock * 0.6
 				sb.proc_coeff = b_proc * 0.75
 				sb.bypass_shield = b_bypass
-				sb.modulate = b_tint
+				sb.bolt_style = _weapon_id
+				sb.bolt_color = b_tint
 				target_parent.add_child(sb)
 		if spread_stacks % 2 == 0:
 			var extra_b = bullet.instantiate()
@@ -553,7 +563,8 @@ func shoot() -> void:
 			extra_b.knockbackForce = b_knock * 0.6
 			extra_b.proc_coeff = b_proc * 0.75
 			extra_b.bypass_shield = b_bypass
-			extra_b.modulate = b_tint
+			extra_b.bolt_style = _weapon_id
+			extra_b.bolt_color = b_tint
 			target_parent.add_child(extra_b)
 
 	# Swarm Matrix Synergy (spread_shot + homing): fire +1 extra micro-seeker bolt
@@ -569,7 +580,8 @@ func shoot() -> void:
 		m.knockbackForce = b_knock * 0.4
 		m.proc_coeff = b_proc * 0.75
 		m.bypass_shield = b_bypass
-		m.modulate = Color(1.0, 0.68, 0.35)
+		m.bolt_style = "plasma_smg"
+		m.bolt_color = Color(1.0, 0.68, 0.35)
 		target_parent.add_child(m)
 
 	# Physical recoil pushback on heavy weapons when not dashing
@@ -693,15 +705,19 @@ func _spawn_muzzle_flash(muzzle_pos: Vector2, aim_dir: Vector2) -> void:
 	if _flash_tween and _flash_tween.is_valid():
 		_flash_tween.kill()
 
+	var is_heavy := _weapon_id in ["scatter_cannon", "rail_lance"]
 	_flash_tween = create_tween()
 	if _flash_light:
-		_flash_light.color = _accent_col
-		_flash_light.energy = 0.72
-		_flash_tween.tween_property(_flash_light, "energy", 0.0, 0.06)
+		_flash_light.color = _accent_col.lerp(Color.WHITE, 0.28)
+		_flash_light.texture_scale = 1.35 if is_heavy else 1.05
+		_flash_light.energy = 1.65 if is_heavy else 1.15
+		_flash_tween.tween_property(_flash_light, "energy", 0.0, 0.085 if is_heavy else 0.065)
 
 	var world := get_tree().current_scene
 	if not world:
 		return
+
+	Juice.muzzle_sparks(world, muzzle_pos + aim_dir * 2.0, aim_dir, _accent_col)
 
 	var base_ang := aim_dir.angle()
 	var flash_root := Node2D.new()
@@ -713,29 +729,29 @@ func _spawn_muzzle_flash(muzzle_pos: Vector2, aim_dir: Vector2) -> void:
 
 	var lance_pts: PackedVector2Array
 	if _weapon_id == "rail_lance":
-		lance_pts = PackedVector2Array([Vector2(0, -1.4), Vector2(16.0, 0), Vector2(0, 1.4)])
+		lance_pts = PackedVector2Array([Vector2(0, -1.6), Vector2(18.0, 0), Vector2(0, 1.6)])
 	elif _weapon_id == "scatter_cannon":
-		lance_pts = PackedVector2Array([Vector2(0, -3.8), Vector2(9.5, -6.8), Vector2(12.5, 0), Vector2(9.5, 6.8), Vector2(0, 3.8)])
+		lance_pts = PackedVector2Array([Vector2(0, -4.0), Vector2(10.0, -7.2), Vector2(13.5, 0), Vector2(10.0, 7.2), Vector2(0, 4.0)])
 	elif _weapon_id == "plasma_smg":
-		lance_pts = PackedVector2Array([Vector2(0, -1.5), Vector2(7.5, -2.2), Vector2(9.6, 0), Vector2(7.5, 2.2), Vector2(0, 1.5)])
+		lance_pts = PackedVector2Array([Vector2(0, -1.5), Vector2(8.0, -2.4), Vector2(10.4, 0), Vector2(8.0, 2.4), Vector2(0, 1.5)])
 	else:
-		lance_pts = PackedVector2Array([Vector2(0, -1.8), Vector2(8.5, -3.2), Vector2(12.0, 0), Vector2(8.5, 3.2), Vector2(0, 1.8)])
-	_poly(flash_root, lance_pts, Color(_accent_col.r, _accent_col.g, _accent_col.b, 0.95), 0, true)
+		lance_pts = PackedVector2Array([Vector2(0, -2.0), Vector2(9.2, -3.5), Vector2(13.2, 0), Vector2(9.2, 3.5), Vector2(0, 2.0)])
+	_poly(flash_root, lance_pts, Color(_accent_col.r, _accent_col.g, _accent_col.b, 0.96), 0, true)
 
 	var star := _poly(flash_root, PackedVector2Array([
-		Vector2(0, -4.4), Vector2(1.2, -1.2), Vector2(7.0, 0), Vector2(1.2, 1.2),
-		Vector2(0, 4.4), Vector2(-1.2, 1.2), Vector2(-2.2, 0), Vector2(-1.2, -1.2),
-	]), Color(1.0, 1.0, 1.0, 0.98), 1, true)
+		Vector2(0, -4.8), Vector2(1.3, -1.3), Vector2(7.8, 0), Vector2(1.3, 1.3),
+		Vector2(0, 4.8), Vector2(-1.3, 1.3), Vector2(-2.4, 0), Vector2(-1.3, -1.3),
+	]), Color(1.0, 0.99, 0.94, 1.0), 1, true)
 	star.rotation = randf_range(-0.18, 0.18)
 
 	var ftw := flash_root.create_tween()
 	ftw.set_parallel(true)
-	ftw.tween_property(flash_root, "scale", Vector2(1.34, 0.36), 0.055)
-	ftw.tween_property(flash_root, "modulate:a", 0.0, 0.055)
+	ftw.tween_property(flash_root, "scale", Vector2(1.38, 0.34), 0.06)
+	ftw.tween_property(flash_root, "modulate:a", 0.0, 0.06)
 	ftw.chain().tween_callback(flash_root.queue_free)
 
-	var r_sz := 14.0 if _weapon_id in ["scatter_cannon", "rail_lance"] else 8.5
-	Juice.ring(world, muzzle_pos + aim_dir * 2.0, Color(_accent_col.r, _accent_col.g, _accent_col.b, 0.72), r_sz, 0.09, 1.35)
+	var r_sz := 15.0 if is_heavy else 9.0
+	Juice.ring(world, muzzle_pos + aim_dir * 2.0, Color(_accent_col.r, _accent_col.g, _accent_col.b, 0.78), r_sz, 0.09, 1.45)
 
 
 func _eject_plasma_casing(aim_dir: Vector2, is_shotgun_shell: bool = false) -> void:

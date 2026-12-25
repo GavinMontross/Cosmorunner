@@ -8,8 +8,9 @@ const DECELERATION: float = 2100.0
 const GRAVITY: float = 980.0
 const MAX_SPEED: float = 195.0
 const JUMP_VELOCITY: float = -305.0
-const WALL_JUMP_PUSH: float = 130.0
+const WALL_JUMP_PUSH: float = 148.0
 const WALL_SLIDE_FRICTION: float = 95.0
+const MAX_WALL_JUMPS_PER_AIR: int = 2
 
 var dashSpeed: float = 520.0
 var dashCooldown: float = 0.75
@@ -24,6 +25,11 @@ var isFalling: bool = false
 var mouseRight: bool = true
 
 var _air_jumps_left: int = 1
+var _wall_jumps_left: int = MAX_WALL_JUMPS_PER_AIR
+var _last_wall_normal_x: float = 0.0
+var _wall_jump_lock_timer: float = 0.0
+var _wall_slide_time: float = 0.0
+var _drop_in_active: bool = false
 var _dash_img_timer: float = 0.0
 var _hurt_invuln_timer: float = 0.0
 var _spawn_grace_timer: float = 1.0
@@ -103,6 +109,108 @@ func _ready() -> void:
 	if has_node("AnimationPlayer"):
 		$AnimationPlayer.play("idle")
 		_current_anim = "idle"
+	if Randomizer.pending_drop_in:
+		Randomizer.pending_drop_in = false
+		_drop_in_active = true
+		_spawn_grace_timer = 1.7
+		call_deferred("_start_orbital_drop_in")
+
+
+func _start_orbital_drop_in() -> void:
+	if not is_inside_tree():
+		_drop_in_active = false
+		return
+	var target_pos := global_position
+	var world := get_tree().current_scene
+	if not world:
+		_drop_in_active = false
+		return
+
+	# Wait briefly while shutters open so the player watches the actual drop-in
+	var start_pos := target_pos + Vector2(0.0, -148.0)
+	global_position = start_pos
+	velocity = Vector2.ZERO
+	if has_node("weapon"):
+		$weapon.visible = false
+	_play_anim("fall")
+
+	# Glowing vertical orbital insertion beam + moving thruster light
+	var beam := Polygon2D.new()
+	beam.top_level = true
+	beam.z_index = 6
+	beam.material = Juice.get_add_mat()
+	beam.color = Color(0.35, 0.92, 1.0, 0.42)
+	beam.polygon = PackedVector2Array([
+		Vector2(-10.0, -180.0), Vector2(10.0, -180.0),
+		Vector2(6.0, 10.0), Vector2(-6.0, 10.0),
+	])
+	beam.global_position = target_pos
+	world.add_child(beam)
+
+	var core_beam := Polygon2D.new()
+	core_beam.material = Juice.get_add_mat()
+	core_beam.color = Color(1.0, 0.96, 0.85, 0.80)
+	core_beam.polygon = PackedVector2Array([
+		Vector2(-2.5, -180.0), Vector2(2.5, -180.0),
+		Vector2(2.0, 10.0), Vector2(-2.0, 10.0),
+	])
+	beam.add_child(core_beam)
+
+	var drop_light := PointLight2D.new()
+	drop_light.color = Color(0.45, 0.96, 1.0)
+	drop_light.energy = 1.55
+	drop_light.texture = Juice.get_glow_tex()
+	drop_light.texture_scale = 1.6
+	drop_light.blend_mode = Light2D.BLEND_MODE_ADD
+	add_child(drop_light)
+
+	if _jetpack_fx:
+		_jetpack_fx.color_ramp = _dash_grad
+		_jetpack_fx.emitting = true
+
+	var dtw := create_tween()
+	dtw.set_ignore_time_scale(true)
+	dtw.tween_interval(0.16)
+	dtw.tween_property(self, "global_position", target_pos, 0.34).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	await dtw.finished
+
+	if not is_instance_valid(self) or not is_inside_tree():
+		if is_instance_valid(beam):
+			beam.queue_free()
+		return
+
+	# Touchdown impact slam!
+	global_position = target_pos
+	velocity = Vector2.ZERO
+	_drop_in_active = false
+	if _jetpack_fx:
+		_jetpack_fx.emitting = false
+	if has_node("weapon"):
+		$weapon.visible = true
+
+	AudioManager.play_sfx("drop_impact", 0.03)
+	Juice.shake(0.48)
+	Juice.zoom_punch(0.055)
+	Juice.squash($Sprite, _base_sprite_scale, 0.32, 0.22)
+	Juice.flash($Sprite, Color(0.75, 0.98, 1.0, 1.0), 0.16)
+
+	var w_now := get_tree().current_scene
+	if w_now:
+		Juice.ring(w_now, target_pos + Vector2(0, 8), Color(0.42, 0.96, 1.0, 0.95), 44.0, 0.32, 2.4)
+		Juice.ring(w_now, target_pos + Vector2(0, 8), Color(1.0, 0.72, 0.28, 0.85), 28.0, 0.24, 1.8)
+		Juice.dust_puff(w_now, target_pos + Vector2(-4, 9), Color(0.85, 0.90, 0.95, 0.88), Vector2(-1.0, -0.25), 6)
+		Juice.dust_puff(w_now, target_pos + Vector2(4, 9), Color(0.85, 0.90, 0.95, 0.88), Vector2(1.0, -0.25), 6)
+		Juice.energy_burst(w_now, target_pos + Vector2(0, 6), Color(0.45, 0.96, 1.0, 0.95), Vector2.UP, 10)
+
+	if is_instance_valid(beam):
+		var btw := beam.create_tween().set_parallel(true)
+		btw.tween_property(beam, "scale:x", 2.4, 0.22).set_ease(Tween.EASE_OUT)
+		btw.tween_property(beam, "modulate:a", 0.0, 0.22)
+		btw.chain().tween_callback(beam.queue_free)
+	if is_instance_valid(drop_light):
+		var ltw := drop_light.create_tween()
+		ltw.tween_property(drop_light, "energy", 0.0, 0.28)
+		ltw.tween_callback(drop_light.queue_free)
 
 
 func _exit_tree() -> void:
@@ -328,10 +436,10 @@ func _update_orbital_drones(delta: float) -> void:
 		b.rotation = (best.global_position - origin).angle()
 		b.set("speed", 460.0)
 		b.set("attackDamage", maxi(2, int(round(float(GlobalScript.attack_damage) * 0.60))))
-		b.modulate = Color(0.45, 1.0, 0.92)
-		b.scale = Vector2(0.75, 0.75)
+		b.set("bolt_style", "drone")
+		b.set("bolt_color", Color(0.45, 1.0, 0.92))
 		world.add_child(b)
-		AudioManager.play_sfx("gun", 0.08, -6.0, 1.45)
+		AudioManager.play_sfx("gun_smg", 0.08, -7.0, 1.25)
 
 
 func _on_cosmetic_changed(_id: String) -> void:
@@ -552,8 +660,8 @@ func parry_reflect_bullet(bn: Node2D, call_success: bool = true) -> bool:
 		rb.set("attackDamage", maxi(8, GlobalScript.attack_damage * 2))
 		rb.set("bypass_shield", true)
 		rb.set("bonus_pierce", 1)
-		rb.modulate = Color(1.0, 0.92, 0.38)
-		rb.scale = Vector2(1.25, 1.25)
+		rb.set("bolt_style", "parry")
+		rb.set("bolt_color", Color(1.0, 0.90, 0.32))
 		world.add_child(rb)
 	var hit_pos := bn.global_position
 	bn.queue_free()
@@ -958,12 +1066,7 @@ func _show_you_died_overlay(world: Node, gold_info: Dictionary = {"lost": 0, "sa
 	retry_btn.pressed.connect(func():
 		retry_btn.disabled = true
 		hub_btn.disabled = true
-		Engine.time_scale = 1.0
-		Juice.zoom_override = false
-		Juice.camera_override = false
-		GlobalScript.modal_ui_open = false
-		GlobalScript.reset_stats()
-		Randomizer.start_run()
+		SceneTransition.redeploy_run()
 	)
 	btn_row.add_child(retry_btn)
 
@@ -1037,7 +1140,7 @@ func _on_cooldownTimer_timeout() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _is_dead or GlobalScript.modal_ui_open or SceneTransition.is_transitioning:
+	if _is_dead or _drop_in_active or GlobalScript.modal_ui_open or SceneTransition.is_transitioning:
 		return
 	var mx: float = get_global_mouse_position().x
 	mouseRight = mx >= $Sprite.global_position.x
@@ -1091,7 +1194,7 @@ func _play_anim(anim_name: String) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _is_dead:
+	if _is_dead or _drop_in_active:
 		return
 	if GlobalScript.modal_ui_open or SceneTransition.is_transitioning:
 		isDashing = false
@@ -1314,6 +1417,11 @@ func _try_dash_nova() -> void:
 func xaccelerate(direction: float, delta: float) -> void:
 	if isDashing:
 		return
+	if _wall_jump_lock_timer > 0.0:
+		_wall_jump_lock_timer = maxf(0.0, _wall_jump_lock_timer - delta)
+		# Preserve horizontal kick-off impulse briefly so holding into the same wall can't glue back instantly
+		velocity.x += direction * ACCELERATION * 0.28 * delta
+		return
 	var frenzy_mult := 1.22 if GlobalScript.frenzy_timer > 0.0 else 1.0
 	var spd_mult: float = (1.0 + 0.18 * float(GlobalScript.get_relic("speed"))) * GlobalScript.get_perm_speed_mult() * GlobalScript.get_weapon_move_mult() * frenzy_mult
 	var eff_max: float = MAX_SPEED * spd_mult
@@ -1334,6 +1442,9 @@ func jump(delta: float) -> void:
 	if is_on_floor():
 		_coyote_timer = 0.10
 		_air_jumps_left = 1 + GlobalScript.get_bonus_air_jumps()
+		_wall_jumps_left = MAX_WALL_JUMPS_PER_AIR
+		_last_wall_normal_x = 0.0
+		_wall_slide_time = 0.0
 		isJumping = false
 		isDoubleJump = false
 		isFalling = false
@@ -1349,27 +1460,42 @@ func jump(delta: float) -> void:
 		velocity.y *= 0.55
 
 	if _jump_buffer_timer > 0.0:
+		var wn_raw := get_wall_normal().x if is_on_wall() else 0.0
+		var wn_sign := signf(wn_raw)
+		var can_wall_kick := (
+			is_on_wall()
+			and not is_on_floor()
+			and _wall_jumps_left > 0
+			and absf(wn_raw) > 0.05
+			and (_last_wall_normal_x == 0.0 or wn_sign != _last_wall_normal_x)
+			and (Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right"))
+		)
 		if _coyote_timer > 0.0:
 			_jump_buffer_timer = 0.0
 			_coyote_timer = 0.0
-			AudioManager.play_sfx("jump")
+			AudioManager.play_sfx("jump", 0.05)
 			isJumping = true
 			isDoubleJump = false
 			isFalling = false
 			_air_jumps_left = 1 + GlobalScript.get_bonus_air_jumps()
 			velocity.y = JUMP_VELOCITY
-		elif is_on_wall() and not is_on_floor() and (Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right")):
+		elif can_wall_kick:
 			_jump_buffer_timer = 0.0
-			AudioManager.play_sfx("jump")
+			_wall_jumps_left -= 1
+			_last_wall_normal_x = wn_sign
+			_wall_jump_lock_timer = 0.14
+			AudioManager.play_sfx("wall_kick", 0.05)
 			isJumping = true
 			isDoubleJump = false
 			is_wall_sliding = false
-			velocity.y = JUMP_VELOCITY
-			var wn := get_wall_normal().x
-			velocity.x = (signf(wn) if absf(wn) > 0.05 else (-1.0 if mouseRight else 1.0)) * WALL_JUMP_PUSH
+			velocity.y = JUMP_VELOCITY * 0.94
+			velocity.x = wn_sign * WALL_JUMP_PUSH
+			var world := get_tree().current_scene
+			if world:
+				Juice.dust_puff(world, global_position + Vector2(-wn_sign * 5.0, 2.0), Color(0.82, 0.86, 0.92, 0.8), Vector2(wn_sign, -0.45), 4)
 		elif _air_jumps_left > 0:
 			_jump_buffer_timer = 0.0
-			AudioManager.play_sfx("jetpack")
+			AudioManager.play_sfx("jetpack", 0.05)
 			_air_jumps_left -= 1
 			isDoubleJump = true
 			isJumping = false
@@ -1383,14 +1509,19 @@ func jump(delta: float) -> void:
 func wall_slide(delta: float) -> void:
 	var wn := get_wall_normal().x
 	var pushing_wall := (wn > 0.1 and Input.is_action_pressed("move_left")) or (wn < -0.1 and Input.is_action_pressed("move_right"))
-	if is_on_wall() and not is_on_floor() and velocity.y >= 0.0 and pushing_wall:
+	if is_on_wall() and not is_on_floor() and velocity.y >= 0.0 and pushing_wall and _wall_jump_lock_timer <= 0.0:
 		is_wall_sliding = true
 		isFalling = false
 		isDoubleJump = false
+		_wall_slide_time += delta
+		# Boots gradually lose traction if sliding continuously or after wall-kicks are spent
+		var slip_cap := WALL_SLIDE_FRICTION + (_wall_slide_time * 55.0) + (45.0 if _wall_jumps_left <= 0 else 0.0)
 		velocity.y += WALL_SLIDE_FRICTION * delta
-		velocity.y = minf(velocity.y, WALL_SLIDE_FRICTION)
+		velocity.y = minf(velocity.y, minf(slip_cap, 240.0))
 	else:
 		is_wall_sliding = false
+		if is_on_floor():
+			_wall_slide_time = 0.0
 
 
 var _drop_through_timer: float = 0.0

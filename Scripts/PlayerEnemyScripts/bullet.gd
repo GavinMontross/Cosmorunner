@@ -10,6 +10,8 @@ extends Area2D
 @export var is_crit: bool = false
 @export var bounce_bonus_applied: bool = false
 @export var proc_coeff: float = 1.0
+@export var bolt_style: String = "pulse_rifle"
+@export var bolt_color: Color = Color(0.32, 0.94, 1.0)
 
 var _has_hit: bool = false
 var _life: float = 0.0
@@ -19,6 +21,11 @@ var _bounces_left: int = 0
 var _homing_stacks: int = 0
 var _explosive_stacks: int = 0
 var _hit_targets: Dictionary = {}
+var _bolt_visual: Node2D = null
+var _bolt_light: PointLight2D = null
+var _streak_trail: Line2D = null
+var _trail_pts: Array[Vector2] = []
+var _is_heavy_bolt: bool = false
 
 
 func _ready() -> void:
@@ -29,16 +36,175 @@ func _ready() -> void:
 	_bounces_left = GlobalScript.get_relic("ricochet")
 	_homing_stacks = GlobalScript.get_relic("homing")
 	_explosive_stacks = GlobalScript.get_relic("explosive")
+
+	# Inherit tint from modulate if bolt_color wasn't customized
+	if modulate != Color.WHITE and bolt_color == Color(0.32, 0.94, 1.0):
+		bolt_color = modulate
+	modulate = Color.WHITE
+
 	if not is_crit and randf() < GlobalScript.get_crit_chance():
 		is_crit = true
-		modulate = Color(1.0, 0.92, 0.35)
+		bolt_color = Color(1.0, 0.86, 0.28)
 		scale *= 1.15
+
+	_is_heavy_bolt = bolt_style in ["rail_lance", "scatter_cannon"] or is_crit
+	_build_star_wars_bolt()
 
 	var p := get_tree().get_first_node_in_group("player")
 	if p:
 		var phb := p.get_node_or_null("PlayerHitboxComponent") as CollisionObject2D
 		if phb:
 			_exclude_rids = [phb.get_rid()]
+
+
+func _build_star_wars_bolt() -> void:
+	if has_node("AnimatedSprite2D"):
+		$AnimatedSprite2D.visible = false
+
+	# Per-weapon Star Wars plasma bolt proportions (elongated white-hot core + neon plasma sheath)
+	var b_len := 20.0
+	var b_half_w := 2.3
+	var core_half_w := 0.95
+	var light_energy := 0.95
+	var light_scale := 0.92
+
+	match bolt_style:
+		"rail_lance":
+			b_len = 34.0
+			b_half_w = 2.8
+			core_half_w = 1.25
+			light_energy = 1.45
+			light_scale = 1.38
+		"scatter_cannon":
+			b_len = 14.5
+			b_half_w = 2.7
+			core_half_w = 1.15
+			light_energy = 0.82
+			light_scale = 0.84
+		"plasma_smg":
+			b_len = 17.5
+			b_half_w = 1.85
+			core_half_w = 0.78
+			light_energy = 0.78
+			light_scale = 0.78
+		"drone":
+			b_len = 13.0
+			b_half_w = 1.7
+			core_half_w = 0.70
+			light_energy = 0.65
+			light_scale = 0.70
+		"parry":
+			b_len = 26.0
+			b_half_w = 2.9
+			core_half_w = 1.30
+			light_energy = 1.35
+			light_scale = 1.25
+
+	var vis := Node2D.new()
+	vis.name = "StarWarsBolt"
+	vis.z_index = 8
+	add_child(vis)
+	_bolt_visual = vis
+
+	var tail_x := -b_len * 0.68
+	var tip_x := b_len * 0.32
+	var mid_x := b_len * 0.08
+
+	# 1) Soft stretched atmospheric bloom halo
+	var halo := Sprite2D.new()
+	halo.texture = Juice.get_glow_tex()
+	halo.material = Juice.get_add_mat()
+	halo.position = Vector2((tail_x + tip_x) * 0.45, 0.0)
+	halo.scale = Vector2(b_len * 0.018, b_half_w * 0.068)
+	halo.modulate = Color(bolt_color.r, bolt_color.g, bolt_color.b, 0.58)
+	vis.add_child(halo)
+
+	# 2) Saturated plasma envelope (classic Star Wars glowing sheath)
+	var sheath := Polygon2D.new()
+	sheath.material = Juice.get_add_mat()
+	sheath.color = Color(bolt_color.r, bolt_color.g, bolt_color.b, 0.96)
+	sheath.polygon = PackedVector2Array([
+		Vector2(tail_x - 2.0, 0.0),
+		Vector2(tail_x + 4.0, -b_half_w * 0.78),
+		Vector2(mid_x, -b_half_w),
+		Vector2(tip_x + 1.5, 0.0),
+		Vector2(mid_x, b_half_w),
+		Vector2(tail_x + 4.0, b_half_w * 0.78),
+	])
+	vis.add_child(sheath)
+
+	# 3) Incandescent pure white-hot needle core
+	var core := Polygon2D.new()
+	core.material = Juice.get_add_mat()
+	core.color = Color(1.0, 0.99, 0.96, 1.0)
+	core.polygon = PackedVector2Array([
+		Vector2(tail_x + 2.5, 0.0),
+		Vector2(tail_x + 5.5, -core_half_w * 0.82),
+		Vector2(mid_x + 0.5, -core_half_w),
+		Vector2(tip_x + 0.4, 0.0),
+		Vector2(mid_x + 0.5, core_half_w),
+		Vector2(tail_x + 5.5, core_half_w * 0.82),
+	])
+	vis.add_child(core)
+
+	# 4) Dynamic real-time PointLight2D illuminating tiles/walls/enemies in flight
+	var pl := PointLight2D.new()
+	pl.name = "BoltLight"
+	pl.texture = Juice.get_glow_tex()
+	pl.blend_mode = Light2D.BLEND_MODE_ADD
+	pl.color = bolt_color.lerp(Color.WHITE, 0.20)
+	pl.energy = light_energy
+	pl.texture_scale = light_scale
+	pl.position = Vector2(2.0, 0.0)
+	add_child(pl)
+	_bolt_light = pl
+
+	# 5) High-speed streaking ionized wake trail
+	var tr := Line2D.new()
+	tr.name = "StreakTrail"
+	tr.top_level = true
+	tr.z_index = 7
+	tr.width = b_half_w * 1.15
+	tr.antialiased = true
+	tr.material = Juice.get_add_mat()
+	var w_curve := Curve.new()
+	w_curve.add_point(Vector2(0.0, 0.05))
+	w_curve.add_point(Vector2(0.7, 0.55))
+	w_curve.add_point(Vector2(1.0, 1.0))
+	tr.width_curve = w_curve
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.65, 1.0])
+	grad.colors = PackedColorArray([
+		Color(bolt_color.r, bolt_color.g, bolt_color.b, 0.0),
+		Color(bolt_color.r, bolt_color.g, bolt_color.b, 0.42),
+		Color(1.0, 0.98, 0.94, 0.85),
+	])
+	tr.gradient = grad
+	add_child(tr)
+	_streak_trail = tr
+	_trail_pts = [global_position, global_position]
+
+
+func _recolor_bolt(new_col: Color) -> void:
+	bolt_color = new_col
+	if is_instance_valid(_bolt_light):
+		_bolt_light.color = new_col.lerp(Color.WHITE, 0.20)
+	if is_instance_valid(_bolt_visual):
+		for ch in _bolt_visual.get_children():
+			if ch is Sprite2D:
+				(ch as Sprite2D).modulate = Color(new_col.r, new_col.g, new_col.b, 0.58)
+			elif ch is Polygon2D and (ch as Polygon2D).color != Color(1.0, 0.99, 0.96, 1.0):
+				(ch as Polygon2D).color = Color(new_col.r, new_col.g, new_col.b, 0.96)
+
+
+func _update_streak_trail() -> void:
+	if not is_instance_valid(_streak_trail):
+		return
+	_trail_pts.append(global_position)
+	var max_pts := 6 if bolt_style == "rail_lance" else 4
+	while _trail_pts.size() > max_pts:
+		_trail_pts.pop_front()
+	_streak_trail.points = PackedVector2Array(_trail_pts)
 
 
 func _physics_process(delta: float) -> void:
@@ -50,7 +216,7 @@ func _physics_process(delta: float) -> void:
 		if max_lifetime < 0.7:
 			var world := get_tree().current_scene
 			if world:
-				Juice.impact_spark(world, global_position, modulate)
+				Juice.impact_spark(world, global_position, bolt_color)
 		queue_free()
 		return
 
@@ -101,26 +267,28 @@ func _physics_process(delta: float) -> void:
 			global_position = orig_pos
 
 		if not whit.is_empty():
+			var hit_n: Vector2 = whit["normal"]
 			if _bounces_left > 0:
 				_bounces_left -= 1
 				if GlobalScript.has_synergy("prism_rail") and not bounce_bonus_applied:
 					bounce_bonus_applied = true
 					attackDamage = maxi(attackDamage + 1, int(round(float(attackDamage) * 1.5)))
-					modulate = Color(0.55, 1.0, 1.0)
-				var n: Vector2 = whit["normal"]
-				var refl := vel.bounce(n)
+					_recolor_bolt(Color(0.55, 1.0, 1.0))
+				var refl := vel.bounce(hit_n)
 				rotation = refl.angle()
-				global_position = Vector2(whit["position"]) + n * 2.0
+				global_position = Vector2(whit["position"]) + hit_n * 2.0
+				_trail_pts = [global_position]
 				var w_cur := get_tree().current_scene
 				if w_cur:
-					Juice.impact_spark(w_cur, global_position, Color(0.75, 1.0, 0.65, 0.9))
-					Juice.play_fx(w_cur, "laser_hit", global_position, {"scale": 0.35, "color": Color(0.75, 1.0, 0.65)})
+					Juice.blaster_impact(w_cur, global_position, hit_n, Color(0.75, 1.0, 0.65), false, false)
+					AudioManager.play_sfx("shield_deflect", 0.08, -7.0, 1.25)
 				return
 			global_position = whit["position"]
-			_hit_wall()
+			_hit_wall(hit_n)
 			return
 
 	global_position = next_pos
+	_update_streak_trail()
 
 
 static func get_homing_profile(stacks: int, has_swarm: bool = false) -> Dictionary:
@@ -193,23 +361,24 @@ func _on_area_entered(area: Area2D) -> void:
 		if not _hit_targets.has(area.get_instance_id()):
 			_hit_hitbox(area as HitboxComponent)
 	elif area.get_name() == "wall":
+		var vel := (Vector2.RIGHT * speed).rotated(rotation)
+		var n := _estimate_wall_normal(area, vel)
 		if _bounces_left > 0:
 			_bounces_left -= 1
 			if GlobalScript.has_synergy("prism_rail") and not bounce_bonus_applied:
 				bounce_bonus_applied = true
 				attackDamage = maxi(attackDamage + 1, int(round(float(attackDamage) * 1.5)))
-				modulate = Color(0.55, 1.0, 1.0)
-			var vel := (Vector2.RIGHT * speed).rotated(rotation)
-			var n := _estimate_wall_normal(area, vel)
+				_recolor_bolt(Color(0.55, 1.0, 1.0))
 			var refl := vel.bounce(n)
 			rotation = refl.angle()
 			global_position += n * 2.0
+			_trail_pts = [global_position]
 			var w_cur := get_tree().current_scene
 			if w_cur:
-				Juice.impact_spark(w_cur, global_position, Color(0.75, 1.0, 0.65, 0.9))
-				Juice.play_fx(w_cur, "laser_hit", global_position, {"scale": 0.35, "color": Color(0.75, 1.0, 0.65)})
+				Juice.blaster_impact(w_cur, global_position, n, Color(0.75, 1.0, 0.65), false, false)
+				AudioManager.play_sfx("shield_deflect", 0.08, -7.0, 1.25)
 			return
-		_hit_wall()
+		_hit_wall(n)
 
 
 func _estimate_wall_normal(area: Area2D, vel: Vector2) -> Vector2:
@@ -260,6 +429,10 @@ func _hit_hitbox(hitbox: HitboxComponent) -> void:
 	_try_chain_lightning(hitbox.get_parent())
 	_try_explosive_aoe(hitbox.get_parent())
 
+	var hit_world := get_tree().current_scene
+	if hit_world:
+		Juice.blaster_impact(hit_world, global_position, Vector2.LEFT.rotated(rotation), bolt_color, _is_heavy_bolt, false)
+
 	if _pierce_left > 0:
 		_pierce_left -= 1
 		return
@@ -267,7 +440,7 @@ func _hit_hitbox(hitbox: HitboxComponent) -> void:
 	_has_hit = true
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
-	_finish_impact(Color.WHITE, false)
+	_finish_impact(Vector2.LEFT.rotated(rotation), false)
 
 
 func _try_chain_lightning(hit_owner: Node) -> void:
@@ -356,27 +529,31 @@ func _try_explosive_aoe(direct_owner: Node = null) -> void:
 						Juice.lightning_arc(world, global_position, (e as Node2D).global_position, Color(0.55, 0.96, 1.0))
 
 
-func _hit_wall() -> void:
+func _hit_wall(hit_normal: Vector2 = Vector2.ZERO) -> void:
 	_has_hit = true
 	set_deferred("monitoring", false)
 	set_deferred("monitorable", false)
 	_try_explosive_aoe(null)
-	_finish_impact(Color(1.0, 0.82, 0.45, 0.85))
+	var n := hit_normal if hit_normal.length() > 0.05 else Vector2.LEFT.rotated(rotation)
+	_finish_impact(n, true)
 
 
-func _finish_impact(_spark_col: Color, play_wall_fx: bool = true) -> void:
+func _finish_impact(hit_normal: Vector2, play_wall_fx: bool = true) -> void:
 	speed = 0.0
-	var trail := get_node_or_null("Trail") as Line2D
-	if trail:
-		trail.visible = false
+	if is_instance_valid(_bolt_visual):
+		_bolt_visual.visible = false
+	if is_instance_valid(_bolt_light):
+		_bolt_light.enabled = false
+	if is_instance_valid(_streak_trail):
+		var tw := _streak_trail.create_tween()
+		tw.tween_property(_streak_trail, "modulate:a", 0.0, 0.07)
 	if play_wall_fx:
 		var world := get_tree().current_scene
 		if world:
-			var imp_col := modulate.lerp(Color(0.45, 0.96, 1.0), 0.55)
-			Juice.energy_burst(world, global_position, imp_col, Vector2.LEFT.rotated(rotation), 8)
-			Juice.ring(world, global_position, Color(imp_col.r, imp_col.g, imp_col.b, 0.8), 10.0, 0.14, 1.2)
+			Juice.blaster_impact(world, global_position, hit_normal, bolt_color, _is_heavy_bolt, true)
+			AudioManager.play_sfx("blaster_impact", 0.08, -2.5 if not _is_heavy_bolt else 0.5)
 	if has_node("AnimatedSprite2D"):
 		$AnimatedSprite2D.visible = false
-	await get_tree().create_timer(0.14).timeout
+	await get_tree().create_timer(0.10).timeout
 	if is_instance_valid(self):
 		queue_free()

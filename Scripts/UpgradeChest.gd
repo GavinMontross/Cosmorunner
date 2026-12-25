@@ -14,6 +14,8 @@ const IMPACT_RELICS: Array[String] = [
 
 var _in_range: bool = false
 var _opened: bool = false
+var _choice_badge: Label = null
+var _lock_overlay: Node2D = null
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var _glow: Sprite2D = $Glow
@@ -36,14 +38,34 @@ func _ready() -> void:
 		_glow.material = Juice.get_add_mat()
 		var info: Dictionary = GlobalScript.RELIC_DEFS.get(relic_id, {})
 		var c: Color = info.get("color", Color(1.0, 0.82, 0.25))
-		_glow.modulate = Color(c.r, c.g, c.b, 0.36) if show_relic_in_prompt else Color(1.0, 0.82, 0.25, 0.36)
+		_glow.modulate = Color(c.r, c.g, c.b, 0.42) if show_relic_in_prompt else Color(1.0, 0.82, 0.25, 0.36)
 	if _label:
 		_label.visible = false
 		_refresh_label()
 
+	if choice_group != "":
+		_build_choice_badge("PICK 1 · FREE", Color(1.0, 0.88, 0.34))
+	elif gold_cost > 0 and Randomizer.is_treasure_room:
+		_build_choice_badge("BONUS · %dG" % gold_cost, Color(0.55, 0.90, 1.0))
+
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 	_deferred_snap()
+
+
+func _build_choice_badge(txt: String, col: Color) -> void:
+	var lbl := Label.new()
+	lbl.name = "ChoiceBadge"
+	lbl.text = txt
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.position = Vector2(-42.0, -32.0)
+	lbl.size = Vector2(84.0, 14.0)
+	lbl.add_theme_font_size_override("font_size", 6)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08, 0.95))
+	lbl.add_theme_constant_override("outline_size", 2)
+	add_child(lbl)
+	_choice_badge = lbl
 
 
 func _assign_unique_relic() -> void:
@@ -112,11 +134,14 @@ func _refresh_label() -> void:
 			_label.text = "[E] [%s] %s (%dG)\n%s" % [rarity, rname, gold_cost, rdesc]
 			var affordable := GlobalScript.minerals >= gold_cost
 			_label.add_theme_color_override("font_color", rar_col if affordable else Color(1.0, 0.44, 0.44))
+		elif choice_group != "":
+			_label.text = "[E] CHOOSE: [%s] %s\n%s  (LOCKS OTHER CHEST)" % [rarity, rname, rdesc]
+			_label.add_theme_color_override("font_color", rar_col)
 		else:
 			_label.text = "[E] [%s] %s\n%s" % [rarity, rname, rdesc]
 			_label.add_theme_color_override("font_color", rar_col)
 	elif gold_cost > 0:
-		_label.text = "[E] Open Chest (%dG)" % gold_cost
+		_label.text = "[E] Open Bonus Chest (%dG)" % gold_cost
 		var affordable := GlobalScript.minerals >= gold_cost
 		_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.28) if affordable else Color(1.0, 0.44, 0.44))
 	else:
@@ -132,6 +157,8 @@ func _on_body_entered(body: Node) -> void:
 		_refresh_label()
 		if _label:
 			_label.visible = true
+		if is_instance_valid(_choice_badge):
+			_choice_badge.visible = false
 
 
 func _on_body_exited(body: Node) -> void:
@@ -139,6 +166,8 @@ func _on_body_exited(body: Node) -> void:
 		_in_range = false
 		if _label:
 			_label.visible = false
+		if is_instance_valid(_choice_badge) and not _opened:
+			_choice_badge.visible = true
 
 
 func _input(event: InputEvent) -> void:
@@ -164,6 +193,10 @@ func _open_chest() -> void:
 	AudioManager.duck_music(-4.0, 0.6)
 	if _label:
 		_label.visible = false
+	if is_instance_valid(_choice_badge):
+		_choice_badge.text = "CLAIMED"
+		_choice_badge.add_theme_color_override("font_color", Color(0.35, 1.0, 0.68))
+		_choice_badge.visible = true
 	if gold_cost > 0:
 		GlobalScript.add_minerals(-gold_cost)
 
@@ -196,9 +229,18 @@ func _open_chest() -> void:
 			Juice.pop(player, 1.22, 0.18)
 
 	if choice_group != "":
+		var locked_any := false
 		for sib in get_tree().get_nodes_in_group(choice_group):
 			if sib != self and is_instance_valid(sib) and sib.has_method("lock_unchosen"):
 				sib.lock_unchosen()
+				locked_any = true
+		if locked_any:
+			AudioManager.play_sfx("chest_lock", 0.02)
+		var vh := get_parent().get_node_or_null("VaultHeader") if get_parent() else null
+		if vh == null and world:
+			vh = world.get_node_or_null("VaultHeader")
+		if vh and vh.has_method("mark_claimed"):
+			vh.mark_claimed()
 
 
 func lock_unchosen() -> void:
@@ -208,5 +250,31 @@ func lock_unchosen() -> void:
 		_label.visible = false
 	if _glow:
 		_glow.visible = false
-	var tw := create_tween()
-	tw.tween_property(self, "modulate", Color(0.45, 0.48, 0.58, 0.42), 0.25)
+	if is_instance_valid(_choice_badge):
+		_choice_badge.text = "LOCKED"
+		_choice_badge.add_theme_color_override("font_color", Color(1.0, 0.36, 0.36))
+		_choice_badge.visible = true
+
+	# Red holographic lock bars slamming across the sealed chest
+	var ov := Node2D.new()
+	ov.name = "LockOverlay"
+	ov.z_index = 4
+	ov.position = Vector2(0.0, -10.0)
+	for ang in [0.58, -0.58]:
+		var bar := Polygon2D.new()
+		bar.polygon = PackedVector2Array([Vector2(-11.0, -1.3), Vector2(11.0, -1.3), Vector2(11.0, 1.3), Vector2(-11.0, 1.3)])
+		bar.color = Color(1.0, 0.26, 0.26, 0.92)
+		bar.rotation = ang
+		bar.material = Juice.get_add_mat()
+		ov.add_child(bar)
+	ov.scale = Vector2(1.5, 1.5)
+	add_child(ov)
+	_lock_overlay = ov
+
+	var world := get_tree().current_scene
+	if world:
+		Juice.energy_burst(world, global_position + Vector2(0, -10), Color(1.0, 0.30, 0.30, 0.9), Vector2.UP, 6)
+
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "modulate", Color(0.55, 0.42, 0.46, 0.52), 0.22)
+	tw.tween_property(ov, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
