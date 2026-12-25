@@ -31,6 +31,7 @@ const DISPLAY_FONT: Font = preload("res://Assets/UI/Fonts/SciFiDisplay.tres")
 @onready var gem_icon: TextureRect = $Root/TopRightCard/Col/Row/GemIcon
 @onready var mineral_label: Label = $Root/TopRightCard/Col/Row/MineralLabel
 @onready var room_pip_row: HBoxContainer = $Root/TopRightCard/Col/RoomPipRow
+@onready var toast_anchor: HBoxContainer = $Root/ToastAnchor
 @onready var toast_panel: PanelContainer = $Root/ToastAnchor/ToastPanel
 @onready var toast_icon: TextureRect = $Root/ToastAnchor/ToastPanel/Row/ToastIcon
 @onready var toast_label: Label = $Root/ToastAnchor/ToastPanel/Row/ToastLabel
@@ -61,6 +62,8 @@ var _combo_cnt_lbl: Label
 var _combo_bar: ProgressBar
 var _room_pips: Array[ColorRect] = []
 var _tex_sector_hotspring: Texture2D
+var _boss_fading_out: bool = false
+var _boss_fade_tween: Tween
 
 
 func _ready() -> void:
@@ -71,7 +74,7 @@ func _ready() -> void:
 	if base_sb is StyleBoxFlat:
 		_toast_style = (base_sb as StyleBoxFlat).duplicate()
 		toast_panel.add_theme_stylebox_override("panel", _toast_style)
-	boss_panel.visible = false
+	_set_boss_panel_visible(false)
 	_tex_sector_hotspring = _build_hotspring_icon_tex()
 
 	_build_retention_hud()
@@ -300,6 +303,58 @@ func _process(delta: float) -> void:
 		_hit_flash_alpha = maxf(0.0, _hit_flash_alpha - delta * 5.5)
 		hit_reticle.queue_redraw()
 
+	_update_boss_panel_occlusion(delta)
+
+
+func _set_boss_panel_visible(show: bool) -> void:
+	if _boss_fade_tween and _boss_fade_tween.is_valid():
+		_boss_fade_tween.kill()
+	_boss_fading_out = false
+	boss_panel.visible = show
+	boss_panel.modulate.a = 1.0
+	_sync_toast_anchor()
+
+
+func _sync_toast_anchor() -> void:
+	if not is_instance_valid(toast_anchor):
+		return
+	if boss_panel.visible:
+		toast_anchor.offset_top = 26.0
+		toast_anchor.offset_bottom = 44.0
+	else:
+		toast_anchor.offset_top = 6.0
+		toast_anchor.offset_bottom = 24.0
+
+
+func _update_boss_panel_occlusion(delta: float) -> void:
+	if not is_instance_valid(boss_panel) or not boss_panel.visible or _boss_fading_out:
+		return
+	var check_rect := boss_panel.get_global_rect().grow(22.0)
+	var occluded := false
+	for node in get_tree().get_nodes_in_group("boss"):
+		if is_instance_valid(node) and node is Node2D:
+			if check_rect.has_point((node as Node2D).get_global_transform_with_canvas().origin):
+				occluded = true
+				break
+	if not occluded:
+		var cs := get_tree().current_scene
+		if is_instance_valid(cs):
+			var boss_node := cs.find_child("boss", true, false)
+			if is_instance_valid(boss_node) and boss_node is Node2D:
+				if check_rect.has_point((boss_node as Node2D).get_global_transform_with_canvas().origin):
+					occluded = true
+	if not occluded:
+		var player_node := get_tree().get_first_node_in_group("player")
+		if not is_instance_valid(player_node):
+			var cs := get_tree().current_scene
+			if is_instance_valid(cs):
+				player_node = cs.find_child("Player", true, false)
+		if is_instance_valid(player_node) and player_node is Node2D:
+			if check_rect.has_point((player_node as Node2D).get_global_transform_with_canvas().origin):
+				occluded = true
+	var target_alpha := 0.28 if occluded else 1.0
+	boss_panel.modulate.a = move_toward(boss_panel.modulate.a, target_alpha, delta * 5.0)
+
 
 func _format_sector_code() -> String:
 	var loop := Randomizer.get_loop()
@@ -390,7 +445,7 @@ func _refresh_scene_context() -> void:
 	var is_gameplay := sname == "Hub" or sname == "ProceduralLevel" or sname.begins_with("Level")
 	visible = is_gameplay
 	if not is_gameplay:
-		boss_panel.visible = false
+		_set_boss_panel_visible(false)
 		return
 
 	_sync_all()
@@ -401,7 +456,7 @@ func _refresh_scene_context() -> void:
 		sector_label.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
 		gem_icon.texture = TEX_VAULT_BANK
 		mineral_label.text = "%d" % GlobalScript.bank_gold
-		boss_panel.visible = false
+		_set_boss_panel_visible(false)
 		_sync_room_pips(false)
 		AudioManager.play_main_music()
 		if Randomizer.last_extracted_gold > 0:
@@ -413,7 +468,7 @@ func _refresh_scene_context() -> void:
 		sector_label.text = _format_sector_code()
 		sector_label.add_theme_color_override("font_color", Color(0.32, 0.98, 0.90))
 		gem_icon.texture = TEX_GOLD_COIN
-		boss_panel.visible = false
+		_set_boss_panel_visible(false)
 		_sync_room_pips(true)
 		AudioManager.play_main_music()
 		_show_toast("HOT SPRING", Color(0.32, 0.98, 0.90), _tex_sector_hotspring)
@@ -422,14 +477,14 @@ func _refresh_scene_context() -> void:
 		sector_label.text = _format_sector_code()
 		sector_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
 		gem_icon.texture = TEX_GOLD_COIN
-		boss_panel.visible = false
+		_set_boss_panel_visible(false)
 		_sync_room_pips(true)
 	elif Randomizer.is_boss_room or sname == "Level 10" or sname == "Level10" or cs.find_child("boss", true, false) != null:
 		sector_icon.texture = TEX_SECTOR_BOSS
 		sector_label.text = _format_sector_code()
 		sector_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.42))
 		gem_icon.texture = TEX_GOLD_COIN
-		boss_panel.visible = true
+		_set_boss_panel_visible(true)
 		_sync_room_pips(true)
 		_on_boss_health_changed(GlobalScript.boss_health, GlobalScript.boss_max_health)
 	else:
@@ -437,7 +492,7 @@ func _refresh_scene_context() -> void:
 		sector_label.text = _format_sector_code()
 		sector_label.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
 		gem_icon.texture = TEX_GOLD_COIN
-		boss_panel.visible = false
+		_set_boss_panel_visible(false)
 		_sync_room_pips(true)
 		AudioManager.play_main_music()
 
@@ -751,13 +806,18 @@ func _on_boss_health_changed(current: float, maximum: float) -> void:
 	boss_bar.max_value = maxf(1.0, maximum)
 	boss_bar.value = clampf(current, 0.0, maximum)
 	boss_hp_label.text = "%d / %d" % [maxi(0, int(ceil(current))), int(maximum)]
-	if current <= 0.0 and boss_panel.visible:
-		var btw := boss_panel.create_tween()
-		btw.tween_property(boss_panel, "modulate:a", 0.0, 0.5)
-		btw.tween_callback(func():
-			boss_panel.visible = false
-			boss_panel.modulate.a = 1.0
-		)
+	if current > 0.0 and _boss_fading_out:
+		if _boss_fade_tween and _boss_fade_tween.is_valid():
+			_boss_fade_tween.kill()
+		_boss_fading_out = false
+		boss_panel.modulate.a = 1.0
+	elif current <= 0.0 and boss_panel.visible and not _boss_fading_out:
+		_boss_fading_out = true
+		if _boss_fade_tween and _boss_fade_tween.is_valid():
+			_boss_fade_tween.kill()
+		_boss_fade_tween = boss_panel.create_tween()
+		_boss_fade_tween.tween_property(boss_panel, "modulate:a", 0.0, 0.5)
+		_boss_fade_tween.tween_callback(func(): _set_boss_panel_visible(false))
 
 
 func _on_enemy_hit() -> void:

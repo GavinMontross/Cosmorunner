@@ -45,6 +45,29 @@ corner_radius_top_right = 1
 corner_radius_bottom_right = 1
 corner_radius_bottom_left = 1
 
+[sub_resource type="StyleBoxFlat" id="Style_boss_panel"]
+content_margin_left = 4.0
+content_margin_top = 2.0
+content_margin_right = 4.0
+content_margin_bottom = 2.0
+bg_color = Color(0.025, 0.035, 0.08, 0.62)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.32, 0.4, 0.55)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="Style_boss_bg"]
+bg_color = Color(0.05, 0.025, 0.04, 0.82)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+
 [node name="HUD" type="CanvasLayer"]
 layer = 10
 script = ExtResource("1_hud")
@@ -237,45 +260,48 @@ horizontal_alignment = 1
 [node name="BossPanel" type="PanelContainer" parent="Root"]
 visible = false
 layout_mode = 1
-anchors_preset = 7
+anchors_preset = 5
 anchor_left = 0.5
-anchor_top = 1.0
 anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -120.0
-offset_top = -34.0
-offset_right = 120.0
-offset_bottom = -8.0
+offset_left = -86.0
+offset_top = 6.0
+offset_right = 86.0
+offset_bottom = 22.0
 grow_horizontal = 2
-grow_vertical = 0
 mouse_filter = 2
+theme_override_styles/panel = SubResource("Style_boss_panel")
 
 [node name="Col" type="VBoxContainer" parent="Root/BossPanel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 1
 
 [node name="Header" type="HBoxContainer" parent="Root/BossPanel/Col"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 4
 
 [node name="BossTitle" type="Label" parent="Root/BossPanel/Col/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.35, 0.42, 1)
 theme_override_fonts/font = ExtResource("7_disp")
-theme_override_font_sizes/font_size = 8
+theme_override_font_sizes/font_size = 6
 text = "VOID TITAN"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="BossHpText" type="Label" parent="Root/BossPanel/Col/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 7
+theme_override_colors/font_color = Color(0.96, 0.88, 0.9, 0.92)
+theme_override_font_sizes/font_size = 6
 text = "200 / 200"
 
 [node name="BossBar" type="ProgressBar" parent="Root/BossPanel/Col"]
-custom_minimum_size = Vector2(0, 7)
+custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 mouse_filter = 2
+theme_override_styles/background = SubResource("Style_boss_bg")
 theme_override_styles/fill = SubResource("Style_boss_fill")
 max_value = 200.0
 value = 200.0
